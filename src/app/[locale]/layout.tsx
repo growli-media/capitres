@@ -13,6 +13,7 @@ import Header, {
 } from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CartDrawer from "@/components/layout/CartDrawer";
+import CartPersistence from "@/components/cart/CartPersistence";
 import CookieNotice from "@/components/layout/CookieNotice";
 import SmoothScroll from "@/components/motion/SmoothScroll";
 import PageTransition from "@/components/motion/PageTransition";
@@ -142,6 +143,7 @@ export default async function LocaleLayout({
           <CurrencyProvider>
             <PageviewTracker />
             <VisitTracker />
+            <CartPersistence />
             <SmoothScroll />
             {/* Two RTL fixes, both about the *hidden* state of this link.
                 `sr-only` leaves it absolutely positioned at its static

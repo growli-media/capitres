@@ -29,5 +29,12 @@ export async function GET(request: NextRequest) {
     delete from visits where last_seen < ${cutoff} returning id
   `;
 
-  return NextResponse.json({ deleted: deleted.length });
+  // Abandoned server-side cart backups (see /api/cart) — 30 idle days.
+  const cartCutoff = new Date();
+  cartCutoff.setDate(cartCutoff.getDate() - 30);
+  const carts = await sql<{ visitor_id: string }[]>`
+    delete from carts where updated_at < ${cartCutoff} returning visitor_id
+  `;
+
+  return NextResponse.json({ deleted: deleted.length, cartsDeleted: carts.length });
 }

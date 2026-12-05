@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { PromoCode } from "@/lib/commerce/config";
 import { computeDisplayTotals, computeTotals } from "@/lib/commerce/config";
 import type { LocalizedString } from "@/lib/content";
@@ -82,6 +82,47 @@ interface CartState {
   revalidatePromo: () => Promise<void>;
 }
 
+/**
+ * Storage for the persisted cart. Plain localStorage throws or silently
+ * drops writes in some Android in-app browsers / private modes, so every
+ * write goes to localStorage AND sessionStorage (each guarded), and reads
+ * fall back from one to the other. sessionStorage survives a tab being
+ * discarded and restored by the browser, which is exactly the "took a
+ * phone call, came back to an empty cart" case. The server backup
+ * (<CartPersistence>, /api/cart) covers the case where both are wiped.
+ */
+const resilientStorage = {
+  getItem: (name: string): string | null => {
+    for (const area of ["localStorage", "sessionStorage"] as const) {
+      try {
+        const v = window[area].getItem(name);
+        if (v) return v;
+      } catch {
+        // storage blocked — try the next one
+      }
+    }
+    return null;
+  },
+  setItem: (name: string, value: string): void => {
+    for (const area of ["localStorage", "sessionStorage"] as const) {
+      try {
+        window[area].setItem(name, value);
+      } catch {
+        // quota / blocked — the other copy and the server backup remain
+      }
+    }
+  },
+  removeItem: (name: string): void => {
+    for (const area of ["localStorage", "sessionStorage"] as const) {
+      try {
+        window[area].removeItem(name);
+      } catch {
+        // ignore
+      }
+    }
+  },
+};
+
 export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
@@ -139,6 +180,7 @@ export const useCart = create<CartState>()(
     }),
     {
       name: "capitres-cart-v1",
+      storage: createJSONStorage(() => resilientStorage),
       partialize: (state) => ({
         lines: state.lines,
         promoCode: state.promoCode,

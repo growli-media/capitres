@@ -483,3 +483,22 @@ ALTER TABLE visits ADD COLUMN IF NOT EXISTS longitude double precision;
 -- See src/lib/shipping/ges.ts. Null for domestic orders and for orders
 -- placed before this feature shipped.
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_method text;
+
+-- Server-side backup of a visitor's shopping cart, keyed by the same
+-- anonymous capitres_vid cookie the analytics use. The cart itself lives
+-- in the browser (src/lib/cart/store.ts), but Android browsers — and
+-- especially in-app browsers (Instagram/Facebook/TikTok) — routinely kill
+-- or reset a backgrounded page (e.g. when a phone call comes in), wiping
+-- localStorage with it. If the browser's own copy is gone but the cookie
+-- survived, <CartPersistence> restores the cart from this row. `lines` is
+-- the same CartLine[] snapshot the client holds; prices in it are display
+-- snapshots only — checkout always re-validates server-side. Deliberately
+-- not linked to visits(id): a cart must keep working if analytics rows
+-- are pruned. Rows are pruned after 30 idle days by the prune-visits cron.
+CREATE TABLE IF NOT EXISTS carts (
+  visitor_id  text PRIMARY KEY,
+  lines       jsonb NOT NULL,
+  promo_code  text,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_carts_updated_at ON carts (updated_at);
