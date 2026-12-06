@@ -45,7 +45,7 @@ export default function ReviewForm({ productSlug }: { productSlug: string }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form onSubmit={submit} noValidate data-track="review" className="space-y-5">
       <fieldset>
         <legend className="text-eyebrow mb-2 text-ink/60">
           {t("reviewRating")}

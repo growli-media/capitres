@@ -1,3 +1,4 @@
+import { PRIVATE_PATH_RE } from "@/lib/analytics/track-visit";
 import "server-only";
 import { sql } from "@/lib/db/client";
 import type { ReferrerSource } from "@/lib/analytics/referrer";
@@ -75,6 +76,8 @@ function toVisitSummary(row: VisitRow): VisitSummary {
  * correlated subquery against orders.visitor_id, not a join — see
  * schema.sql's comment on why that column is deliberately not a
  * foreign key. */
+const PRIVATE = PRIVATE_PATH_RE.source; // private links are never shown
+
 export async function getRecentVisits(
   limit = 50,
   start: Date | null = null,
@@ -91,7 +94,7 @@ export async function getRecentVisits(
                 where o.visitor_id = v.id and o.deleted_at is null
                 order by o.created_at desc limit 1) as converted_order_ref
         from visits v
-        where v.first_seen >= ${start} and v.first_seen <= ${end}
+        where v.first_seen >= ${start} and v.first_seen <= ${end} and v.landing_path !~ ${PRIVATE}
         order by v.last_seen desc
         limit ${limit} offset ${offset}
       `
@@ -104,7 +107,7 @@ export async function getRecentVisits(
                 where o.visitor_id = v.id and o.deleted_at is null
                 order by o.created_at desc limit 1) as converted_order_ref
         from visits v
-        where v.first_seen <= ${end}
+        where v.first_seen <= ${end} and v.landing_path !~ ${PRIVATE}
         order by v.last_seen desc
         limit ${limit} offset ${offset}
       `;
@@ -140,7 +143,7 @@ export async function getVisitsTodayCount(): Promise<number> {
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
   const rows = await sql<{ count: string }[]>`
-    select count(*)::text as count from visits where first_seen >= ${startOfDay}
+    select count(*)::text as count from visits where first_seen >= ${startOfDay} and landing_path !~ ${PRIVATE}
   `;
   return Number(rows[0]?.count ?? 0);
 }
@@ -150,10 +153,10 @@ export async function getVisitsTodayCount(): Promise<number> {
 export async function getVisitCount(start: Date | null, end: Date): Promise<number> {
   const rows = start
     ? await sql<{ count: string }[]>`
-        select count(*)::text as count from visits where first_seen >= ${start} and first_seen <= ${end}
+        select count(*)::text as count from visits where first_seen >= ${start} and first_seen <= ${end} and landing_path !~ ${PRIVATE}
       `
     : await sql<{ count: string }[]>`
-        select count(*)::text as count from visits where first_seen <= ${end}
+        select count(*)::text as count from visits where first_seen <= ${end} and landing_path !~ ${PRIVATE}
       `;
   return Number(rows[0]?.count ?? 0);
 }
@@ -166,20 +169,23 @@ export async function getConvertedVisitCount(start: Date | null, end: Date): Pro
   const rows = start
     ? await sql<{ count: string }[]>`
         select count(*)::text as count from visits v
-        where v.first_seen >= ${start} and v.first_seen <= ${end}
+        where v.first_seen >= ${start} and v.first_seen <= ${end} and v.landing_path !~ ${PRIVATE}
           and exists (select 1 from orders o where o.visitor_id = v.id and o.deleted_at is null)
       `
     : await sql<{ count: string }[]>`
         select count(*)::text as count from visits v
-        where v.first_seen <= ${end}
+        where v.first_seen <= ${end} and v.landing_path !~ ${PRIVATE}
           and exists (select 1 from orders o where o.visitor_id = v.id and o.deleted_at is null)
       `;
   return Number(rows[0]?.count ?? 0);
 }
 
+/** The classic three; the richer events are read by the Sessions page instead. */
+export type BasicEventType = "page_view" | "product_view" | "add_to_cart";
+
 export interface VisitEvent {
   id: string;
-  type: VisitEventType;
+  type: BasicEventType;
   path: string | null;
   productSlug: string | null;
   occurredAt: string;
@@ -192,11 +198,13 @@ export interface VisitEvent {
  * comment in schema.sql. */
 export async function getVisitEvents(visitId: string): Promise<VisitEvent[]> {
   const rows = await sql<
-    { id: string; type: VisitEventType; path: string | null; product_slug: string | null; occurred_at: string }[]
+    { id: string; type: BasicEventType; path: string | null; product_slug: string | null; occurred_at: string }[]
   >`
     select id::text, type, path, product_slug, occurred_at::text as occurred_at
     from visit_events
     where visit_id = ${visitId}
+      and type in ('page_view','product_view','add_to_cart')
+      and (path is null or path !~ ${PRIVATE})
     order by occurred_at asc
   `;
   return rows.map((r) => ({
@@ -230,13 +238,13 @@ export async function getVisitAggregates(start: Date | null = null, end: Date = 
     ? await sql<GeoAggregate[]>`
         select country, region, city, latitude, longitude, count(*)::int as count
         from visits
-        where country is not null and first_seen >= ${start} and first_seen <= ${end}
+        where country is not null and first_seen >= ${start} and first_seen <= ${end} and landing_path !~ ${PRIVATE}
         group by country, region, city, latitude, longitude
       `
     : await sql<GeoAggregate[]>`
         select country, region, city, latitude, longitude, count(*)::int as count
         from visits
-        where country is not null and first_seen <= ${end}
+        where country is not null and first_seen <= ${end} and landing_path !~ ${PRIVATE}
         group by country, region, city, latitude, longitude
       `;
   return rows;

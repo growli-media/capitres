@@ -5,7 +5,7 @@ import PrivateOffer from "@/components/preorder/PrivateOffer";
 import { toOfferProduct } from "@/components/preorder/offer-product";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
 
-export const metadata: Metadata = { title: "Private pre-order", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Capitres", robots: { index: false, follow: false } };
 
 /** DEMO of the page a customer lands on from a private pre-order link. Stateless: name, discount, days, product
  * and design come from the link itself; nothing is stored or checked. The real one-per-customer version is not

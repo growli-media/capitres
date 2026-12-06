@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Basket, Cursor, Eye, InstagramLogo, MagnifyingGlass, Receipt, House, Path } from "@phosphor-icons/react";
+import { Basket, Cursor, Lightning, Eye, InstagramLogo, MagnifyingGlass, Receipt, House, Path } from "@phosphor-icons/react";
 import { fmtDuration, summarize, type Session, type Step } from "@/lib/analytics/sessions";
 import { glassCard } from "../../glass";
 
 type F = "all" | "instagram" | "cart" | "bought";
 const FILTERS: { id: F; label: string }[] = [{ id: "all", label: "All sessions" }, { id: "instagram", label: "From Instagram" }, { id: "cart", label: "Added to cart" }, { id: "bought", label: "Bought" }];
 
-const ICON: Record<Step["kind"], typeof Eye> = { landing: House, page: Cursor, product: Eye, cart: Basket, order: Receipt };
-const DOT: Record<Step["kind"], string> = { landing: "bg-sky-500", page: "bg-slate-400", product: "bg-indigo-500", cart: "bg-amber-500", order: "bg-emerald-500" };
+const ICON: Record<Step["kind"], typeof Eye> = { landing: House, page: Cursor, product: Eye, cart: Basket, action: Lightning, order: Receipt };
+const DOT: Record<Step["kind"], string> = { landing: "bg-sky-500", page: "bg-slate-400", product: "bg-indigo-500", cart: "bg-amber-500", action: "bg-violet-500", order: "bg-emerald-500" };
 
 const fmtWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const offset = (ms: number) => { const s = Math.round(ms / 1000); return `+${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -83,7 +83,13 @@ export default function SessionsView({ sessions, sample = false }: { sessions: S
                           <span className={`z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${DOT[st.kind]}`}><I size={14} /></span>
                           <div className="min-w-0 flex-1 pt-0.5">
                             <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{st.label}</p>
-                            <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">{offset(st.offsetMs)} in{st.dwellMs !== null && st.kind !== "order" ? ` · stayed ${fmtDuration(st.dwellMs)}` : st.kind === "order" ? "" : " · last page seen"}</p>
+                            <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">{offset(st.offsetMs)} in{st.dwellMs !== null && st.kind !== "order" ? ` · stayed ${fmtDuration(st.dwellMs)}` : st.kind === "order" ? "" : " · last page seen"}{st.scroll ? ` · scrolled ${st.scroll}%` : ""}</p>
+                            {!!st.clicks?.length && (
+                              <p className="mt-1.5 flex flex-wrap gap-1">
+                                {st.clicks.slice(0, 8).map((c, k) => <span key={k} className="rounded-full bg-slate-900/8 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-white/10 dark:text-slate-300">tapped {c}</span>)}
+                                {st.clicks.length > 8 && <span className="px-1 text-[11px] text-slate-400">+{st.clicks.length - 8} more</span>}
+                              </p>
+                            )}
                           </div>
                         </li>
                       );
@@ -94,7 +100,7 @@ export default function SessionsView({ sessions, sample = false }: { sessions: S
             ))}
           </ul>
         )}
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">{sample ? "Sample sessions, not real visitors. " : ""}A session ends after 30 minutes of silence. The time on the last page of a session is unknown, so it is shown as &ldquo;last page seen&rdquo;. Only page views, product views and add-to-cart are recorded today.</p>
+        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">{sample ? "Sample sessions, not real visitors. " : ""}A session ends after 30 minutes of silence. Taps, scrolling and the real time on each page show once detailed tracking is switched on; without it the last page of a session shows as &ldquo;last page seen&rdquo;. Typed text (names, phones, emails) is never recorded. Private links are not recorded.</p>
       </section>
     </div>
   );

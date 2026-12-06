@@ -2,7 +2,7 @@ import SessionsView from "../../sessions/SessionsView";
 import { buildSessions, type RawEvent, type RawOrder, type RawVisit } from "@/lib/analytics/sessions";
 
 const v = (id: string, o: Partial<RawVisit>): RawVisit => ({ id, referrerSource: "direct", referrerHost: null, utmSource: null, landingPath: "/", country: "IQ", city: "Erbil", userAgent: "iPhone Mobile", ...o });
-const e = (at: string, type: RawEvent["type"], path: string | null, productSlug: string | null = null): RawEvent => ({ at, type, path, productSlug });
+const e = (at: string, type: RawEvent["type"], path: string | null, productSlug: string | null = null, detail: string | null = null): RawEvent => ({ at, type, path, productSlug, detail });
 
 const visits: Record<string, RawVisit> = {
   a: v("a", { referrerSource: "social", referrerHost: "l.instagram.com", utmSource: "instagram", city: "Erbil" }),
@@ -14,8 +14,9 @@ const visits: Record<string, RawVisit> = {
 const events: Record<string, RawEvent[]> = {
   a: [
     e("2026-12-05T18:02:10Z", "page_view", "/en/ig"), e("2026-12-05T18:02:41Z", "page_view", "/en"), e("2026-12-05T18:03:20Z", "page_view", "/en/shop"),
+    e("2026-12-05T18:03:30Z", "scroll", "/en/shop", null, "50"), e("2026-12-05T18:03:48Z", "click", "/en/shop", null, "Amo Baba → /en/products/amo-baba"), e("2026-12-05T18:03:58Z", "leave", "/en/shop", null, "38"),
     e("2026-12-05T18:04:05Z", "page_view", "/en/products/amo-baba"), e("2026-12-05T18:04:05Z", "product_view", "/en/products/amo-baba", "amo-baba"),
-    e("2026-12-05T18:05:48Z", "add_to_cart", "/en/products/amo-baba", "amo-baba"), e("2026-12-05T18:06:30Z", "page_view", "/en/checkout"),
+    e("2026-12-05T18:05:48Z", "add_to_cart", "/en/products/amo-baba", "amo-baba"), e("2026-12-05T18:05:55Z", "cart_open", "/en/products/amo-baba"), e("2026-12-05T18:06:30Z", "page_view", "/en/checkout"), e("2026-12-05T18:06:50Z", "form_submit", "/en/checkout", null, "checkout"), e("2026-12-05T18:06:55Z", "checkout_submit", "/en/checkout", null, "cash"),
   ],
   b: [e("2026-12-05T16:40:00Z", "page_view", "/en/products/iraq-70-tee"), e("2026-12-05T16:40:00Z", "product_view", "/en/products/iraq-70-tee", "iraq-70-tee"), e("2026-12-05T16:40:22Z", "page_view", "/en")],
   c: [

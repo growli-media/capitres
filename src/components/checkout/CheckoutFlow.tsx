@@ -1,5 +1,6 @@
 "use client";
 
+import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -357,6 +358,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
   }
 
   async function payWayl() {
+    trackVisitEvent("checkout_submit", { detail: "online" });
     setBusy(true);
     setSubmitError(null);
     try {
@@ -396,6 +398,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
   }
 
   async function submitCod(e: React.FormEvent) {
+    trackVisitEvent("checkout_submit", { detail: "cash" });
     e.preventDefault();
     if (!validateCod()) return;
     setBusy(true);
@@ -858,7 +861,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
           )}
 
           {showCod && (
-            <form onSubmit={submitCod} noValidate>
+            <form onSubmit={submitCod} noValidate data-track="checkout">
               <button
                 type="button"
                 onClick={() => setMethod(null)}

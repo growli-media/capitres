@@ -40,7 +40,7 @@ export default function NewsletterForm({
   const isDark = tone === "ink";
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form onSubmit={onSubmit} noValidate data-track="newsletter">
       <label
         htmlFor={`newsletter-email-${tone}`}
         className={`text-eyebrow mb-3 block ${isDark ? "text-paper/50" : "text-ink/60"}`}

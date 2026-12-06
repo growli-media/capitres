@@ -116,7 +116,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
     if (!product) return;
     const code = makeCode();
     const q = new URLSearchParams({ c: code, n: name.trim() || "friend", d: String(d), e: String(nDays), p: product.slug, v: design, x: String(dep), m: String(nQty) });
-    const url = `${window.location.origin}/${lang}/pre-order/demo?${q.toString()}`;
+    const url = `${window.location.origin}/${lang}/o?${q.toString()}`;
     setResult({ url, name: name.trim(), phone, days: String(nDays) });
     setCopied(false);
     setLastSlug(product.slug);
@@ -300,7 +300,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
           )}
         </PhoneFrame>
         ) : (
-          <BrowserFrame url={`capitres.com/${lang}/pre-order`} bg={BAR[design].bg} rtl={lang !== "en"}>
+          <BrowserFrame url={`capitres.com/${lang}/o`} bg={BAR[design].bg} rtl={lang !== "en"}>
           {product ? (
             <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
           ) : (

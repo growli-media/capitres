@@ -502,3 +502,14 @@ CREATE TABLE IF NOT EXISTS carts (
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_carts_updated_at ON carts (updated_at);
+
+-- Richer visit tracking (additive, nothing is removed or rewritten): a small `detail` text per event (which button,
+-- seconds on a page, scroll depth, which form) and more allowed event types (cart, clicks, scroll, leave, forms,
+-- checkout, search, signup popup). Until this runs, the site keeps recording only page_view / product_view /
+-- add_to_cart exactly as before; the new events are quietly dropped.
+ALTER TABLE visit_events ADD COLUMN IF NOT EXISTS detail text;
+ALTER TABLE visit_events DROP CONSTRAINT IF EXISTS visit_events_type_check;
+ALTER TABLE visit_events ADD CONSTRAINT visit_events_type_check CHECK (type IN (
+  'page_view','product_view','add_to_cart','remove_from_cart','cart_open','click','scroll','leave',
+  'form_submit','checkout_submit','search','popup_shown','popup_closed','popup_signup'
+));

@@ -16,6 +16,7 @@ import { pick } from "@/lib/content";
 import { convertFromIqd, formatCurrency, formatIQD } from "@/lib/money";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/commerce/config";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
+import { trackVisitEvent } from "@/lib/analytics/track-visit";
 
 function LineRow({ line }: { line: CartLine }) {
   const locale = useLocale();
@@ -91,7 +92,10 @@ function LineRow({ line }: { line: CartLine }) {
           )}
           <button
             type="button"
-            onClick={() => removeLine(line.key)}
+            onClick={() => {
+              trackVisitEvent("remove_from_cart", { productSlug: line.productSlug });
+              removeLine(line.key);
+            }}
             aria-label={tA11y("removeItem", { item: title })}
             className="flex h-10 w-10 cursor-pointer items-center justify-center text-ink/60 transition-colors hover:text-danger"
           >
@@ -121,7 +125,10 @@ export default function CartDrawer() {
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "";
-    if (isOpen) closeRef.current?.focus();
+    if (isOpen) {
+      closeRef.current?.focus();
+      trackVisitEvent("cart_open");
+    }
     return () => {
       document.body.style.overflow = "";
     };

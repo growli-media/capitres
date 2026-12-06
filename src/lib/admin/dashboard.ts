@@ -155,6 +155,7 @@ export async function getFunnelCounts(
       count(distinct visit_id) filter (where type = 'add_to_cart')::text as added
     from visit_events
     where occurred_at >= ${from} and occurred_at <= ${end}
+      and (path is null or path !~ '^/(en|ar|ku)/(o|pre-order)(/|$)')
   `;
   return {
     visitors: Number(rows[0]?.visitors ?? 0),

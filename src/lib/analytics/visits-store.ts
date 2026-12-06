@@ -8,6 +8,8 @@ export interface RecordVisitEventInput {
   type: VisitEventType;
   path?: string;
   productSlug?: string;
+  /** Small extra fact for the richer events. Needs the `detail` column (additive migration). */
+  detail?: string;
   country?: string | null;
   region?: string | null;
   city?: string | null;
@@ -42,9 +44,17 @@ export async function recordVisitEvent(input: RecordVisitEventInput): Promise<vo
       )
       on conflict (id) do update set last_seen = now()
     `;
-    await tx`
-      insert into visit_events (visit_id, type, path, product_slug)
-      values (${input.visitorId}, ${input.type}, ${input.path ?? null}, ${input.productSlug ?? null})
-    `;
+    // Plain events keep using the original columns only, so they work before and after the update.
+    if (input.detail === undefined) {
+      await tx`
+        insert into visit_events (visit_id, type, path, product_slug)
+        values (${input.visitorId}, ${input.type}, ${input.path ?? null}, ${input.productSlug ?? null})
+      `;
+    } else {
+      await tx`
+        insert into visit_events (visit_id, type, path, product_slug, detail)
+        values (${input.visitorId}, ${input.type}, ${input.path ?? null}, ${input.productSlug ?? null}, ${input.detail})
+      `;
+    }
   });
 }

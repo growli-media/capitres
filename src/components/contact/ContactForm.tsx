@@ -70,7 +70,7 @@ export default function ContactForm() {
     }`;
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-6">
+    <form onSubmit={submit} noValidate data-track="contact" className="space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label

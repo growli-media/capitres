@@ -24,20 +24,20 @@ export default function RailNav({
   const group = activeGroupId(pathname);
   const demo = inDemo(pathname);
   const items = NAV_ITEMS.filter((i) => i.group === group && canSeeItem(access, i.permission));
-  const sections = NAV_GROUPS.map((g) => ({
-    ...g,
-    items: NAV_ITEMS.filter((i) => i.group === g.id && canSeeItem(access, i.permission)),
-  })).filter((g) => g.items.length > 0);
+  // Only the section picked in the top bar shows in the sidebar.
+  const sections = NAV_GROUPS.filter((g) => g.id === group)
+    .map((g) => ({ ...g, items }))
+    .filter((g) => g.items.length > 0);
   if (items.length === 0) return null;
 
   return (
     <>
-      {/* Desktop sidebar: every category and page. Slim icons or open with labels. */}
+      {/* Desktop sidebar: the pages of the current top-bar section. Slim icons or open with labels. */}
       <Blob
         as="nav"
         axis="y"
         activeKey={`${sections.flatMap((x) => x.items).find((i) => isItemActive(i, pathname))?.href ?? ""}|${expanded}`}
-        aria-label="All pages"
+        aria-label="Section pages"
         className={`fixed start-4 top-24 z-20 hidden max-h-[calc(100dvh-7rem)] flex-col gap-1 rounded-[28px] border border-white/50 bg-white/35 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-[width] duration-200 md:flex print:hidden dark:border-white/15 dark:bg-[#0a1420]/70 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_40px_rgba(0,0,0,0.6)] ${
           expanded ? "w-64 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "w-[56px]"
         }`}
