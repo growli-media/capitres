@@ -1,0 +1,196 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import type { OfferLang, OfferProduct } from "./types";
+
+/** Class strings that let the same order flow wear each look. */
+export type Skin = {
+  label: string; // small caps labels
+  rule: string; // hairlines
+  chip: (on: boolean) => string; // size chips
+  step: string; // quantity buttons
+  input: string;
+  primary: string;
+  ghost: string;
+  panel: string; // the "price table" box
+  note: string; // deposit explainer box
+  strong: string;
+};
+
+const O: Record<OfferLang, Record<string, string>> = {
+  en: {
+    size: "Size", pickSize: "Choose your size", qty: "How many", max: "Up to {n} per person",
+    publicPrice: "Public price", yourPrice: "Your price", perPiece: "per piece", youSave: "You save",
+    total: "Total", depositNow: "Deposit to pay now", rest: "Pay the rest on delivery",
+    whatDeposit: "What is the deposit?",
+    depositBody: "A deposit of {p}% locks your piece in. We only start making it once the deposit is paid, so the one you reserved is yours. The remaining {r} IQD is paid when it arrives, on delivery. Not happy with the fit? Tell us before it ships.",
+    noDepositBody: "Nothing to pay today. You pay the full amount when your order arrives, on delivery.",
+    buyNow: "Buy now", yourDetails: "Your details", fullName: "Full name", phone: "WhatsApp number",
+    city: "City", address: "Address / nearest landmark", back: "Back",
+    confirm: "Confirm and pay deposit", confirmFree: "Confirm my order",
+    thanks: "Your piece is reserved", thanksBody: "We will message you on WhatsApp with your deposit link. Once it is paid, we start making yours.",
+    summary: "Your order", pieces: "pieces", piece: "piece", iqd: "IQD",
+    demo: "Demo page: nothing is sent or charged.", pickFirst: "Choose a size first",
+    secure: "Pay securely with Wayl. Delivery across Iraq.",
+  },
+  ar: {
+    size: "المقاس", pickSize: "اختر مقاسك", qty: "الكمية", max: "حتى {n} للشخص",
+    publicPrice: "السعر العام", yourPrice: "سعرك", perPiece: "للقطعة", youSave: "توفّر",
+    total: "المجموع", depositNow: "العربون المطلوب الآن", rest: "الباقي عند التسليم",
+    whatDeposit: "ما هو العربون؟",
+    depositBody: "عربون {p}% يحجز قطعتك. لا نبدأ بتجهيزها إلا بعد دفع العربون، فتصبح القطعة التي حجزتها لك. المبلغ المتبقي {r} د.ع يُدفع عند وصول الطلب. غير مرتاح للقياس؟ أخبرنا قبل الشحن.",
+    noDepositBody: "لا شيء للدفع اليوم. تدفع المبلغ كاملاً عند وصول طلبك.",
+    buyNow: "اشترِ الآن", yourDetails: "بياناتك", fullName: "الاسم الكامل", phone: "رقم واتساب",
+    city: "المدينة", address: "العنوان / أقرب نقطة دالة", back: "رجوع",
+    confirm: "تأكيد ودفع العربون", confirmFree: "تأكيد طلبي",
+    thanks: "تم حجز قطعتك", thanksBody: "سنراسلك على واتساب برابط دفع العربون. بعد الدفع نبدأ بتجهيز قطعتك.",
+    summary: "طلبك", pieces: "قطع", piece: "قطعة", iqd: "د.ع",
+    demo: "صفحة تجريبية: لا يتم إرسال أو خصم أي شيء.", pickFirst: "اختر المقاس أولاً",
+    secure: "ادفع بأمان عبر وايل. التوصيل داخل العراق.",
+  },
+  ku: {
+    size: "قەبارە", pickSize: "قەبارەکەت هەڵبژێرە", qty: "چەند دانە", max: "تا {n} بۆ هەر کەسێک",
+    publicPrice: "نرخی گشتی", yourPrice: "نرخی تۆ", perPiece: "بۆ هەر دانەیەک", youSave: "پاشەکەوت",
+    total: "کۆی گشتی", depositNow: "بەیعانە کە ئێستا دەدرێت", rest: "ماوەکەی لە کاتی گەیاندن",
+    whatDeposit: "بەیعانە چییە؟",
+    depositBody: "بەیعانەی {p}% پارچەکەت دەگرێت. هەتا بەیعانە نەدرێت دەست بە دروستکردنی ناکەین، بۆیە ئەوەی گرتووتە هی تۆیە. ماوەکەی {r} د.ع کاتێک دەگات دەدرێت. ئەگەر قەبارەکە گونجاو نەبوو پێش ناردن پێمان بڵێ.",
+    noDepositBody: "ئەمڕۆ هیچ نادرێت. هەموو بڕەکە کاتێک داواکارییەکەت دەگات دەدەیت.",
+    buyNow: "ئێستا بکڕە", yourDetails: "زانیارییەکانت", fullName: "ناوی تەواو", phone: "ژمارەی واتساپ",
+    city: "شار", address: "ناونیشان / نزیکترین نیشانە", back: "گەڕانەوە",
+    confirm: "دڵنیابوونەوە و دانی بەیعانە", confirmFree: "داواکارییەکەم پشتڕاست بکەرەوە",
+    thanks: "پارچەکەت گیرا", thanksBody: "لە واتساپ لینکی بەیعانەت بۆ دەنێرین. دوای پارەدان دەست بە دروستکردنی پارچەکەت دەکەین.",
+    summary: "داواکارییەکەت", pieces: "دانە", piece: "دانە", iqd: "د.ع",
+    demo: "پەڕەی تاقیکردنەوە: هیچ نانێردرێت و هیچ وەرناگیرێت.", pickFirst: "سەرەتا قەبارە هەڵبژێرە",
+    secure: "بە سەلامەتی لە ڕێگەی وایلەوە پارە بدە. گەیاندن لە سەرتاسەری عێراق.",
+  },
+};
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+/** Deposits are rounded to the nearest 250 IQD so the number is easy to pay. */
+export const depositFor = (total: number, pct: number) => (pct <= 0 ? 0 : Math.min(total, Math.round((total * pct) / 100 / 250) * 250));
+
+export default function OrderPanel({
+  lang, product, price, discount, depositPct, maxQty, who, skin, title,
+}: {
+  lang: OfferLang;
+  product: OfferProduct;
+  /** The customer's per-piece price. */
+  price: number;
+  discount: number;
+  depositPct: number;
+  maxQty: number;
+  who: string;
+  skin: Skin;
+  title: string;
+}) {
+  const t = O[lang];
+  const [size, setSize] = useState<string | null>(null);
+  const [qty, setQty] = useState(1);
+  const [step, setStep] = useState<"pick" | "form" | "done">("pick");
+  const [nameVal, setNameVal] = useState(who === "friend" ? "" : who);
+  const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
+  const [addr, setAddr] = useState("");
+  const [tried, setTried] = useState(false);
+
+  const needSize = product.sizes.length > 0;
+  const total = price * qty;
+  const dep = depositFor(total, depositPct);
+  const rest = total - dep;
+  const piecesWord = qty === 1 ? t.piece : t.pieces;
+
+  const buy = () => {
+    if (needSize && !size) { setTried(true); return; }
+    setStep("form");
+  };
+  const submit = (e: FormEvent) => { e.preventDefault(); setStep("done"); };
+  const row = "flex items-baseline justify-between gap-4 py-2";
+
+  if (step === "done")
+    return (
+      <div className={`${skin.panel} p-6 text-center`} role="status">
+        <p className="text-lg font-bold">{t.thanks}</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed opacity-70">{t.thanksBody}</p>
+        <div className={`mt-5 border-t pt-4 text-sm ${skin.rule}`}>
+          <p className="font-semibold">{title}</p>
+          <p className="mt-1 opacity-70">{size ? `${size} · ` : ""}{qty} {piecesWord} · {fmt(total)} {t.iqd}</p>
+          {dep > 0 && <p className="mt-1 opacity-70">{t.depositNow}: {fmt(dep)} {t.iqd}</p>}
+        </div>
+        <p className="mt-4 text-[11px] opacity-50">{t.demo}</p>
+      </div>
+    );
+
+  if (step === "form")
+    return (
+      <form onSubmit={submit} className="space-y-4">
+        <p className={`text-[11px] font-semibold tracking-[0.22em] uppercase ${skin.label}`}>{t.yourDetails}</p>
+        <label className="block text-sm"><span className="mb-1 block text-xs opacity-65">{t.fullName}</span><input required value={nameVal} onChange={(e) => setNameVal(e.target.value)} autoComplete="name" className={skin.input} /></label>
+        <label className="block text-sm"><span className="mb-1 block text-xs opacity-65">{t.phone}</span><input required value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" placeholder="+964 7XX XXX XXXX" className={`${skin.input} text-start`} /></label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-sm"><span className="mb-1 block text-xs opacity-65">{t.city}</span><input required value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" className={skin.input} /></label>
+          <label className="block text-sm"><span className="mb-1 block text-xs opacity-65">{t.address}</span><input required value={addr} onChange={(e) => setAddr(e.target.value)} autoComplete="street-address" className={skin.input} /></label>
+        </div>
+        <div className={`${skin.panel} px-4 py-2 text-sm`}>
+          <p className="pt-2 text-[11px] font-semibold tracking-[0.22em] uppercase opacity-60">{t.summary}</p>
+          <div className={row}><span className="min-w-0 truncate">{title}{size ? ` · ${size}` : ""}</span><span className="tabular-nums">× {qty}</span></div>
+          <div className={`${row} border-t ${skin.rule}`}><span>{t.total}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
+          {dep > 0 && <div className={`${row} border-t ${skin.rule}`}><span>{t.depositNow}</span><span className="font-bold tabular-nums">{fmt(dep)} {t.iqd}</span></div>}
+        </div>
+        <button type="submit" className={skin.primary}>{dep > 0 ? t.confirm : t.confirmFree}</button>
+        <button type="button" onClick={() => setStep("pick")} className={skin.ghost}>{t.back}</button>
+        <p className="text-center text-[11px] opacity-50">{t.demo}</p>
+      </form>
+    );
+
+  return (
+    <div className="space-y-6">
+      {needSize && (
+        <div>
+          <p className={`mb-2 text-[11px] font-semibold tracking-[0.22em] uppercase ${skin.label}`}>{t.size}</p>
+          <div className="flex flex-wrap gap-2">
+            {product.sizes.map((s) => (
+              <button key={s} type="button" onClick={() => setSize(s === size ? null : s)} aria-pressed={size === s} className={skin.chip(size === s)}>{s}</button>
+            ))}
+          </div>
+          {tried && !size && <p className="mt-2 text-xs font-semibold text-[#c0392b]" role="alert">{t.pickSize}</p>}
+        </div>
+      )}
+
+      <div>
+        <p className={`mb-2 text-[11px] font-semibold tracking-[0.22em] uppercase ${skin.label}`}>{t.qty}</p>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1" dir="ltr">
+            <button type="button" aria-label="−" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} className={`${skin.step} disabled:opacity-35`}>−</button>
+            <span className="w-10 text-center text-lg font-bold tabular-nums" aria-live="polite">{qty}</span>
+            <button type="button" aria-label="+" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} className={`${skin.step} disabled:opacity-35`}>+</button>
+          </div>
+          <span className="text-xs opacity-60">{fill(t.max, { n: maxQty })}</span>
+        </div>
+      </div>
+
+      <div className={`${skin.panel} px-4 py-2 text-sm`}>
+        <div className={row}><span className="opacity-65">{t.publicPrice}</span><span className="tabular-nums line-through opacity-55">{fmt(product.price)} {t.iqd}</span></div>
+        <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.yourPrice} <span className="text-xs font-normal opacity-60">/ {t.perPiece}</span></span><span className={`text-lg font-black tabular-nums ${skin.strong}`}>{fmt(price)} {t.iqd}</span></div>
+        {qty > 1 && <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.youSave}</span><span className="tabular-nums">{fmt(discount * qty)} {t.iqd}</span></div>}
+        <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.total} · {qty} {piecesWord}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
+        {dep > 0 && (
+          <>
+            <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.depositNow} <span className="text-xs font-normal opacity-60">({depositPct}%)</span></span><span className="text-lg font-black tabular-nums">{fmt(dep)} {t.iqd}</span></div>
+            <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.rest}</span><span className="tabular-nums opacity-80">{fmt(rest)} {t.iqd}</span></div>
+          </>
+        )}
+      </div>
+
+      <div className={`${skin.note} px-4 py-3`}>
+        <p className="text-xs font-bold tracking-wide">{t.whatDeposit}</p>
+        <p className="mt-1 text-[13px] leading-relaxed opacity-75">{dep > 0 ? fill(t.depositBody, { p: depositPct, r: fmt(rest) }) : t.noDepositBody}</p>
+      </div>
+
+      <div>
+        <button type="button" onClick={buy} className={skin.primary}>{t.buyNow}</button>
+        <p className="mt-3 text-center text-[11px] opacity-50">{t.secure}</p>
+      </div>
+    </div>
+  );
+}

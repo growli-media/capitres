@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import OrderPanel, { type Skin } from "./OrderPanel";
 import type { OfferDesign, OfferLang, OfferProduct } from "./types";
 
 const T: Record<OfferLang, Record<string, string>> = {
@@ -114,6 +115,8 @@ export default function PrivateOffer({
   lang = "en",
   href,
   replayKey = 0,
+  deposit = 30,
+  maxQty = 3,
 }: {
   design: OfferDesign;
   product: OfferProduct;
@@ -122,10 +125,14 @@ export default function PrivateOffer({
   days: number;
   code?: string;
   lang?: OfferLang;
-  /** Where "Reserve" goes; the preview passes nothing. */
-  href?: (size: string | null) => string;
+  /** Where "Reserve" goes (a plain path, so it can come from a server page); the preview passes nothing. */
+  href?: string;
   /** Change to replay the entrance animation. */
   replayKey?: number;
+  /** Deposit as a percent of the total (0 = pay everything on delivery). */
+  deposit?: number;
+  /** Most pieces one person can order. */
+  maxQty?: number;
 }) {
   const t = T[lang];
   const rtl = lang !== "en";
@@ -135,7 +142,7 @@ export default function PrivateOffer({
   const price = Math.max(0, product.price - discount);
   const title = product.title[lang] || product.title.en;
   const no = accessNo(code);
-  const go = href ? href(size) : "#";
+  const go = href ? `${href}${size ? `?size=${encodeURIComponent(size)}` : ""}` : "#";
 
   const sizes = (cls: (on: boolean) => string) =>
     product.sizes.length > 0 && (
@@ -179,6 +186,138 @@ export default function PrivateOffer({
       <p className="mt-1 text-xs opacity-65">{fmt(discount)} {t.iqd} {t.off}</p>
     </div>
   );
+
+  const order = (skin: Skin) => (
+    <OrderPanel lang={lang} product={product} price={price} discount={discount} depositPct={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} skin={skin} title={title} />
+  );
+
+  /* ----------------------------- CLASSIC ---------------------------- */
+  if (design === "classic") {
+    const skin: Skin = {
+      label: "text-[#0a0a0a]/55",
+      rule: "border-[#0a0a0a]/12",
+      chip: (on) => `flex h-9 min-w-10 cursor-pointer items-center justify-center border px-2.5 text-xs font-semibold transition-colors ${on ? "border-[#0a0a0a] bg-[#0a0a0a] text-[#f4f3ef]" : "border-[#b7b5ac] hover:border-[#0a0a0a]"}`,
+      step: "flex h-10 w-10 cursor-pointer items-center justify-center border border-[#b7b5ac] text-lg transition-colors hover:border-[#0a0a0a]",
+      input: "h-11 w-full border border-[#b7b5ac] bg-white px-3 text-sm outline-none focus:border-[#0a0a0a]",
+      primary: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#0a0a0a] text-[13px] font-semibold tracking-[0.14em] text-[#f4f3ef] uppercase transition-colors hover:bg-[#2a2926]",
+      ghost: "flex h-10 w-full cursor-pointer items-center justify-center text-xs font-semibold tracking-[0.14em] uppercase opacity-60 hover:opacity-100",
+      panel: "border border-[#0a0a0a]/12 bg-white/60",
+      note: "bg-[#eceae4]",
+      strong: "text-[#0a0a0a]",
+    };
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full bg-[#f4f3ef] text-[#0a0a0a]">
+        <div className="flex items-center justify-between border-b border-[#0a0a0a]/10 px-5 py-4 @3xl:px-10" style={anim("po-fade", 0, 700)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto shrink-0" />
+          <span className="ms-3 text-end text-[10px] leading-4 font-semibold tracking-[0.2em] uppercase opacity-60">{t.access} · {t.no} {no}</span>
+        </div>
+        <div className="grid @3xl:grid-cols-[1.05fr_1fr]">
+          <div className="bg-[#eceae4] @3xl:sticky @3xl:top-0 @3xl:h-dvh" style={anim("po-fade", 100, 900)}>
+            <div className="aspect-[4/5] w-full overflow-hidden @3xl:aspect-auto @3xl:h-full">{photo}</div>
+          </div>
+          <div className="space-y-6 px-5 py-8 @3xl:px-12 @3xl:py-12">
+            <div style={anim("po-rise", 250, 800)}>
+              <p className="text-[11px] font-semibold tracking-[0.22em] uppercase opacity-55">{t.prepared} {who}</p>
+              <h1 className="mt-3 text-[clamp(1.9rem,8.5cqw,3.1rem)] leading-[0.95] font-extrabold tracking-[-0.03em] uppercase">{title}</h1>
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-3"><span className="text-2xl font-bold tabular-nums">{fmt(price)} {t.iqd}</span><s className="text-base tabular-nums opacity-50">{fmt(product.price)}</s></p>
+              <p className="mt-4 max-w-md text-[15px] leading-relaxed opacity-70">{t.body}</p>
+            </div>
+            <div className="border-t border-[#0a0a0a]/12 pt-6" style={anim("po-rise", 400, 800)}>{order(skin)}</div>
+            <div className="border-t border-[#0a0a0a]/12 pt-5" style={anim("po-rise", 550, 800)}><p className="mb-2 text-[11px] font-semibold tracking-[0.22em] uppercase opacity-55">{t.expires}</p>{clock("flex gap-6")}</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ----------------------------- STADIUM ---------------------------- */
+  if (design === "stadium") {
+    const skin: Skin = {
+      label: "text-white/60",
+      rule: "border-white/12",
+      chip: (on) => `flex h-9 min-w-10 cursor-pointer items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition-colors ${on ? "border-[#8FC7EF] bg-[#8FC7EF] text-[#0B1620]" : "border-white/25 text-white/85 hover:border-white/60"}`,
+      step: "flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-white/25 text-lg transition-colors hover:border-white/60",
+      input: "h-11 w-full rounded-lg border border-white/20 bg-white/8 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#8FC7EF]",
+      primary: "flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-[#8FC7EF] text-[13px] font-bold tracking-[0.16em] text-[#0B1620] uppercase transition-transform hover:scale-[1.01]",
+      ghost: "flex h-10 w-full cursor-pointer items-center justify-center text-xs font-semibold tracking-[0.14em] text-white/60 uppercase hover:text-white",
+      panel: "rounded-xl border border-white/12 bg-white/6",
+      note: "rounded-xl bg-[#8FC7EF]/10 ring-1 ring-[#8FC7EF]/25",
+      strong: "text-[#8FC7EF]",
+    };
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#050c13] text-white">
+        <div className="absolute inset-0 scale-125 opacity-30 blur-2xl" style={anim("po-fade", 0, 1600)}>{photo}</div>
+        <div className="absolute inset-0 bg-gradient-to-b from-[#050c13]/60 via-[#050c13]/80 to-[#050c13]" />
+        <div className="relative z-10 flex min-h-full items-center justify-center px-4 py-10 @3xl:py-16">
+          <div className="w-full max-w-[520px] overflow-hidden rounded-[28px] border border-white/15 bg-[#0B1620]/65 shadow-[0_40px_90px_rgba(0,0,0,0.6)] backdrop-blur-xl" style={anim("po-rise", 200, 1100)}>
+            <div className="relative aspect-[16/11] overflow-hidden">
+              <div className="absolute inset-0" style={anim("po-ken", 400, 3200)}>{photo}</div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1620] via-transparent to-transparent" />
+              <div className="absolute inset-x-5 top-4 flex items-center justify-between">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
+                <span className="rounded-full bg-black/45 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] uppercase backdrop-blur">{t.no} {no}</span>
+              </div>
+            </div>
+            <div className="space-y-6 px-6 pt-2 pb-7">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.24em] text-[#8FC7EF] uppercase">{t.prepared} {who}</p>
+                <h1 className="mt-2 text-3xl leading-[1] font-black tracking-[-0.02em] uppercase">{title}</h1>
+                <p className="mt-3 text-sm leading-relaxed text-white/65">{t.body}</p>
+              </div>
+              {order(skin)}
+              <div className="border-t border-white/12 pt-5"><p className="mb-2 text-[11px] tracking-[0.22em] uppercase opacity-55">{t.expires}</p>{clock("flex gap-5")}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ------------------------------ POSTER ---------------------------- */
+  if (design === "poster") {
+    const skin: Skin = {
+      label: "text-[#0B1620]/55",
+      rule: "border-[#0B1620]/12",
+      chip: (on) => `flex h-9 min-w-10 cursor-pointer items-center justify-center rounded-full border-2 px-3 text-xs font-bold transition-colors ${on ? "border-[#0B1620] bg-[#0B1620] text-[#8FC7EF]" : "border-[#0B1620]/25 hover:border-[#0B1620]"}`,
+      step: "flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-[#0B1620]/25 text-lg font-bold transition-colors hover:border-[#0B1620]",
+      input: "h-11 w-full rounded-xl border-2 border-[#0B1620]/15 bg-white px-3 text-sm outline-none focus:border-[#0B1620]",
+      primary: "flex h-13 w-full cursor-pointer items-center justify-center rounded-full bg-[#0B1620] text-[13px] font-black tracking-[0.18em] text-[#8FC7EF] uppercase transition-transform hover:scale-[1.015]",
+      ghost: "flex h-10 w-full cursor-pointer items-center justify-center text-xs font-bold tracking-[0.14em] uppercase opacity-60 hover:opacity-100",
+      panel: "rounded-2xl bg-[#f4f9fd] ring-1 ring-[#0B1620]/10",
+      note: "rounded-2xl bg-[#dcecf8]",
+      strong: "text-[#0B1620]",
+    };
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#8FC7EF] text-[#0B1620]">
+        <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,26cqw,13rem)] leading-[1] font-black tracking-[-0.05em] whitespace-nowrap uppercase opacity-[0.08] select-none" style={anim("po-fade", 200, 1400)}>{who}</p>
+        <div className="relative z-10 mx-auto max-w-[1000px] px-5 pt-6 pb-12 @3xl:px-10 @3xl:pt-10">
+          <div className="flex items-center justify-between" style={anim("po-fade", 100, 700)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto" />
+            <span className="rounded-full border-2 border-[#0B1620] px-3 py-1 text-[10px] font-black tracking-[0.2em] uppercase">{t.access} · {no}</span>
+          </div>
+          <div className="mt-8 grid gap-8 @3xl:grid-cols-[1fr_1fr] @3xl:items-start">
+            <div>
+              <div className="mx-auto w-[82%] max-w-[420px] -rotate-2 rounded-sm bg-white p-3 pb-12 shadow-[0_24px_50px_rgba(11,22,32,0.35)]" style={anim("po-ticket", 250, 1200)}>
+                <div className="aspect-[4/5] overflow-hidden bg-[#d9d4c8]">{photo}</div>
+                <p className="mt-3 truncate text-center text-sm font-black tracking-wide uppercase">{title}</p>
+              </div>
+              <p className="mt-8 text-center text-xl leading-tight font-black @3xl:text-start" style={anim("po-rise", 900, 800)}>
+                <span className="block text-[11px] tracking-[0.22em] uppercase opacity-60">{t.prepared}</span>{who}, {t.headline}
+              </p>
+              <p className="mt-2 text-center text-sm leading-relaxed opacity-70 @3xl:text-start" style={anim("po-rise", 1000, 800)}>{t.body}</p>
+            </div>
+            <div className="space-y-6 rounded-[28px] bg-white p-6 shadow-[0_24px_60px_rgba(11,22,32,0.25)]" style={anim("po-rise", 600, 1000)}>
+              {order(skin)}
+              <div className="border-t border-[#0B1620]/10 pt-5"><p className="mb-2 text-[11px] font-bold tracking-[0.22em] uppercase opacity-55">{t.expires}</p>{clock("flex gap-5")}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   /* ------------------------------ NOIR ------------------------------ */
   if (design === "noir")

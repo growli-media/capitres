@@ -15,7 +15,7 @@ export default async function PreOrderDemoPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ n?: string; d?: string; e?: string; p?: string; v?: string; c?: string }>;
+  searchParams: Promise<{ n?: string; d?: string; e?: string; p?: string; v?: string; c?: string; x?: string; m?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -23,7 +23,9 @@ export default async function PreOrderDemoPage({
   const name = (sp.n ?? "").slice(0, 30);
   const discount = Math.min(Math.max(Number(sp.d) || 10000, 0), 100000);
   const days = Math.min(Math.max(Number(sp.e) || 7, 1), 30);
-  const design = isOfferDesign(sp.v) ? sp.v : "noir";
+  const design = isOfferDesign(sp.v) ? sp.v : "classic";
+  const deposit = sp.x === undefined || sp.x === "" ? 30 : Math.min(Math.max(Number(sp.x) || 0, 0), 100);
+  const maxQty = Math.min(Math.max(Number(sp.m) || 3, 1), 10);
   const code = (sp.c ?? "PREVIEW0000").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || "PREVIEW0000";
 
   const all = await catalog.getProducts();
@@ -41,9 +43,11 @@ export default async function PreOrderDemoPage({
           name={name}
           discount={discount}
           days={days}
+          deposit={deposit}
+          maxQty={maxQty}
           code={code}
           lang={lang}
-          href={(size) => `/${locale}/products/${chosen.slug}${size ? `?size=${encodeURIComponent(size)}` : ""}`}
+          href={`/${locale}/products/${chosen.slug}`}
         />
       </div>
     </div>

@@ -23,6 +23,14 @@ const STATUS_STYLE: Record<Status, string> = {
   New: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
 };
 const LAST_PRODUCT = "capitres-preorder-last-product";
+const SWATCH: Record<OfferDesign, { bg: string; bar: string }> = {
+  classic: { bg: "bg-[#f4f3ef] ring-1 ring-black/10", bar: "bg-[#0a0a0a]" },
+  noir: { bg: "bg-[#0a0a0a]", bar: "bg-white" },
+  atelier: { bg: "bg-[#ece6dc]", bar: "bg-[#1b1713]" },
+  matchday: { bg: "bg-[#0B1620]", bar: "bg-[#f2efe8]" },
+  stadium: { bg: "bg-gradient-to-br from-[#050c13] to-[#1B3445]", bar: "bg-[#8FC7EF]" },
+  poster: { bg: "bg-[#8FC7EF]", bar: "bg-[#0B1620]" },
+};
 const LAST_DESIGN = "capitres-preorder-last-design";
 
 const field = `h-11 w-full px-3 ${glassInput}`;
@@ -55,13 +63,15 @@ function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string
 export default function PreOrderTool({ products }: { products: OfferProduct[] }) {
   const [lastSlug, setLastSlug] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
-  const [design, setDesign] = useState<OfferDesign>("noir");
+  const [design, setDesign] = useState<OfferDesign>("classic");
   const [lang, setLang] = useState<OfferLang>("en");
   const [replay, setReplay] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
+  const [deposit, setDeposit] = useState("30");
+  const [maxQty, setMaxQty] = useState("3");
   const [rows, setRows] = useState<Row[]>(SAMPLE_ROWS);
   const [result, setResult] = useState<{ url: string; name: string; phone: string; days: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -90,6 +100,8 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
   const product = products.find((p) => p.slug === slug) ?? null;
   const d = Math.max(0, Math.min(100000, Number(discount) || 0));
   const nDays = Math.max(1, Math.min(30, Number(days) || 7));
+  const dep = deposit === "" ? 30 : Math.max(0, Math.min(100, Number(deposit) || 0));
+  const nQty = Math.max(1, Math.min(10, Number(maxQty) || 3));
 
   const pickDesign = (v: OfferDesign) => {
     setDesign(v);
@@ -101,7 +113,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
     e.preventDefault();
     if (!product) return;
     const code = makeCode();
-    const q = new URLSearchParams({ c: code, n: name.trim() || "friend", d: String(d), e: String(nDays), p: product.slug, v: design });
+    const q = new URLSearchParams({ c: code, n: name.trim() || "friend", d: String(d), e: String(nDays), p: product.slug, v: design, x: String(dep), m: String(nQty) });
     const url = `${window.location.origin}/${lang}/pre-order/demo?${q.toString()}`;
     setResult({ url, name: name.trim(), phone, days: String(nDays) });
     setCopied(false);
@@ -175,13 +187,13 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
         {/* 2 · look */}
         <section className={`${glassCard} p-5`}>
           <StepTitle n={2} title="Choose the look" hint="Tap one and watch the preview. The same page opens for the customer." />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {OFFER_DESIGNS.map((o) => {
               const on = o.id === design;
               return (
                 <button key={o.id} type="button" aria-pressed={on} onClick={() => pickDesign(o.id)} className={`cursor-pointer rounded-2xl border p-4 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-white/40 hover:border-[#5A7387] dark:border-white/10"}`}>
-                  <span className={`mb-3 flex h-14 items-end rounded-lg p-2 ${o.id === "noir" ? "bg-[#0a0a0a]" : o.id === "atelier" ? "bg-[#ece6dc]" : "bg-[#0B1620]"}`}>
-                    <span className={`block h-1.5 w-1/2 rounded-full ${o.id === "atelier" ? "bg-[#1b1713]" : o.id === "noir" ? "bg-white" : "bg-[#f2efe8]"}`} />
+                  <span className={`mb-3 flex h-14 items-end rounded-lg p-2 ${SWATCH[o.id].bg}`}>
+                    <span className={`block h-1.5 w-1/2 rounded-full ${SWATCH[o.id].bar}`} />
                   </span>
                   <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}</span>
                   <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{o.note}</span>
@@ -199,6 +211,8 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+964 750 000 0000" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Link closes after (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit to pay now (% of the total, 0 = pay on delivery)</span><input value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" className={field} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Most pieces one person can order</span><input value={maxQty} onChange={(e) => setMaxQty(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className={field} /></label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <button
                 type="submit"
@@ -274,7 +288,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
         </div>
         <div className="mx-auto h-[780px] w-[390px] max-w-full overflow-hidden overflow-y-auto rounded-[2.6rem] border-[7px] border-[#0B1620] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {product ? (
-            <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
+            <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
           ) : (
             <div className="flex h-full items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
           )}
