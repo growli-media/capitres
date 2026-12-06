@@ -31,6 +31,11 @@ export default async function IntegrationsPage() {
   return (
     <div>
       <DevHeader title="APIs & links" intro={`What is connected and what is not, on this deployment (${env}). Environment variables are checked for presence only, so no key or secret is ever shown.`} />
+      {env !== "production" && (
+        <div className={`${glassCard} mb-6 p-4 text-sm text-slate-700 dark:text-slate-200`}>
+          <b>You are on the preview, not the real site.</b> Some keys (for example Wayl payments, shipping and email) are saved in Vercel only for the real site, so this page can say &ldquo;Not linked&rdquo; for things that do work live. Open the same page on the real site to see the true status.
+        </div>
+      )}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className={`${glassCard} p-4`}><p className="text-xs text-slate-500 dark:text-slate-400">Linked</p><p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">{count("linked")}</p></div>
         <div className={`${glassCard} p-4`}><p className="text-xs text-slate-500 dark:text-slate-400">Partly linked</p><p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">{count("partial")}</p></div>
