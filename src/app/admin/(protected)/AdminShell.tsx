@@ -8,6 +8,7 @@ import NewOrderWatcher from "./components/NewOrderWatcher";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
 const THEME_KEY = "capitres-admin-theme";
+const SIDE_KEY = "capitres-admin-sidebar-open";
 const HIDE_KEY = "capitres-admin-hide-amounts";
 
 /**
@@ -47,6 +48,7 @@ export default function AdminShell({
 }) {
   const [dark, setDark] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(false);
+  const [sideOpen, setSideOpen] = useState(false);
 
   useEffect(() => {
     // Syncs React state to match localStorage (a client-only API) so later
@@ -55,6 +57,7 @@ export default function AdminShell({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDark(localStorage.getItem(THEME_KEY) === "dark");
     setHideAmounts(localStorage.getItem(HIDE_KEY) === "1");
+    setSideOpen(localStorage.getItem(SIDE_KEY) === "1");
   }, []);
 
   /** Blurs every money figure marked .amt (see globals.css) — for showing
@@ -66,6 +69,18 @@ export default function AdminShell({
         localStorage.setItem(HIDE_KEY, next ? "1" : "0");
       } catch {
         // Storage blocked — the switch just won't be remembered.
+      }
+      return next;
+    });
+  }
+
+  function toggleSide() {
+    setSideOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDE_KEY, next ? "1" : "0");
+      } catch {
+        // Storage blocked — just not remembered.
       }
       return next;
     });
@@ -115,12 +130,12 @@ export default function AdminShell({
         hideAmounts={hideAmounts}
         onToggleHideAmounts={toggleHideAmounts}
       />
-      <RailNav badgeCounts={badgeCounts} access={access} />
+      <RailNav badgeCounts={badgeCounts} access={access} expanded={sideOpen} onToggleExpanded={toggleSide} />
 
       <CommandPalette access={access} />
       <NewOrderWatcher />
 
-      <main className="relative z-10 min-h-dvh pt-32 pb-24 md:pt-28 md:ps-[5.5rem] md:pb-0 print:p-0">
+      <main className={`relative z-10 min-h-dvh pt-32 pb-24 md:pt-28 md:pb-0 print:p-0 transition-[padding] duration-200 ${sideOpen ? "md:ps-[17rem]" : "md:ps-[5.5rem]"}`}>
         <div className="mx-auto w-full max-w-[1600px] px-5 pb-8 md:px-10 md:pb-10 print:max-w-none print:p-0">
           {children}
         </div>
