@@ -9,6 +9,7 @@ import { glassIconButton, sidebarGlass } from "../glass";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
 const THEME_KEY = "capitres-admin-theme";
+const HIDE_KEY = "capitres-admin-hide-amounts";
 
 /**
  * Admin chrome: a floating, deeply-rounded sidebar inset from every edge
@@ -48,6 +49,7 @@ export default function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const [hideAmounts, setHideAmounts] = useState(false);
 
   useEffect(() => {
     // Syncs React state to match localStorage (a client-only API) so later
@@ -55,7 +57,22 @@ export default function AdminShell({
     // the DOM directly, so there's no visible flash from this running late.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDark(localStorage.getItem(THEME_KEY) === "dark");
+    setHideAmounts(localStorage.getItem(HIDE_KEY) === "1");
   }, []);
+
+  /** Blurs every money figure marked .amt (see globals.css) — for showing
+   * the screen to someone without revealing revenue. Display-only. */
+  function toggleHideAmounts() {
+    setHideAmounts((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(HIDE_KEY, next ? "1" : "0");
+      } catch {
+        // Storage blocked — the switch just won't be remembered.
+      }
+      return next;
+    });
+  }
 
   function toggleDark() {
     setDark((prev) => {
@@ -83,12 +100,12 @@ export default function AdminShell({
     <div
       id="admin-shell"
       suppressHydrationWarning
-      className={`admin-gradient-bg relative min-h-dvh ${dark ? "admin-dark" : ""}`}
+      className={`admin-gradient-bg relative min-h-dvh ${dark ? "admin-dark" : ""} ${hideAmounts ? "admin-hide-amounts" : ""}`}
     >
       {/* Must run before hydration to avoid a flash of the wrong theme. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="dark"){document.getElementById("admin-shell").classList.add("admin-dark")}}catch(e){}`,
+          __html: `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="dark"){document.getElementById("admin-shell").classList.add("admin-dark")}if(localStorage.getItem(${JSON.stringify(HIDE_KEY)})==="1"){document.getElementById("admin-shell").classList.add("admin-hide-amounts")}}catch(e){}`,
         }}
       />
 
@@ -99,8 +116,8 @@ export default function AdminShell({
           Steel (#5A7387) only — no amber. Fixed + overflow-hidden on the
           wrapper so the blobs never introduce page scroll. */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden" aria-hidden="true">
-        <div className="motion-safe:animate-glow-drift-a absolute -left-1/4 top-1/4 h-[36rem] w-[36rem] rounded-full bg-[#8FC7EF]/35 blur-3xl dark:bg-[#8FC7EF]/10" />
-        <div className="motion-safe:animate-glow-drift-b absolute -right-1/4 bottom-1/4 h-[32rem] w-[32rem] rounded-full bg-[#5A7387]/25 blur-3xl dark:bg-[#5A7387]/10" />
+        <div className="motion-safe:animate-glow-drift-a absolute -left-1/4 top-1/4 h-[36rem] w-[36rem] rounded-full bg-[#065E37]/10 blur-3xl dark:bg-[#3FBF86]/6" />
+        <div className="motion-safe:animate-glow-drift-b absolute -right-1/4 bottom-1/4 h-[32rem] w-[32rem] rounded-full bg-[#926149]/10 blur-3xl dark:bg-[#926149]/8" />
       </div>
 
       {/* Desktop reopen handle — pinned top-start, same corner the sidebar
@@ -147,6 +164,8 @@ export default function AdminShell({
           access={access}
           dark={dark}
           onToggleDark={toggleDark}
+          hideAmounts={hideAmounts}
+          onToggleHideAmounts={toggleHideAmounts}
           onToggleSidebar={toggleSidebar}
           sidebarToggleVariant="collapse"
         />
@@ -170,6 +189,8 @@ export default function AdminShell({
               onNavigate={() => setMobileOpen(false)}
               dark={dark}
               onToggleDark={toggleDark}
+              hideAmounts={hideAmounts}
+              onToggleHideAmounts={toggleHideAmounts}
               onToggleSidebar={toggleSidebar}
               sidebarToggleVariant="close"
             />

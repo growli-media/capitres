@@ -131,3 +131,74 @@ export async function getShippingMethodBreakdown(
     revenue: Number(r.revenue),
   }));
 }
+
+export interface FunnelCounts {
+  /** Distinct visitors who loaded at least one page in the range. */
+  visitors: number;
+  viewedProduct: number;
+  addedToCart: number;
+}
+
+/** Read-only: how many distinct visitors reached each storefront step in
+ * the range (from visit_events, see schema.sql). The final step on the
+ * Dashboard — paid orders — comes from getDashboardKpis, not here, so
+ * it's counted the same way as every other order number. */
+export async function getFunnelCounts(
+  start: Date | null = null,
+  end: Date = new Date(),
+): Promise<FunnelCounts> {
+  const from = start ?? new Date(0);
+  const rows = await sql<{ visitors: string; viewed: string; added: string }[]>`
+    select
+      count(distinct visit_id)::text as visitors,
+      count(distinct visit_id) filter (where type = 'product_view')::text as viewed,
+      count(distinct visit_id) filter (where type = 'add_to_cart')::text as added
+    from visit_events
+    where occurred_at >= ${from} and occurred_at <= ${end}
+  `;
+  return {
+    visitors: Number(rows[0]?.visitors ?? 0),
+    viewedProduct: Number(rows[0]?.viewed ?? 0),
+    addedToCart: Number(rows[0]?.added ?? 0),
+  };
+}
+
+export interface LowStockItem {
+  title: string;
+  size: string;
+  stock: number;
+}
+
+export interface StockAlerts {
+  /** Sizes with 1–3 left on live (non-archived) products. */
+  low: LowStockItem[];
+  /** Live products where every size is at 0. */
+  soldOutProducts: number;
+}
+
+/** Read-only stock snapshot for the Dashboard. A size at exactly 0 is
+ * deliberately NOT listed as "low": it's a normal way to show a size the
+ * brand doesn't carry (it renders struck-out on the product page). */
+export async function getStockAlerts(): Promise<StockAlerts> {
+  const [low, soldOut] = await Promise.all([
+    sql<{ title: string; size: string; stock: number }[]>`
+      select p.title_en as title, v.size, v.stock
+      from product_variants v
+      join products p on p.id = v.product_id
+      where not p.archived and v.stock between 1 and 3
+      order by v.stock asc, p.title_en asc
+      limit 6
+    `,
+    sql<{ count: string }[]>`
+      select count(*)::text as count
+      from products p
+      where not p.archived
+        and exists (select 1 from product_variants v where v.product_id = p.id)
+        and not exists (select 1 from product_variants v where v.product_id = p.id and v.stock > 0)
+    `,
+  ]);
+  return {
+    low: low.map((r) => ({ title: r.title, size: r.size, stock: Number(r.stock) })),
+    soldOutProducts: Number(soldOut[0]?.count ?? 0),
+  };
+}

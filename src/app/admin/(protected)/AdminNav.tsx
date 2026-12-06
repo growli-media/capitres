@@ -15,6 +15,9 @@ import {
   Percent,
   Receipt,
   ShoppingCartSimple,
+  Eye,
+  EyeSlash,
+  LinkSimple,
   SidebarSimple,
   SignOut,
   Stack,
@@ -37,7 +40,7 @@ import type { AccessLevel } from "@/lib/admin/permissions";
  * itself (collapse/close toggle, theme toggle) instead of floating over
  * the page as separate buttons. */
 const navIconButton =
-  "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#1B3445]/10 bg-[#1B3445]/[0.03] text-[#5A7387] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#1B3445]/20 hover:bg-[#1B3445]/[0.06] hover:text-[#1B3445] dark:border-white/12 dark:bg-white/5 dark:text-[#aebfce] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]";
+  "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#0B0A09]/10 bg-[#0B0A09]/[0.03] text-[#5C5A5F] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#0B0A09]/20 hover:bg-[#0B0A09]/[0.06] hover:text-[#0B0A09] dark:border-white/12 dark:bg-white/5 dark:text-[#ADABB1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]";
 
 /** `permission: null` means always visible — Team included: every team
  * member can now reach the page (it shows their own profile card unless
@@ -80,6 +83,12 @@ const NAV_GROUPS = [
     ],
   },
   {
+    label: "Growth",
+    items: [
+      { href: "/admin/pre-orders", label: "Pre-orders", icon: LinkSimple, exact: false, permission: null, tag: "Maintenance" },
+    ],
+  },
+  {
     label: "More",
     items: [
       { href: "/admin/posts", label: "Journal", icon: Newspaper, exact: false, permission: "posts" },
@@ -96,6 +105,8 @@ export default function AdminNav({
   onNavigate,
   dark,
   onToggleDark,
+  hideAmounts,
+  onToggleHideAmounts,
   onToggleSidebar,
   sidebarToggleVariant = "collapse",
 }: {
@@ -104,6 +115,8 @@ export default function AdminNav({
   onNavigate?: () => void;
   dark: boolean;
   onToggleDark: () => void;
+  hideAmounts: boolean;
+  onToggleHideAmounts: () => void;
   onToggleSidebar: () => void;
   /** "collapse" for the desktop floating sidebar (SidebarSimple icon,
    * slides the panel away), "close" for the mobile drawer (X icon,
@@ -146,7 +159,7 @@ export default function AdminNav({
             priority
             className="hidden h-4 w-auto transition-transform duration-300 ease-out group-hover:scale-[1.03] group-hover:drop-shadow-sm dark:block"
           />
-          <span className="mt-1 block text-[10px] font-semibold tracking-wider text-[#5A7387] uppercase dark:text-[#aebfce]">
+          <span className="mt-1 block text-[10px] font-semibold tracking-wider text-[#5C5A5F] uppercase dark:text-[#ADABB1]">
             Admin
           </span>
         </Link>
@@ -167,7 +180,7 @@ export default function AdminNav({
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
-          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-full border border-[#1B3445]/10 bg-[#1B3445]/[0.03] px-3 text-sm font-medium text-[#5A7387] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#1B3445]/20 hover:bg-[#1B3445]/[0.06] hover:text-[#1B3445] dark:border-white/12 dark:bg-white/5 dark:text-[#aebfce] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-full border border-[#0B0A09]/10 bg-[#0B0A09]/[0.03] px-3 text-sm font-medium text-[#5C5A5F] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#0B0A09]/20 hover:bg-[#0B0A09]/[0.06] hover:text-[#0B0A09] dark:border-white/12 dark:bg-white/5 dark:text-[#ADABB1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
         >
           <span className="flex items-center gap-3">
             <MagnifyingGlass size={16} aria-hidden="true" />
@@ -183,7 +196,7 @@ export default function AdminNav({
         {visibleGroups.map((group, gi) => (
           <div key={group.label ?? `group-${gi}`}>
             {group.label && (
-              <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-wider text-[#5A7387]/70 uppercase dark:text-[#aebfce]/60">
+              <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-wider text-[#5C5A5F]/70 uppercase dark:text-[#ADABB1]/60">
                 {group.label}
               </p>
             )}
@@ -201,14 +214,19 @@ export default function AdminNav({
                       aria-current={active ? "page" : undefined}
                       className={`flex min-h-11 items-center justify-between gap-3 rounded-full border px-3 text-sm font-medium backdrop-blur-md transition-all ${
                         active
-                          ? "border-[#8FC7EF]/60 bg-gradient-to-b from-[#8FC7EF]/30 to-[#8FC7EF]/10 text-[#1B3445] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
-                          : "border-[#1B3445]/10 bg-[#1B3445]/[0.03] text-[#5A7387] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] hover:border-[#1B3445]/20 hover:bg-[#1B3445]/[0.06] hover:text-[#1B3445] dark:border-white/12 dark:bg-white/5 dark:text-[#aebfce] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                          ? "border-[#0B0A09] bg-[#0B0A09] text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.6)] dark:border-[#F5F4F6] dark:bg-[#F5F4F6] dark:text-[#0B0A09]"
+                          : "border-[#0B0A09]/10 bg-[#0B0A09]/[0.03] text-[#5C5A5F] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] hover:border-[#0B0A09]/20 hover:bg-[#0B0A09]/[0.06] hover:text-[#0B0A09] dark:border-white/12 dark:bg-white/5 dark:text-[#ADABB1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
                       }`}
                     >
                       <span className="flex items-center gap-3">
                         <Icon size={18} aria-hidden="true" />
                         {item.label}
                       </span>
+                      {"tag" in item && item.tag && (
+                        <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-600 dark:bg-red-400/15 dark:text-red-300">
+                          {item.tag}
+                        </span>
+                      )}
                       {!!badgeCounts[item.href] && (
                         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">
                           {badgeCounts[item.href]}
@@ -223,23 +241,33 @@ export default function AdminNav({
         ))}
       </div>
 
-      <div className="border-t border-[#1B3445]/10 px-4 pt-3 pb-4 dark:border-white/15">
+      <div className="border-t border-[#0B0A09]/10 px-4 pt-3 pb-4 dark:border-white/15">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <SupportPanel />
           </div>
+          <button
+            type="button"
+            onClick={onToggleHideAmounts}
+            aria-pressed={hideAmounts}
+            aria-label={hideAmounts ? "Show amounts" : "Hide amounts"}
+            title={hideAmounts ? "Show amounts" : "Hide amounts"}
+            className={`${navIconButton} h-11 w-11`}
+          >
+            {hideAmounts ? <EyeSlash size={18} /> : <Eye size={18} />}
+          </button>
           <ThemeToggle dark={dark} onToggle={onToggleDark} className={`${navIconButton} h-11 w-11`} />
         </div>
         <form action={logout} className="mt-2">
           <button
             type="submit"
-            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-full border border-[#1B3445]/10 bg-[#1B3445]/[0.03] px-3 text-sm font-medium text-[#5A7387] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#1B3445]/20 hover:bg-[#1B3445]/[0.06] hover:text-[#1B3445] dark:border-white/12 dark:bg-white/5 dark:text-[#aebfce] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-full border border-[#0B0A09]/10 bg-[#0B0A09]/[0.03] px-3 text-sm font-medium text-[#5C5A5F] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#0B0A09]/20 hover:bg-[#0B0A09]/[0.06] hover:text-[#0B0A09] dark:border-white/12 dark:bg-white/5 dark:text-[#ADABB1] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
           >
             <SignOut size={18} aria-hidden="true" />
             Log out
           </button>
         </form>
-        <div className="mt-3 flex items-start gap-1.5 px-3 text-[11px] leading-relaxed text-[#5A7387] dark:text-[#aebfce]">
+        <div className="mt-3 flex items-start gap-1.5 px-3 text-[11px] leading-relaxed text-[#5C5A5F] dark:text-[#ADABB1]">
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny footer mark, next/image is overkill */}
           <img
             src="/brand/growli-icon.png"
@@ -259,7 +287,7 @@ export default function AdminNav({
                 href="https://growli.media"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-[#1B3445] transition-colors hover:text-[#2A4A61] dark:text-white/90 dark:hover:text-white"
+                className="font-bold text-[#0B0A09] transition-colors hover:text-[#2A4A61] dark:text-white/90 dark:hover:text-white"
               >
                 Growli Media
               </a>{" "}

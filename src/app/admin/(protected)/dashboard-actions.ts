@@ -4,6 +4,10 @@ import {
   getDashboardKpis,
   getTopProducts,
   getShippingMethodBreakdown,
+  getFunnelCounts,
+  getStockAlerts,
+  type FunnelCounts,
+  type StockAlerts,
   type DashboardKpis,
   type TopProduct,
   type ShippingMethodStat,
@@ -30,6 +34,8 @@ export interface DashboardRangeResult {
   recentOrders: Order[];
   topProducts: TopProduct[];
   shippingMethods: ShippingMethodStat[];
+  funnel: FunnelCounts;
+  stock: StockAlerts;
 }
 
 /** null = "new" (previous period was zero, a percentage would be
@@ -43,7 +49,7 @@ function computeDelta(current: number, previous: number): number | null {
 export async function getDashboardForRangeAction(range: TimeRangeValue): Promise<DashboardRangeResult> {
   const { start, end } = resolveTimeRange(range);
   const prev = previousPeriod(start, end);
-  const [kpis, prevKpis, prevAbandoned, abandonedCount, recentOrders, topProducts, shippingMethods] =
+  const [kpis, prevKpis, prevAbandoned, abandonedCount, recentOrders, topProducts, shippingMethods, funnel, stock] =
     await Promise.all([
       getDashboardKpis(start, end),
       prev ? getDashboardKpis(prev.start, prev.end) : Promise.resolve(null),
@@ -52,6 +58,8 @@ export async function getDashboardForRangeAction(range: TimeRangeValue): Promise
       orderStore.listInRange(start, end),
       getTopProducts(5, start, end),
       getShippingMethodBreakdown(start, end),
+      getFunnelCounts(start, end),
+      getStockAlerts(),
     ]);
   const kpiDeltas =
     prevKpis && prevAbandoned !== null
@@ -69,5 +77,7 @@ export async function getDashboardForRangeAction(range: TimeRangeValue): Promise
     recentOrders: recentOrders.slice(0, 6),
     topProducts,
     shippingMethods,
+    funnel,
+    stock,
   };
 }

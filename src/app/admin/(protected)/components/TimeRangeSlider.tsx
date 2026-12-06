@@ -77,7 +77,7 @@ export default function TimeRangeSlider({
               as the fill passes over them. */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
             <div
-              className="h-full rounded-full bg-gradient-to-b from-[#8FC7EF] to-[#5A7387] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-[width] duration-150 ease-out"
+              className="h-full rounded-full bg-gradient-to-b from-[#3FBF86] to-[#065E37] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] transition-[width] duration-150 ease-out"
               style={{ width: `${fillPct}%` }}
             />
             <div className="absolute inset-0 flex items-center justify-between px-3">

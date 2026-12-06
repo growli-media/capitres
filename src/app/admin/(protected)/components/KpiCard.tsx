@@ -39,6 +39,8 @@ export function KpiCard({
   delta,
   invertDelta,
   valueTone,
+  accent,
+  amount,
 }: {
   icon: React.ComponentType<{ size?: number; className?: string }>;
   label: string;
@@ -55,27 +57,35 @@ export function KpiCard({
    * number (e.g. "vs previous period" showing "+18%" as its own tile),
    * rather than a footnote under some other value. */
   valueTone?: "up" | "down";
+  /** The one hero card: green gradient, white text (Capitres green). */
+  accent?: boolean;
+  /** The value is money — blurred by the sidebar's "hide amounts" switch. */
+  amount?: boolean;
 }) {
   const content = (
     <div
       className={`p-5 ${
-        tone === "alert"
-          ? "rounded-2xl border border-amber-200/60 bg-amber-50/70 shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-950/30"
-          : glassCard
+        accent
+          ? "rounded-[28px] border border-white/10 bg-gradient-to-br from-[#0A7A47] to-[#033B23] text-white shadow-[0_18px_40px_-20px_rgba(6,94,55,0.8)]"
+          : tone === "alert"
+            ? "rounded-[28px] border border-amber-200/60 bg-amber-50/70 shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-950/30"
+            : `${glassCard} !rounded-[28px]`
       }`}
     >
-      <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+      <div className={`flex items-center gap-2 ${accent ? "text-white/80" : "text-slate-500 dark:text-slate-400"}`}>
         <Icon size={16} />
         <span className="text-xs font-medium tracking-wide uppercase">{label}</span>
       </div>
       <div className="mt-2 flex items-baseline gap-2">
         <span
-          className={`text-2xl font-bold tracking-tight ${
-            valueTone === "up"
-              ? "text-emerald-600 dark:text-emerald-400"
-              : valueTone === "down"
-                ? "text-red-600 dark:text-red-400"
-                : "text-slate-900 dark:text-slate-100"
+          className={`${amount ? "amt " : ""}text-2xl font-bold tracking-tight ${
+            accent
+              ? "text-white"
+              : valueTone === "up"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : valueTone === "down"
+                  ? "text-red-600 dark:text-red-400"
+                  : "text-slate-900 dark:text-slate-100"
           }`}
         >
           {value}

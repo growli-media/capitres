@@ -10,6 +10,8 @@ import {
   Truck,
   CaretRight,
   GlobeHemisphereWest,
+  Star,
+  TShirt,
 } from "@phosphor-icons/react";
 import TimeRangeSlider from "./components/TimeRangeSlider";
 import { KpiCard } from "./components/KpiCard";
@@ -17,7 +19,7 @@ import { getDashboardForRangeAction, type DashboardRangeResult } from "./dashboa
 import { DEFAULT_TIME_RANGE_VALUE, type TimeRangeValue } from "@/lib/admin/time-range";
 import { customerName } from "@/lib/orders/order-helpers";
 import { formatIQD } from "@/lib/money";
-import { glassCard } from "../glass";
+import { glassCard as cardClass } from "../glass";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -58,14 +60,14 @@ export default function DashboardView({
     });
   }
 
-  const { kpis, kpiDeltas, abandonedCount, recentOrders, topProducts, shippingMethods } = data;
+  const { kpis, kpiDeltas, abandonedCount, recentOrders, topProducts, shippingMethods, funnel, stock } = data;
   const maxShippingCount = Math.max(1, ...shippingMethods.map((m) => m.count));
 
   return (
     <div>
       <TimeRangeSlider value={range} onChange={handleChange} pending={isPending} />
 
-      <div className={`mt-6 grid grid-cols-2 gap-4 transition-opacity lg:grid-cols-6 ${isPending ? "opacity-60" : ""}`}>
+      <div className={`mt-6 grid grid-cols-2 gap-4 transition-opacity lg:grid-cols-3 2xl:grid-cols-6 ${isPending ? "opacity-60" : ""}`}>
         <KpiCard
           icon={Truck}
           label="Open orders"
@@ -84,6 +86,8 @@ export default function DashboardView({
           label="Revenue"
           value={formatIQD(kpis.revenue, "en")}
           delta={kpiDeltas?.revenue}
+          accent
+          amount
         />
         <KpiCard
           icon={Receipt}
@@ -96,6 +100,7 @@ export default function DashboardView({
           label="Avg. order value"
           value={formatIQD(kpis.aov, "en")}
           delta={kpiDeltas?.aov}
+          amount
         />
         <KpiCard
           icon={ShoppingCartSimple}
@@ -106,6 +111,85 @@ export default function DashboardView({
           delta={kpiDeltas?.abandonedCount}
           invertDelta
         />
+      </div>
+
+
+      <div className={`mt-6 grid gap-4 transition-opacity lg:grid-cols-3 ${isPending ? "opacity-60" : ""}`}>
+        <div className={`p-5 lg:col-span-2 ${cardClass} !rounded-[28px]`}>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">From visit to paid order</h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Distinct visitors at each step in this range. Paid orders are counted from orders, not visitors.
+          </p>
+          <div className="mt-4 space-y-3.5">
+            {[
+              { label: "Visited the shop", n: funnel.visitors },
+              { label: "Looked at a product", n: funnel.viewedProduct },
+              { label: "Added to cart", n: funnel.addedToCart },
+              { label: "Paid orders", n: kpis.orderCount },
+            ].map((step) => (
+              <div key={step.label}>
+                <div className="mb-1.5 flex justify-between text-sm">
+                  <span className="font-medium text-slate-900 dark:text-slate-100">{step.label}</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {step.n.toLocaleString("en-US")}
+                    {funnel.visitors > 0 ? ` · ${((step.n / funnel.visitors) * 100).toFixed(1)}%` : ""}
+                  </span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#065E37] dark:bg-[#3FBF86]"
+                    style={{ width: `${funnel.visitors > 0 ? Math.min(100, Math.max(step.n > 0 ? 2 : 0, (step.n / funnel.visitors) * 100)) : 0}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className={`p-5 ${cardClass} !rounded-[28px]`}>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Needs attention</h2>
+            <ul className="mt-3 space-y-2">
+              {[
+                { href: "/admin/orders?status=open", n: openOrdersCount, text: "open orders to ship", Icon: Truck },
+                { href: "/admin/abandoned", n: abandonedCount, text: "abandoned carts", Icon: ShoppingCartSimple },
+                { href: "/admin/reviews", n: kpis.pendingReviews, text: "reviews waiting for approval", Icon: Star },
+                { href: "/admin/products", n: stock.soldOutProducts, text: "products fully sold out", Icon: TShirt },
+              ].map(({ href, n, text, Icon }) => (
+                <li key={text}>
+                  <Link
+                    href={href}
+                    className="flex items-center gap-3 rounded-2xl bg-slate-100/70 px-3.5 py-3 text-sm transition-colors hover:bg-slate-200/70 dark:bg-white/5 dark:hover:bg-white/10"
+                  >
+                    <Icon size={16} className="shrink-0 text-slate-500 dark:text-slate-400" />
+                    <span className="text-slate-700 dark:text-slate-300">
+                      <strong className={n > 0 ? "text-slate-900 dark:text-slate-100" : "text-slate-400 dark:text-slate-500"}>{n}</strong>{" "}
+                      {text}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className={`p-5 ${cardClass} !rounded-[28px]`}>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Stock running low</h2>
+            {stock.low.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Nothing is down to its last few.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm">
+                {stock.low.map((item) => (
+                  <li key={`${item.title}-${item.size}`} className="flex justify-between gap-3">
+                    <span className="min-w-0 truncate text-slate-700 dark:text-slate-300">
+                      {item.title}, {item.size}
+                    </span>
+                    <span className="shrink-0 font-semibold text-[#8A5A43] dark:text-[#E0AC92]">{item.stock} left</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className={`mt-8 grid gap-6 transition-opacity lg:grid-cols-3 ${isPending ? "opacity-60" : ""}`}>
@@ -127,7 +211,7 @@ export default function DashboardView({
           ) : (
             <>
               {/* Mobile: stacked rows, no horizontal scroll */}
-              <div className={`mt-3 divide-y divide-slate-100 overflow-hidden md:hidden dark:divide-slate-800 ${glassCard}`}>
+              <div className={`mt-3 divide-y divide-slate-100 overflow-hidden md:hidden dark:divide-slate-800 ${cardClass}`}>
                 {recentOrders.map((o) => (
                   <Link
                     key={o.ref}
@@ -141,7 +225,7 @@ export default function DashboardView({
                       <p className="font-mono text-xs text-slate-400 dark:text-slate-500">{o.ref}</p>
                     </div>
                     <div className="shrink-0 text-end">
-                      <p className="font-medium text-slate-900 dark:text-slate-100">
+                      <p className="amt font-medium text-slate-900 dark:text-slate-100">
                         {formatIQD(o.totals.total, "en")}
                       </p>
                       <p className="text-xs text-slate-400 dark:text-slate-500">{formatDate(o.createdAt)}</p>
@@ -151,7 +235,7 @@ export default function DashboardView({
               </div>
 
               {/* Desktop: table */}
-              <div className={`mt-3 hidden overflow-hidden md:block ${glassCard}`}>
+              <div className={`mt-3 hidden overflow-hidden md:block ${cardClass}`}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -168,7 +252,7 @@ export default function DashboardView({
                           <td className="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
                             {formatDate(o.createdAt)}
                           </td>
-                          <td className="px-4 py-3 text-end font-medium whitespace-nowrap text-slate-900 dark:text-slate-100">
+                          <td className="amt px-4 py-3 text-end font-medium whitespace-nowrap text-slate-900 dark:text-slate-100">
                             {formatIQD(o.totals.total, "en")}
                           </td>
                         </tr>
@@ -192,7 +276,7 @@ export default function DashboardView({
               {topProducts.map((p, i) => (
                 <div
                   key={p.title}
-                  className={`flex items-center justify-between px-4 py-3 ${glassCard}`}
+                  className={`flex items-center justify-between px-4 py-3 ${cardClass}`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
@@ -205,7 +289,7 @@ export default function DashboardView({
                       <p className="text-xs text-slate-400 dark:text-slate-500">{p.qty} sold</p>
                     </div>
                   </div>
-                  <span className="price shrink-0 text-sm font-medium text-slate-900 dark:text-slate-100">
+                  <span className="amt price shrink-0 text-sm font-medium text-slate-900 dark:text-slate-100">
                     {formatIQD(p.revenue, "en")}
                   </span>
                 </div>
@@ -227,7 +311,7 @@ export default function DashboardView({
               const isFallback = m.method === "Standard";
               const pct = Math.round((m.count / maxShippingCount) * 100);
               return (
-                <div key={m.method} className={`flex items-center justify-between gap-4 px-4 py-3 ${glassCard}`}>
+                <div key={m.method} className={`flex items-center justify-between gap-4 px-4 py-3 ${cardClass}`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{m.method}</p>
@@ -247,7 +331,7 @@ export default function DashboardView({
                       {m.count} order{m.count === 1 ? "" : "s"}
                     </p>
                   </div>
-                  <span className="price shrink-0 text-sm font-medium text-slate-900 dark:text-slate-100">
+                  <span className="amt price shrink-0 text-sm font-medium text-slate-900 dark:text-slate-100">
                     {formatIQD(m.revenue, "en")}
                   </span>
                 </div>
