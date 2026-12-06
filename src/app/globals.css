@@ -228,9 +228,9 @@ body.admin-font-inter {
   background-attachment: fixed;
 }
 .admin-gradient-bg.admin-dark {
-  background-color: #0b141c;
+  background-color: #050b12;
   background-image:
-    linear-gradient(160deg, rgba(17, 24, 39, 0.78) 0%, rgba(27, 52, 69, 0.7) 60%, rgba(17, 24, 39, 0.85) 100%),
+    linear-gradient(160deg, rgba(4, 9, 16, 0.94) 0%, rgba(9, 22, 36, 0.9) 55%, rgba(3, 7, 13, 0.96) 100%),
     url("/brand/admin-bg.jpg");
 }
 @keyframes admin-gradient-drift {

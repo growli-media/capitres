@@ -46,18 +46,18 @@ export default function AdminShell({
   access: AccessLevel;
   children: React.ReactNode;
 }) {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
   const [hideAmounts, setHideAmounts] = useState(false);
-  const [sideOpen, setSideOpen] = useState(false);
+  const [sideOpen, setSideOpen] = useState(true);
 
   useEffect(() => {
     // Syncs React state to match localStorage (a client-only API) so later
     // toggles work — the inline script above already applied the class to
     // the DOM directly, so there's no visible flash from this running late.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDark(localStorage.getItem(THEME_KEY) === "dark");
+    setDark(localStorage.getItem(THEME_KEY) !== "light");
     setHideAmounts(localStorage.getItem(HIDE_KEY) === "1");
-    setSideOpen(localStorage.getItem(SIDE_KEY) === "1");
+    setSideOpen(localStorage.getItem(SIDE_KEY) !== "0");
   }, []);
 
   /** Blurs every money figure marked .amt (see globals.css) — for showing
@@ -107,7 +107,7 @@ export default function AdminShell({
       {/* Must run before hydration to avoid a flash of the wrong theme. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})==="dark"){document.getElementById("admin-shell").classList.add("admin-dark")}if(localStorage.getItem(${JSON.stringify(HIDE_KEY)})==="1"){document.getElementById("admin-shell").classList.add("admin-hide-amounts")}}catch(e){}`,
+          __html: `try{if(localStorage.getItem(${JSON.stringify(THEME_KEY)})!=="light"){document.getElementById("admin-shell").classList.add("admin-dark")}if(localStorage.getItem(${JSON.stringify(HIDE_KEY)})==="1"){document.getElementById("admin-shell").classList.add("admin-hide-amounts")}}catch(e){}`,
         }}
       />
 

@@ -11,7 +11,7 @@
  * line simulating a glass edge — the "reflecting" quality asked for,
  * kept subtle so it reads as a material property, not a stripe. */
 export const glassCard =
-  "rounded-2xl border border-white/50 bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_8px_30px_rgb(27,52,69,0.12)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-[#0f1b26]/55 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_30px_rgb(0,0,0,0.35)]";
+  "rounded-2xl border border-white/50 bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_8px_30px_rgb(27,52,69,0.12)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-[#0a1420]/70 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_30px_rgb(0,0,0,0.35)]";
 
 /** Higher opacity than glassCard — for surfaces that sit over scrolling
  * page content (sidebar, modal) where text legibility matters more than
