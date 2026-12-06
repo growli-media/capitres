@@ -1,6 +1,7 @@
 "use client";
 
 import PhoneFrame from "../components/PhoneFrame";
+import { BrowserFrame, DeviceToggle, type Device } from "../components/DeviceFrame";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowSquareOut, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
@@ -43,6 +44,7 @@ const field = `h-10 w-full px-3 ${glassInput}`;
  * real logo, site-style footer). Edits live in this browser only; Save switches on when the hub goes live. */
 export default function InstagramHubEditor() {
   const [verified, setVerified] = useState(true);
+  const [device, setDevice] = useState<Device>("mobile");
   const [tagline, setTagline] = useState<Record<HubLang, string>>({ ...HUB_TAGLINE });
   const [links, setLinks] = useState<HubLink[]>(HUB_LINKS.map((l) => ({ ...l })));
   const [lang, setLang] = useState<HubLang>("en");
@@ -80,8 +82,61 @@ export default function InstagramHubEditor() {
   };
 
   const rtl = lang !== "en";
+  const hub = (
+        <div className="bg-[#0b0a09] text-white">
+          <div className="px-5 pt-5">
+            <div className="flex items-center justify-between">
+              <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Capitres on Instagram">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
+              </a>
+              <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-0.5">
+                {HUB_LANGS.map((l) => (
+                  <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${lang === l ? "bg-white text-[#0b0a09]" : "text-white/70"}`}>{HUB_LANG_LABEL[l]}</button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-7 text-center">
+              <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Open Capitres on Instagram" className="mx-auto block w-fit">
+                <span className="block rounded-full p-[3px] shadow-[0_20px_50px_-15px_rgba(225,48,108,0.55)]" style={{ background: "linear-gradient(45deg,#f9b233,#e1306c 45%,#833ab4)" }}>
+                  <span className="block rounded-full bg-[#0b0a09] p-[3px]">
+                    <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1c1b1a] to-[#0b0a09]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-14" />
+                    </span>
+                  </span>
+                </span>
+              </a>
+              <p className="mt-4 inline-flex items-center gap-1.5 text-base font-bold">capitres {verified && <Verified className="h-[18px] w-[18px]" />}</p>
+              <p className="mx-auto mt-1 max-w-[16rem] text-xs text-white/60">{tagline[lang]}</p>
+            </div>
+            <ul className="mt-6 space-y-2.5 pb-8">
+              {links.filter((l) => !l.hidden && l.title[lang].trim() !== "").map((l) => (
+                <li key={l.id} className={`flex items-center gap-3.5 rounded-2xl border px-3.5 py-3 ${l.primary ? "border-white bg-white text-[#0b0a09]" : "border-white/15 bg-white/[0.06]"}`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${l.primary ? "bg-[#0b0a09] text-white" : "bg-white/10"}`}><Symbol link={l} size={20} /></span>
+                  <span className="min-w-0">
+                    <span className="block text-sm leading-tight font-semibold">{l.title[lang]}</span>
+                    {l.text[lang] && <span className={`block text-[11px] ${l.primary ? "text-[#0b0a09]/60" : "text-white/55"}`}>{l.text[lang]}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {/* Site-style footer */}
+          <div className="border-t border-white/10 bg-[#0b0a09] px-5 py-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-white.svg" alt="" className="h-3 w-auto opacity-90" />
+            <div className="mt-4 grid grid-cols-2 gap-3 text-[11px] text-white/60">
+              <div className="space-y-1.5"><p className="font-semibold tracking-wider text-white/90 uppercase">Shop</p><p>Shop all</p><p>New arrivals</p><p>Collections</p></div>
+              <div className="space-y-1.5"><p className="font-semibold tracking-wider text-white/90 uppercase">Help</p><p>Size guide</p><p>Shipping &amp; returns</p><p>Privacy</p></div>
+            </div>
+            <p className="mt-4 text-[10px] text-white/40">© Capitres. Secure payments via Wayl.</p>
+          </div>
+        </div>
+  );
+
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${device === "mobile" ? "xl:grid-cols-[minmax(0,1fr)_400px]" : ""}`}>
       <div className="space-y-5">
         <section className={`${glassCard} space-y-4 p-5`}>
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Profile</h2>
@@ -177,60 +232,11 @@ export default function InstagramHubEditor() {
       </div>
 
       {/* Live phone preview: mirrors the public /ig page */}
-      <aside className="xl:sticky xl:top-28 xl:self-start">
-        <p className="mb-3 text-center text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Live preview</p>
-        <PhoneFrame barBg="#0b0a09" rtl={rtl}>
-        <div className="bg-[#0b0a09] text-white">
-          <div className="px-5 pt-5">
-            <div className="flex items-center justify-between">
-              <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Capitres on Instagram">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
-              </a>
-              <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-0.5">
-                {HUB_LANGS.map((l) => (
-                  <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${lang === l ? "bg-white text-[#0b0a09]" : "text-white/70"}`}>{HUB_LANG_LABEL[l]}</button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-7 text-center">
-              <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Open Capitres on Instagram" className="mx-auto block w-fit">
-                <span className="block rounded-full p-[3px] shadow-[0_20px_50px_-15px_rgba(225,48,108,0.55)]" style={{ background: "linear-gradient(45deg,#f9b233,#e1306c 45%,#833ab4)" }}>
-                  <span className="block rounded-full bg-[#0b0a09] p-[3px]">
-                    <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1c1b1a] to-[#0b0a09]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-14" />
-                    </span>
-                  </span>
-                </span>
-              </a>
-              <p className="mt-4 inline-flex items-center gap-1.5 text-base font-bold">capitres {verified && <Verified className="h-[18px] w-[18px]" />}</p>
-              <p className="mx-auto mt-1 max-w-[16rem] text-xs text-white/60">{tagline[lang]}</p>
-            </div>
-            <ul className="mt-6 space-y-2.5 pb-8">
-              {links.filter((l) => !l.hidden && l.title[lang].trim() !== "").map((l) => (
-                <li key={l.id} className={`flex items-center gap-3.5 rounded-2xl border px-3.5 py-3 ${l.primary ? "border-white bg-white text-[#0b0a09]" : "border-white/15 bg-white/[0.06]"}`}>
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${l.primary ? "bg-[#0b0a09] text-white" : "bg-white/10"}`}><Symbol link={l} size={20} /></span>
-                  <span className="min-w-0">
-                    <span className="block text-sm leading-tight font-semibold">{l.title[lang]}</span>
-                    {l.text[lang] && <span className={`block text-[11px] ${l.primary ? "text-[#0b0a09]/60" : "text-white/55"}`}>{l.text[lang]}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {/* Site-style footer */}
-          <div className="border-t border-white/10 bg-[#0b0a09] px-5 py-6">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-white.svg" alt="" className="h-3 w-auto opacity-90" />
-            <div className="mt-4 grid grid-cols-2 gap-3 text-[11px] text-white/60">
-              <div className="space-y-1.5"><p className="font-semibold tracking-wider text-white/90 uppercase">Shop</p><p>Shop all</p><p>New arrivals</p><p>Collections</p></div>
-              <div className="space-y-1.5"><p className="font-semibold tracking-wider text-white/90 uppercase">Help</p><p>Size guide</p><p>Shipping &amp; returns</p><p>Privacy</p></div>
-            </div>
-            <p className="mt-4 text-[10px] text-white/40">© Capitres. Secure payments via Wayl.</p>
-          </div>
-        </div>
-        </PhoneFrame>
+      <aside className={device === "mobile" ? "xl:sticky xl:top-28 xl:self-start" : ""}>
+        <DeviceToggle value={device} onChange={setDevice} />
+        {device === "mobile" ? <PhoneFrame barBg="#0b0a09" rtl={rtl}>{hub}</PhoneFrame> : (
+          <BrowserFrame url={`capitres.com/${lang}/ig`} bg="#0b0a09" rtl={rtl}><div className="mx-auto max-w-[520px]">{hub}</div></BrowserFrame>
+        )}
       </aside>
     </div>
   );

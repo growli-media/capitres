@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, Check, CheckCircle, Clock, Copy, WhatsappLogo } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
 import PhoneFrame from "../components/PhoneFrame";
+import { BrowserFrame, DeviceToggle, type Device } from "../components/DeviceFrame";
 import LookThumb from "@/components/preorder/LookThumb";
 import PrivateOffer from "@/components/preorder/PrivateOffer";
 import { OFFER_DESIGNS, type OfferDesign, type OfferLang, type OfferProduct } from "@/components/preorder/types";
@@ -66,6 +67,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
   const [design, setDesign] = useState<OfferDesign>("classic");
   const [lang, setLang] = useState<OfferLang>("en");
   const [replay, setReplay] = useState(0);
+  const [device, setDevice] = useState<Device>("mobile");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
@@ -144,7 +146,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
     : "#";
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${device === "mobile" ? "xl:grid-cols-[minmax(0,1fr)_420px]" : ""}`}>
       <div className="space-y-6">
         {/* 1 · product */}
         <section className={`${glassCard} p-5`}>
@@ -281,20 +283,31 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
       </div>
 
       {/* Preview: the real customer page in a phone */}
-      <aside className="xl:sticky xl:top-28 xl:self-start">
+      <aside className={device === "mobile" ? "xl:sticky xl:top-28 xl:self-start" : ""}>
+        <DeviceToggle value={device} onChange={setDevice} />
         <div className="mb-3 flex flex-wrap items-center justify-center gap-1.5">
           {(["en", "ar", "ku"] as const).map((l) => (
             <button key={l} type="button" aria-pressed={lang === l} onClick={() => { setLang(l); setReplay((r) => r + 1); }} className={`h-8 cursor-pointer rounded-full px-3.5 text-xs font-medium ${lang === l ? "bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "bg-white/40 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>{l === "en" ? "EN" : l === "ar" ? "عربي" : "کوردی"}</button>
           ))}
           <button type="button" onClick={() => setReplay((r) => r + 1)} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white/40 px-3.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300"><ArrowClockwise size={13} /> Replay</button>
         </div>
-        <PhoneFrame barBg={BAR[design].bg} tone={BAR[design].tone} rtl={lang !== "en"}>
+        {device === "mobile" ? (
+          <PhoneFrame barBg={BAR[design].bg} tone={BAR[design].tone} rtl={lang !== "en"}>
           {product ? (
             <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
           ) : (
             <div className="flex h-[640px] items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
           )}
         </PhoneFrame>
+        ) : (
+          <BrowserFrame url={`capitres.com/${lang}/pre-order`} bg={BAR[design].bg} rtl={lang !== "en"}>
+          {product ? (
+            <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
+          ) : (
+            <div className="flex h-[640px] items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
+          )}
+        </BrowserFrame>
+        )}
         <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">Live preview of the real page</p>
       </aside>
     </div>
