@@ -20,6 +20,7 @@ import {
   Medal,
   IdentificationBadge,
   AppWindow,
+  Path,
 } from "@phosphor-icons/react";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
@@ -50,6 +51,7 @@ export const NAV_ITEMS: ReadonlyArray<{
 }> = [
   { href: "/admin", label: "Dashboard", icon: ChartLineUp, exact: true, permission: null, group: "overview" },
   { href: "/admin/analytics", label: "Analytics", icon: GlobeHemisphereWest, exact: false, permission: "analytics", group: "overview" },
+  { href: "/admin/sessions", label: "Sessions", icon: Path, exact: false, permission: "analytics", group: "overview" },
   { href: "/admin/revenue", label: "Revenue", icon: CurrencyCircleDollar, exact: false, permission: "revenue", group: "overview" },
   { href: "/admin/orders", label: "Orders", icon: Receipt, exact: false, permission: "orders", group: "sales" },
   { href: "/admin/abandoned", label: "Abandoned carts", icon: ShoppingCartSimple, exact: false, permission: "abandoned_carts", group: "sales" },

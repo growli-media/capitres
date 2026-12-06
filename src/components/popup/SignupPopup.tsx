@@ -21,6 +21,7 @@ const T: Record<PopupLang, Record<string, string>> = {
     cta: "Get my 10%", no: "No thanks", fine: "One use only. Unsubscribe any time.", err: "Enter a valid email",
     doneTitle: "You are in", doneBody: "Here is your code. We also sent it to your email.", code: "Your code", copy: "Copy", copied: "Copied", shop: "Start shopping",
     off: "off", member: "Member", since: "Since",
+    forProduct: "Starting with the {name} you are looking at.", perk1: "10% off your first order", perk2: "First access to new drops", perk3: "Private pre-order links",
   },
   ar: {
     eyebrow: "نادي كابتريس", title: "خصم 10% على طلبك الأول", titleShort: "احصل على خصم 10%",
@@ -28,6 +29,7 @@ const T: Record<PopupLang, Record<string, string>> = {
     cta: "احصل على خصمي", no: "لا شكراً", fine: "للاستخدام مرة واحدة. يمكنك إلغاء الاشتراك في أي وقت.", err: "أدخل بريداً صحيحاً",
     doneTitle: "تم تسجيلك", doneBody: "هذا هو كودك. أرسلناه أيضاً إلى بريدك.", code: "كودك", copy: "نسخ", copied: "تم النسخ", shop: "ابدأ التسوق",
     off: "خصم", member: "عضو", since: "منذ",
+    forProduct: "ابتداءً من {name} الذي تتصفحه الآن.", perk1: "خصم 10% على طلبك الأول", perk2: "أولوية الوصول للإصدارات الجديدة", perk3: "روابط طلب مسبق خاصة",
   },
   ku: {
     eyebrow: "کلوبی کاپیترێس", title: "10% داشکاندن لە یەکەم داواکاریتدا", titleShort: "10% داشکاندن وەربگرە",
@@ -35,6 +37,7 @@ const T: Record<PopupLang, Record<string, string>> = {
     cta: "داشکاندنەکەم وەربگرە", no: "نەخێر سوپاس", fine: "تەنها یەک جار. هەر کاتێک دەتوانیت بەشداری هەڵبوەشێنیتەوە.", err: "ئیمەیڵێکی دروست بنووسە",
     doneTitle: "بەشدار بوویت", doneBody: "ئەمە کۆدەکەتە. بۆ ئیمەیڵەکەشت نێردرا.", code: "کۆدەکەت", copy: "کۆپی", copied: "کۆپی کرا", shop: "دەست بە کڕین بکە",
     off: "داشکاندن", member: "ئەندام", since: "لە",
+    forProduct: "دەستپێکردن بە {name} کە ئێستا سەیری دەکەیت.", perk1: "10% داشکاندن لە یەکەم داواکاری", perk2: "دەستپێگەیشتنی یەکەم بۆ دەرچوونە نوێیەکان", perk3: "لینکی پێش‌داواکاری تایبەت",
   },
 };
 
@@ -87,7 +90,7 @@ const closeBtn = (onClose: () => void, cls: string) => (
 );
 
 /** The popup itself. It fills its container (absolute, inset-0), so the lab can place it over a phone or a browser. */
-export default function SignupPopup({ design, lang, mode, image, onClose }: { design: PopupDesign; lang: PopupLang; mode: PopupMode; image: string | null; onClose: () => void }) {
+export default function SignupPopup({ design, lang, mode, image, productName = null, onClose }: { design: PopupDesign; lang: PopupLang; mode: PopupMode; image: string | null; /** The product page the visitor is on (shown on the picture). Null on other pages. */ productName?: string | null; onClose: () => void }) {
   const t = T[lang];
   const dir = lang === "en" ? "ltr" : "rtl";
   const photo = image ? (
@@ -105,19 +108,33 @@ export default function SignupPopup({ design, lang, mode, image, onClose }: { de
   const root = "pp-root @container absolute inset-0 z-30";
 
   if (design === "classic") {
-    const skin: Skin = { input: "h-12 w-full border border-[#b7b5ac] bg-white px-4 text-sm outline-none focus:border-[#0a0a0a]", btn: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#0a0a0a] text-[13px] font-semibold tracking-[0.14em] text-[#f4f3ef] uppercase hover:bg-[#2a2926]", ghost: "mx-auto block cursor-pointer text-xs font-semibold tracking-[0.12em] text-[#0a0a0a]/55 uppercase hover:text-[#0a0a0a]", text: "text-[#0a0a0a]", sub: "text-[#0a0a0a]/60", ring: "border-[#0a0a0a]/30" };
+    const skin: Skin = { input: "h-12 w-full border border-[#b7b5ac] bg-white px-4 text-sm outline-none transition-colors focus:border-[#0a0a0a]", btn: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#0a0a0a] text-[13px] font-semibold tracking-[0.14em] text-[#f4f3ef] uppercase transition-colors hover:bg-[#2a2926]", ghost: "mx-auto block cursor-pointer text-xs font-semibold tracking-[0.12em] text-[#0a0a0a]/55 uppercase hover:text-[#0a0a0a]", text: "text-[#0a0a0a]", sub: "text-[#0a0a0a]/60", ring: "border-[#0a0a0a]/30" };
+    const perks = [t.perk1, t.perk2, t.perk3];
     return (
-      <div dir={dir} className={`${root} flex items-center justify-center p-4`} style={anim("po-fade", 0, 400)}>
-        <div className="absolute inset-0 bg-black/55" onClick={onClose} />
-        <div className="relative grid max-h-full w-full max-w-[860px] grid-rows-[auto_1fr] overflow-y-auto bg-[#f4f3ef] text-[#0a0a0a] shadow-2xl @3xl:grid-cols-[0.9fr_1fr] @3xl:grid-rows-1" style={anim("pp-pop", 100, 650)} role="dialog" aria-modal="true" aria-label={t.title}>
-          {closeBtn(onClose, "bg-white/80 text-[#0a0a0a] @3xl:bg-transparent")}
-          {/* Whole product, head to toe: letterboxed on a studio backdrop on phones, exact 4:5 on wide screens. */}
-          <div className="overflow-hidden bg-[#eceae4] @3xl:aspect-[4/5]">{full}</div>
+      <div dir={dir} className={`${root} flex items-center justify-center p-4`} style={anim("po-fade", 0, 400)} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+        <div className="absolute inset-0 bg-[#0a0a0a]/60 backdrop-blur-[2px]" onClick={onClose} />
+        <div className="relative grid max-h-full w-full max-w-[880px] grid-rows-[auto_1fr] overflow-y-auto bg-[#f4f3ef] text-[#0a0a0a] shadow-[0_40px_100px_rgba(0,0,0,0.5)] @3xl:grid-cols-[0.9fr_1fr] @3xl:grid-rows-1" style={anim("pp-pop", 100, 700)} role="dialog" aria-modal="true" aria-label={t.title}>
+          {closeBtn(onClose, "bg-white/85 text-[#0a0a0a] hover:bg-white @3xl:bg-transparent")}
+          {/* The product the visitor is looking at, whole, with its name and a 10% seal on the picture. */}
+          <div className="relative overflow-hidden bg-[#eceae4] @3xl:aspect-[4/5]">
+            <div className="h-full w-full" style={anim("po-ken", 150, 2600)}>{full}</div>
+            <span className="absolute start-3 top-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#0a0a0a] text-[15px] font-black tracking-tight text-[#f4f3ef] shadow-lg" dir="ltr" style={anim("pp-big", 600, 900)}>-10%</span>
+            {productName && (
+              <span className="absolute inset-x-3 bottom-3 truncate bg-[#f4f3ef]/92 px-3 py-2 text-[11px] font-bold tracking-[0.16em] uppercase backdrop-blur" style={anim("po-rise", 800, 700)}>{productName}</span>
+            )}
+          </div>
           <div className="flex flex-col justify-center gap-4 p-6 @3xl:p-10">
-            <p className="text-[11px] font-semibold tracking-[0.22em] uppercase opacity-55">{t.eyebrow}</p>
-            <h2 className="text-[clamp(1.7rem,6cqw,2.6rem)] leading-[0.95] font-extrabold tracking-[-0.03em] uppercase">{t.title}</h2>
-            <p className="text-sm leading-relaxed opacity-65">{t.body}</p>
-            <Form lang={lang} mode={mode} skin={skin} onClose={onClose} />
+            <p className="text-[11px] font-semibold tracking-[0.22em] uppercase opacity-55" style={anim("po-rise", 250, 600)}>{t.eyebrow}</p>
+            <h2 className="text-[clamp(1.7rem,6cqw,2.6rem)] leading-[0.95] font-extrabold tracking-[-0.03em] uppercase" style={anim("po-rise", 350, 700)}>{t.title}</h2>
+            <p className="text-sm leading-relaxed opacity-65" style={anim("po-rise", 450, 700)}>{productName ? t.forProduct.replace("{name}", productName) : t.body}</p>
+            <ul className="space-y-1.5" style={anim("po-rise", 550, 700)}>
+              {perks.map((k) => (
+                <li key={k} className="flex items-center gap-2 text-[13px] font-medium">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="M2.5 7.5l3 3 6-7" /></svg>{k}
+                </li>
+              ))}
+            </ul>
+            <div style={anim("po-rise", 650, 700)}><Form lang={lang} mode={mode} skin={skin} onClose={onClose} /></div>
           </div>
         </div>
       </div>

@@ -13,12 +13,17 @@ export const dynamic = "force-dynamic";
 export default async function PopupPage() {
   await requireDeveloper();
   const all = await catalog.getProducts().catch(() => []);
-  const first = all.filter((p) => !p.giftCard).find((p) => p.variants.some((v) => v.stock > 0)) ?? all.find((p) => !p.giftCard);
-  const product = first ? toOfferProduct(first) : null;
+  const products = all
+    .filter((p) => !p.giftCard && p.variants.some((v) => v.stock > 0))
+    .slice(0, 8)
+    .map((p) => {
+      const o = toOfferProduct(p);
+      return { slug: o.slug, title: o.title.en, image: o.image };
+    });
   return (
     <div>
       <DevHeader title="Signup popup" intro="Pick a look and watch it on the real website: the page opens, and a few seconds later the popup arrives. Temporary lab. Nothing is saved, and the live site shows no popup yet." />
-      <PopupLab image={product?.image ?? null} productSlug={product?.slug ?? null} />
+      <PopupLab products={products} />
     </div>
   );
 }
