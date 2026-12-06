@@ -57,7 +57,7 @@ export function KpiCard({
    * number (e.g. "vs previous period" showing "+18%" as its own tile),
    * rather than a footnote under some other value. */
   valueTone?: "up" | "down";
-  /** The one hero card: green gradient, white text (Capitres green). */
+  /** The one hero card: green gradient, white text (Growli blue). */
   accent?: boolean;
   /** The value is money — blurred by the sidebar's "hide amounts" switch. */
   amount?: boolean;
@@ -66,7 +66,7 @@ export function KpiCard({
     <div
       className={`p-5 ${
         accent
-          ? "rounded-[28px] border border-white/10 bg-gradient-to-br from-[#0A7A47] to-[#033B23] text-white shadow-[0_18px_40px_-20px_rgba(6,94,55,0.8)]"
+          ? "rounded-[28px] border border-white/10 bg-gradient-to-br from-[#2A4A61] to-[#1B3445] text-white shadow-[0_18px_40px_-20px_rgba(27,52,69,0.8)]"
           : tone === "alert"
             ? "rounded-[28px] border border-amber-200/60 bg-amber-50/70 shadow-[0_8px_30px_rgb(0,0,0,0.08)] backdrop-blur-xl dark:border-amber-900/40 dark:bg-amber-950/30"
             : `${glassCard} !rounded-[28px]`

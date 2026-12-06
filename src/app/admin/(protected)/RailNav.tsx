@@ -32,7 +32,7 @@ export default function RailNav({
           labelled sidebar. */}
       <nav
         aria-label="Pages"
-        className={`fixed start-4 top-24 z-20 hidden max-h-[calc(100dvh-7rem)] flex-col gap-2 overflow-y-auto rounded-[28px] border border-white/50 bg-white/80 p-2 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl transition-[width] duration-200 md:flex print:hidden dark:border-white/10 dark:bg-[#111111]/80 dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)] ${
+        className={`fixed start-4 top-24 z-20 hidden max-h-[calc(100dvh-7rem)] flex-col gap-2 rounded-[28px] border p-2 border-white/50 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-white/[0.07] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_40px_rgba(0,0,0,0.5)] transition-[width] duration-200 md:flex print:hidden  ${
           expanded ? "w-60" : "w-[60px]"
         }`}
       >
@@ -42,7 +42,7 @@ export default function RailNav({
           aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
           aria-expanded={expanded}
           title={expanded ? "Collapse sidebar" : "Expand sidebar"}
-          className={`flex h-11 cursor-pointer items-center rounded-full text-[#5C5A5F] transition-colors hover:bg-[#0B0A09]/[0.07] hover:text-[#0B0A09] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white ${
+          className={`flex h-11 cursor-pointer items-center rounded-full text-[#2A4A61] transition-colors hover:bg-white/50 hover:text-[#1B3445] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white ${
             expanded ? "gap-3 px-3.5" : "w-11 justify-center"
           }`}
         >
@@ -63,8 +63,8 @@ export default function RailNav({
                 expanded ? "gap-3 px-3.5" : "w-11 justify-center"
               } ${
                 active
-                  ? "bg-[#0B0A09] text-white dark:bg-[#F5F4F6] dark:text-[#0B0A09]"
-                  : "text-[#5C5A5F] hover:bg-[#0B0A09]/[0.07] hover:text-[#0B0A09] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white"
+                  ? "bg-[#1B3445] text-white shadow-[0_6px_16px_-6px_rgba(27,52,69,0.7)] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
+                  : "text-[#2A4A61] hover:bg-white/50 hover:text-[#1B3445] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white"
               }`}
             >
               <Icon size={20} aria-hidden="true" />
@@ -84,7 +84,7 @@ export default function RailNav({
                 </span>
               )}
               {!expanded && (
-                <span className="pointer-events-none absolute start-full ms-3 flex items-center gap-2 whitespace-nowrap rounded-full bg-[#0B0A09] px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#F5F4F6] dark:text-[#0B0A09]">
+                <span className="pointer-events-none absolute start-full ms-3 flex items-center gap-2 whitespace-nowrap rounded-full bg-[#1B3445] px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#8FC7EF] dark:text-[#0B1620]">
                   {item.label}
                   {item.tag && (
                     <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white">{item.tag}</span>
@@ -99,7 +99,7 @@ export default function RailNav({
       {/* Phone bottom bar */}
       <nav
         aria-label="Pages"
-        className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-full border border-white/50 bg-white/90 px-2 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl md:hidden print:hidden dark:border-white/10 dark:bg-[#111111]/90"
+        className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-full border border-white/50 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-white/[0.07] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_40px_rgba(0,0,0,0.5)] px-2 py-1.5 md:hidden print:hidden"
       >
         {items.map((item) => {
           const active = isItemActive(item, pathname);
@@ -113,8 +113,8 @@ export default function RailNav({
               aria-current={active ? "page" : undefined}
               className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] font-medium ${
                 active
-                  ? "bg-[#0B0A09] text-white dark:bg-[#F5F4F6] dark:text-[#0B0A09]"
-                  : "text-[#5C5A5F] dark:text-[#ADABB1]"
+                  ? "bg-[#1B3445] text-white shadow-[0_6px_16px_-6px_rgba(27,52,69,0.7)] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
+                  : "text-[#2A4A61] dark:text-[#ADABB1]"
               }`}
             >
               <Icon size={18} aria-hidden="true" />

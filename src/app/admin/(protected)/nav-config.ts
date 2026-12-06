@@ -79,4 +79,4 @@ export function activeGroupId(pathname: string): NavGroupId {
 }
 
 export const navIconButton =
-  "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#0B0A09]/10 bg-white/60 text-[#5C5A5F] backdrop-blur-md transition-all hover:border-[#0B0A09]/20 hover:bg-white hover:text-[#0B0A09] dark:border-white/12 dark:bg-white/5 dark:text-[#ADABB1] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white";
+  "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/50 bg-white/40 text-[#2A4A61] backdrop-blur-md transition-all hover:bg-white/70 hover:text-[#1B3445] dark:border-white/12 dark:bg-white/5 dark:text-[#ADABB1] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white";

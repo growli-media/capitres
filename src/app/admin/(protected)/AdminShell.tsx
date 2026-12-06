@@ -118,8 +118,8 @@ export default function AdminShell({
           Steel (#5A7387) only — no amber. Fixed + overflow-hidden on the
           wrapper so the blobs never introduce page scroll. */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden" aria-hidden="true">
-        <div className="motion-safe:animate-glow-drift-a absolute -left-1/4 top-1/4 h-[36rem] w-[36rem] rounded-full bg-[#065E37]/10 blur-3xl dark:bg-[#3FBF86]/6" />
-        <div className="motion-safe:animate-glow-drift-b absolute -right-1/4 bottom-1/4 h-[32rem] w-[32rem] rounded-full bg-[#926149]/10 blur-3xl dark:bg-[#926149]/8" />
+        <div className="motion-safe:animate-glow-drift-a absolute -left-1/4 top-1/4 h-[36rem] w-[36rem] rounded-full bg-[#8FC7EF]/25 blur-3xl dark:bg-[#8FC7EF]/10" />
+        <div className="motion-safe:animate-glow-drift-b absolute -right-1/4 bottom-1/4 h-[32rem] w-[32rem] rounded-full bg-[#5A7387]/20 blur-3xl dark:bg-[#5A7387]/15" />
       </div>
 
       <TopNav

@@ -137,7 +137,7 @@ export default function DashboardView({
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
                   <div
-                    className="h-full rounded-full bg-[#065E37] dark:bg-[#3FBF86]"
+                    className="h-full rounded-full bg-[#2A4A61] dark:bg-[#8FC7EF]"
                     style={{ width: `${funnel.visitors > 0 ? Math.min(100, Math.max(step.n > 0 ? 2 : 0, (step.n / funnel.visitors) * 100)) : 0}%` }}
                   />
                 </div>

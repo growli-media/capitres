@@ -44,7 +44,7 @@ export default function TopNav({
 
   return (
     <header className="fixed inset-x-3 top-3 z-30 print:hidden md:inset-x-4 md:top-4">
-      <div className="flex items-center gap-2 rounded-full border border-white/50 bg-white/80 px-2.5 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl dark:border-white/10 dark:bg-[#111111]/80 dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)] md:gap-3 md:px-3">
+      <div className="flex items-center gap-2 rounded-full border border-white/50 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-white/[0.07] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_40px_rgba(0,0,0,0.5)] px-2.5 py-2 md:gap-3 md:px-3">
         <Link href="/admin" className="flex shrink-0 items-center ps-2 pe-1" aria-label="Capitres admin home">
           <Image src="/brand/logo-black.svg" alt="Capitres" width={867} height={99} priority className="h-3.5 w-auto dark:hidden" />
           <Image src="/brand/logo-white.svg" alt="Capitres" width={867} height={99} priority className="hidden h-3.5 w-auto dark:block" />
@@ -60,8 +60,8 @@ export default function TopNav({
                 aria-current={active ? "page" : undefined}
                 className={`flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[#0B0A09] text-white dark:bg-[#F5F4F6] dark:text-[#0B0A09]"
-                    : "text-[#5C5A5F] hover:bg-[#0B0A09]/[0.06] hover:text-[#0B0A09] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white"
+                    ? "bg-[#1B3445] text-white shadow-[0_6px_16px_-6px_rgba(27,52,69,0.7)] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
+                    : "text-[#2A4A61] hover:bg-white/50 hover:text-[#1B3445] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white"
                 }`}
               >
                 {g.label}
@@ -116,7 +116,7 @@ export default function TopNav({
       </div>
 
       {/* Phones: the categories scroll sideways under the bar. */}
-      <nav aria-label="Sections" className="mt-2 flex gap-1.5 overflow-x-auto pb-1 md:hidden [scrollbar-width:none]">
+      <nav aria-label="Sections" className="mt-2 flex gap-1.5 overflow-x-auto pb-1 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {groups.map((g) => {
           const active = g.id === current;
           return (
@@ -126,8 +126,8 @@ export default function TopNav({
               aria-current={active ? "page" : undefined}
               className={`flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium backdrop-blur-xl ${
                 active
-                  ? "border-[#0B0A09] bg-[#0B0A09] text-white dark:border-[#F5F4F6] dark:bg-[#F5F4F6] dark:text-[#0B0A09]"
-                  : "border-white/50 bg-white/80 text-[#5C5A5F] dark:border-white/10 dark:bg-[#111111]/80 dark:text-[#ADABB1]"
+                  ? "border-[#1B3445] bg-[#1B3445] text-white dark:border-[#8FC7EF] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
+                  : "border-white/50 bg-white/40 text-[#2A4A61] dark:border-white/15 dark:bg-white/10 dark:text-[#ADABB1]"
               }`}
             >
               {g.label}
