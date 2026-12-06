@@ -7,11 +7,11 @@ import {
   FileXls,
   Gift,
   LinkSimple,
-  PaperPlaneTilt,
   UploadSimple,
   Wrench,
 } from "@phosphor-icons/react/dist/ssr";
 import { glassCard } from "../../glass";
+import PreOrderTool from "./PreOrderTool";
 
 export const metadata: Metadata = { title: "Pre-orders" };
 
@@ -23,25 +23,6 @@ const STATS = [
   { icon: CheckCircle, label: "Pre-orders placed", value: "47", note: "37% of sent" },
   { icon: CurrencyCircleDollar, label: "Pre-order revenue", value: "IQD 3,415,000", note: "after 10,000 IQD off", amount: true },
 ];
-
-type Status = "Ordered" | "Opened" | "Sent" | "Expired";
-const ROWS: { name: string; phone: string; code: string; status: Status; item: string; left: string }[] = [
-  { name: "Ali H.", phone: "+964 750 ••• 4821", code: "p/k7Qm-3xRt9", status: "Ordered", item: "Iraq 84 Jersey · L", left: "—" },
-  { name: "Zainab M.", phone: "+964 771 ••• 0937", code: "p/Vd2n-8LwPa", status: "Opened", item: "—", left: "2 days left" },
-  { name: "Omar K.", phone: "+964 780 ••• 5512", code: "p/Qx9s-1HbEu", status: "Sent", item: "—", left: "6 days left" },
-  { name: "Sara A.", phone: "+964 750 ••• 7706", code: "p/Mt4c-7ZyKo", status: "Ordered", item: "Heritage Tee · M", left: "—" },
-  { name: "Hassan R.", phone: "+964 770 ••• 3349", code: "p/Ba6j-2NfWv", status: "Expired", item: "—", left: "Expired" },
-  { name: "Noor T.", phone: "+964 782 ••• 1180", code: "p/Ge5w-9CqDx", status: "Opened", item: "—", left: "4 days left" },
-];
-const STATUS_STYLE: Record<Status, string> = {
-  Ordered: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  Opened: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  Sent: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
-  Expired: "bg-red-500/15 text-red-600 dark:text-red-300",
-};
-
-const inputCls =
-  "h-10 w-full cursor-not-allowed rounded-lg border border-slate-300/60 bg-white/40 px-3 text-sm text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400";
 
 export default function PreOrdersPage() {
   return (
@@ -90,52 +71,7 @@ export default function PreOrdersPage() {
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
-          {/* New link */}
-          <section className={`${glassCard} p-5`}>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Create a private link</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Customer name</span><input disabled placeholder="Ali H." className={inputCls} /></label>
-              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input disabled placeholder="+964 750 000 0000" className={inputCls} /></label>
-              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input disabled value="10,000" readOnly className={inputCls} /></label>
-              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Link expires after</span><input disabled value="7 days" readOnly className={inputCls} /></label>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button type="button" disabled className="flex h-10 cursor-not-allowed items-center gap-2 rounded-full bg-[#1B3445]/50 px-6 text-sm font-semibold text-white"><PaperPlaneTilt size={15} /> Create &amp; send on WhatsApp</button>
-              <span className="text-xs text-slate-500 dark:text-slate-400">Links open once per phone number, cannot be guessed, and stop working when they expire.</span>
-            </div>
-          </section>
-
-          {/* Table */}
-          <section className={`${glassCard} overflow-hidden`}>
-            <div className="flex items-center justify-between px-5 pt-5 pb-3">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Private links</h2>
-              <span className="text-xs text-slate-500 dark:text-slate-400">Sample data</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-start text-[11px] tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                    <th className="px-5 py-2 text-start font-semibold">Customer</th>
-                    <th className="px-3 py-2 text-start font-semibold">Link</th>
-                    <th className="px-3 py-2 text-start font-semibold">Status</th>
-                    <th className="px-3 py-2 text-start font-semibold">Chose</th>
-                    <th className="px-5 py-2 text-start font-semibold">Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ROWS.map((r) => (
-                    <tr key={r.code} className="border-t border-slate-300/30 dark:border-white/8">
-                      <td className="px-5 py-3"><p className="font-medium text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-xs text-slate-500 dark:text-slate-400">{r.phone}</p></td>
-                      <td className="px-3 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{r.code}</td>
-                      <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[r.status]}`}>{r.status}</span></td>
-                      <td className="px-3 py-3 text-slate-600 dark:text-slate-300">{r.item}</td>
-                      <td className="px-5 py-3 text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-1"><Clock size={12} />{r.left}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <PreOrderTool />
         </div>
 
         {/* What the customer sees */}

@@ -71,7 +71,16 @@ export function canSeeItem(access: AccessLevel, permission: string | null) {
   );
 }
 
-export function isItemActive(item: { href: string; exact: boolean }, pathname: string) {
+/** Demo mode: the same admin, filled with sample data, under /admin/demo. Pages that are already sample-only
+ * (Pre-orders, Instagram hub) keep their own address. */
+export const DEMO_PREFIX = "/admin/demo";
+const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/instagram"];
+export const inDemo = (pathname: string) => pathname === DEMO_PREFIX || pathname.startsWith(`${DEMO_PREFIX}/`);
+export const hrefFor = (item: { href: string }, demo: boolean) =>
+  demo && !DEMO_EXCLUDED.includes(item.href) ? DEMO_PREFIX + item.href.slice("/admin".length) : item.href;
+
+export function isItemActive(item: { href: string; exact: boolean }, rawPathname: string) {
+  const pathname = inDemo(rawPathname) ? "/admin" + rawPathname.slice(DEMO_PREFIX.length) : rawPathname;
   return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import Blob from "./components/Blob";
 import { SidebarSimple } from "@phosphor-icons/react";
 import { usePathname } from "next/navigation";
-import { NAV_GROUPS, NAV_ITEMS, activeGroupId, canSeeItem, isItemActive } from "./nav-config";
+import { NAV_GROUPS, NAV_ITEMS, activeGroupId, canSeeItem, hrefFor, inDemo, isItemActive } from "./nav-config";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
 /** Slim icon rail with only the current category's pages. Desktop: a
@@ -22,6 +22,7 @@ export default function RailNav({
 }) {
   const pathname = usePathname();
   const group = activeGroupId(pathname);
+  const demo = inDemo(pathname);
   const items = NAV_ITEMS.filter((i) => i.group === group && canSeeItem(access, i.permission));
   const sections = NAV_GROUPS.map((g) => ({
     ...g,
@@ -66,11 +67,11 @@ export default function RailNav({
             {sec.items.map((item) => {
               const active = isItemActive(item, pathname);
               const Icon = item.icon;
-              const count = badgeCounts[item.href];
+              const count = demo ? 0 : badgeCounts[item.href];
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={hrefFor(item, demo)}
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
                   data-blob-active={active ? "true" : undefined}
@@ -121,11 +122,11 @@ export default function RailNav({
         {items.map((item) => {
           const active = isItemActive(item, pathname);
           const Icon = item.icon;
-          const count = badgeCounts[item.href];
+          const count = demo ? 0 : badgeCounts[item.href];
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={hrefFor(item, demo)}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
               className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[10px] font-medium ${

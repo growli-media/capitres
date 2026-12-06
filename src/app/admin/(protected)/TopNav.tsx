@@ -4,14 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Eye, EyeSlash, MagnifyingGlass, Question, SignOut } from "@phosphor-icons/react";
+import { Eye, EyeSlash, MagnifyingGlass, Question, SignOut, Sparkle } from "@phosphor-icons/react";
 import { logout } from "../logout-action";
 import Blob from "./components/Blob";
 import { OPEN_COMMAND_PALETTE_EVENT } from "./components/CommandPalette";
 import NotificationBell from "./components/NotificationBell";
 import SupportPanel from "./components/SupportPanel";
 import ThemeToggle from "./ThemeToggle";
-import { NAV_GROUPS, NAV_ITEMS, activeGroupId, canSeeItem, navIconButton } from "./nav-config";
+import { NAV_GROUPS, NAV_ITEMS, activeGroupId, canSeeItem, hrefFor, inDemo, navIconButton } from "./nav-config";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
 const initials = (name: string) =>
@@ -47,6 +47,7 @@ export default function TopNav({
 }) {
   const pathname = usePathname();
   const current = activeGroupId(pathname);
+  const demo = inDemo(pathname);
   const [supportOpen, setSupportOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -67,7 +68,7 @@ export default function TopNav({
 
   const groups = NAV_GROUPS.map((g) => {
     const items = NAV_ITEMS.filter((i) => i.group === g.id && canSeeItem(access, i.permission));
-    const todo = items.reduce((n, i) => n + (badgeCounts[i.href] ?? 0), 0);
+    const todo = demo ? 0 : items.reduce((n, i) => n + (badgeCounts[i.href] ?? 0), 0);
     return { ...g, first: items[0], todo };
   }).filter((g) => g.first);
 
@@ -80,7 +81,7 @@ export default function TopNav({
       return (
         <Link
           key={g.id}
-          href={g.first!.href}
+          href={hrefFor(g.first!, demo)}
           aria-current={active ? "page" : undefined}
           data-blob-active={active ? "true" : undefined}
           className={`relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors ${
@@ -188,6 +189,10 @@ export default function TopNav({
                 >
                   <Question size={18} /> Support
                 </button>
+                <Link href={demo ? "/admin" : "/admin/demo"} className={menuRow} onClick={() => setMenuOpen(false)}>
+                  <span className="flex h-[18px] w-[18px] items-center justify-center"><Sparkle size={17} /></span>
+                  {demo ? "Exit demo mode" : "See it with sample data"}
+                </Link>
                 <Link href="/admin/team" className={menuRow} onClick={() => setMenuOpen(false)}>
                   <span className="flex h-[18px] w-[18px] items-center justify-center text-[11px] font-bold">
                     {initials(profile.name)[0]}

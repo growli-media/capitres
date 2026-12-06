@@ -1,74 +1,54 @@
 "use client";
 
-import { useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  Gift,
-  InstagramLogo,
-  LinkSimple,
-  MapPin,
-  Percent,
-  Plus,
-  ShoppingBag,
-  Trash,
-  Truck,
-  WhatsappLogo,
-} from "@phosphor-icons/react";
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowSquareOut, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
+import {
+  HUB_ICONS,
+  HUB_LANGS,
+  HUB_LANG_LABEL,
+  HUB_LINKS,
+  HUB_TAGLINE,
+  type HubLang,
+  type HubLink,
+} from "@/lib/ig/hub";
 
-const LANGS = ["en", "ar", "ku"] as const;
-type Lang = (typeof LANGS)[number];
-const LANG_LABEL: Record<Lang, string> = { en: "English", ar: "العربية", ku: "کوردی" };
+const LANG_NAME: Record<HubLang, string> = { en: "English", ar: "العربية", ku: "کوردی" };
+const ICON_KEYS = Object.keys(HUB_ICONS) as (keyof typeof HUB_ICONS)[];
 
-const ICONS = { ShoppingBag, Percent, Gift, WhatsappLogo, InstagramLogo, MapPin, Truck, LinkSimple } as const;
-type IconKey = keyof typeof ICONS;
-
-type HubLink = {
-  id: string;
-  icon: IconKey;
-  href: string;
-  primary: boolean;
-  hidden: boolean;
-  title: Record<Lang, string>;
-  text: Record<Lang, string>;
-};
-
-const L = (en: string, ar: string, ku: string) => ({ en, ar, ku });
-
-const SAMPLE_LINKS: HubLink[] = [
-  { id: "a", icon: "ShoppingBag", href: "https://capitres.com/en/shop", primary: true, hidden: false, title: L("Shop the collection", "تسوق المجموعة", "کۆمەڵەکە بکڕە"), text: L("Fashion inspired by football", "أزياء مستوحاة من كرة القدم", "مۆدێل لە فوتبۆڵەوە") },
-  { id: "b", icon: "Percent", href: "https://capitres.com/en/member", primary: false, hidden: false, title: L("10% off for members", "خصم 10٪ للأعضاء", "٪١٠ داشکاندن بۆ ئەندامان"), text: L("Join the Capitres club", "انضم إلى نادي كابيترس", "بەشداربە لە کلوبی کاپیترەس") },
-  { id: "c", icon: "Gift", href: "https://capitres.com/en/pre-order", primary: false, hidden: false, title: L("Private pre-order", "طلب مسبق خاص", "پێش‌داواکاری تایبەت"), text: L("Early access, 10,000 IQD off", "وصول مبكر وخصم 10,000 د.ع", "دەستپێگەیشتنی زوو، ١٠٬٠٠٠ دینار کەمتر") },
-  { id: "d", icon: "WhatsappLogo", href: "https://wa.me/9647000000000", primary: false, hidden: false, title: L("Chat on WhatsApp", "تواصل عبر واتساب", "لە واتساپ قسە بکە"), text: L("Sizes, orders, anything", "المقاسات والطلبات", "قەبارە و داواکاری") },
-  { id: "e", icon: "Truck", href: "https://capitres.com/en/delivery", primary: false, hidden: true, title: L("Delivery & returns", "التوصيل والإرجاع", "گەیاندن و گەڕاندنەوە"), text: L("Across Iraq and worldwide", "داخل العراق وحول العالم", "لە عێراق و جیهان") },
-];
-
-function VerifiedCheck({ className }: { className?: string }) {
+function Verified({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-label="Verified">
-      <path
-        fill="#3897f0"
-        d="M12 1.6l2.6 1.8 3.2-.1 1.1 3 2.6 1.9-.9 3.1.9 3.1-2.6 1.9-1.1 3-3.2-.1L12 22.4l-2.6-1.8-3.2.1-1.1-3L2.5 15.8l.9-3.1-.9-3.1 2.6-1.9 1.1-3 3.2.1z"
-      />
+      <path fill="#3897f0" d="M12 1.6l2.6 1.8 3.2-.1 1.1 3 2.6 1.9-.9 3.1.9 3.1-2.6 1.9-1.1 3-3.2-.1L12 22.4l-2.6-1.8-3.2.1-1.1-3L2.5 15.8l.9-3.1-.9-3.1 2.6-1.9 1.1-3 3.2.1z" />
       <path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.4l2.9 2.8 5.6-5.8" />
     </svg>
   );
 }
 
+function Symbol({ link, size = 22 }: { link: Pick<HubLink, "icon" | "customImage">; size?: number }) {
+  if (link.icon === "custom" && link.customImage)
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={link.customImage} alt="" style={{ width: size, height: size }} className="rounded-md object-cover" />;
+  if (link.icon === "brand")
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/brand/capitres-c-mark.svg" alt="" style={{ width: size * 1.15 }} className="h-auto" />;
+  const I = HUB_ICONS[(link.icon === "custom" ? "LinkSimple" : link.icon) as keyof typeof HUB_ICONS];
+  return <I size={size} />;
+}
+
 const field = `h-10 w-full px-3 ${glassInput}`;
 
-/** Instagram link-page editor — same idea as the Hussam/Growli link page: ordered buttons, icons, a primary
- * button, and a live phone preview with the verified check. Sample content, nothing is saved yet. */
+/** Instagram link-page editor: same page as the public /ig, with a live phone preview (language switch on top,
+ * real logo, site-style footer). Edits live in this browser only; Save switches on when the hub goes live. */
 export default function InstagramHubEditor() {
-  const [name, setName] = useState("capitres");
   const [verified, setVerified] = useState(true);
-  const [tagline, setTagline] = useState<Record<Lang, string>>(
-    L("Fashion Inspired by Football", "أزياء مستوحاة من كرة القدم", "مۆدێل لە فوتبۆڵەوە وەرگیراوە"),
-  );
-  const [links, setLinks] = useState<HubLink[]>(SAMPLE_LINKS);
-  const [lang, setLang] = useState<Lang>("en");
-  const [open, setOpen] = useState<string | null>("a");
+  const [tagline, setTagline] = useState<Record<HubLang, string>>({ ...HUB_TAGLINE });
+  const [links, setLinks] = useState<HubLink[]>(HUB_LINKS.map((l) => ({ ...l })));
+  const [lang, setLang] = useState<HubLang>("en");
+  const [open, setOpen] = useState<string | null>("shop");
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const uploadFor = useRef<string | null>(null);
 
   const patch = (id: string, p: Partial<HubLink>) => setLinks((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)));
   const move = (i: number, d: number) =>
@@ -81,60 +61,62 @@ export default function InstagramHubEditor() {
     });
   const add = () => {
     const id = `n${Math.random().toString(36).slice(2, 7)}`;
-    setLinks((ls) => [...ls, { id, icon: "LinkSimple", href: "https://", primary: false, hidden: false, title: L("New button", "زر جديد", "دوگمەی نوێ"), text: L("", "", "") }]);
+    const e = { en: "", ar: "", ku: "" };
+    setLinks((ls) => [...ls, { id, icon: "LinkSimple", href: "https://", primary: false, hidden: false, title: { en: "New button", ar: "زر جديد", ku: "دوگمەی نوێ" }, text: e }]);
     setOpen(id);
   };
+  const onFile = (file: File | undefined) => {
+    const id = uploadFor.current;
+    if (!file || !id) return;
+    if (!/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type) || file.size > 400_000) {
+      setNotice("Use a PNG, JPG, WebP or SVG under 400 KB.");
+      return;
+    }
+    setNotice(null);
+    const r = new FileReader();
+    r.onload = () => patch(id, { icon: "custom", customImage: String(r.result) });
+    r.readAsDataURL(file);
+  };
 
+  const rtl = lang !== "en";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="space-y-5">
         <section className={`${glassCard} space-y-4 p-5`}>
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Profile</h2>
-          <label className="block text-sm">
-            <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} className={field} maxLength={40} />
-          </label>
+          <p className="text-sm text-slate-500 dark:text-slate-400">The round picture is the Capitres logo, and tapping it opens your Instagram.</p>
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
             <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
-            Show the verified check <VerifiedCheck className="h-4 w-4" />
+            Show the verified check <Verified className="h-4 w-4" />
           </label>
-          {LANGS.map((l) => (
+          {HUB_LANGS.map((l) => (
             <label key={l} className="block text-sm">
-              <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Tagline ({LANG_LABEL[l]})</span>
-              <input
-                value={tagline[l]}
-                dir={l === "en" ? "ltr" : "rtl"}
-                onChange={(e) => setTagline((t) => ({ ...t, [l]: e.target.value }))}
-                className={field}
-                maxLength={90}
-              />
+              <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Tagline ({LANG_NAME[l]})</span>
+              <input value={tagline[l]} dir={l === "en" ? "ltr" : "rtl"} maxLength={90} onChange={(e) => setTagline((t) => ({ ...t, [l]: e.target.value }))} className={field} />
             </label>
           ))}
         </section>
 
         <section className={`${glassCard} p-5`}>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Buttons</h2>
-            <button
-              type="button"
-              onClick={add}
-              disabled={links.length >= 12}
-              className={`flex h-9 cursor-pointer items-center gap-1.5 px-4 text-sm font-medium text-slate-700 disabled:opacity-50 dark:text-slate-200 ${glassButtonSecondary}`}
-            >
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Buttons <span className="ms-1 text-xs font-normal text-slate-500">{links.length}/12</span></h2>
+            <button type="button" onClick={add} disabled={links.length >= 12} className={`flex h-9 cursor-pointer items-center gap-1.5 px-4 text-sm font-medium text-slate-700 disabled:opacity-50 dark:text-slate-200 ${glassButtonSecondary}`}>
               <Plus size={14} /> Add button
             </button>
           </div>
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          {notice && <p className="mb-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-300">{notice}</p>}
           <ul className="space-y-2.5">
             {links.map((l, i) => {
-              const Icon = ICONS[l.icon];
               const expanded = open === l.id;
               return (
                 <li key={l.id} className={`rounded-2xl border border-white/40 bg-white/40 p-3 dark:border-white/10 dark:bg-white/5 ${l.hidden ? "opacity-60" : ""}`}>
                   <div className="flex items-center gap-2">
-                    <Icon size={20} className="shrink-0 text-[#2A4A61] dark:text-[#8FC7EF]" />
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1B3445]/10 text-[#2A4A61] dark:bg-[#8FC7EF]/15 dark:text-[#8FC7EF]"><Symbol link={l} size={18} /></span>
                     <button type="button" onClick={() => setOpen(expanded ? null : l.id)} className="min-w-0 flex-1 cursor-pointer truncate text-start text-sm font-medium text-slate-800 dark:text-slate-100">
                       {l.title[lang] || "Untitled"}
                       {l.primary && <span className="ms-2 rounded-full bg-[#1B3445] px-2 py-0.5 text-[10px] font-bold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">Main</span>}
+                      {l.hidden && <span className="ms-2 rounded-full bg-slate-500/20 px-2 py-0.5 text-[10px] font-bold text-slate-500">Hidden</span>}
                     </button>
                     <button type="button" aria-label="Move up" onClick={() => move(i, -1)} className="cursor-pointer rounded-full p-1.5 text-slate-500 hover:bg-white/60 dark:hover:bg-white/10"><ArrowUp size={14} /></button>
                     <button type="button" aria-label="Move down" onClick={() => move(i, 1)} className="cursor-pointer rounded-full p-1.5 text-slate-500 hover:bg-white/60 dark:hover:bg-white/10"><ArrowDown size={14} /></button>
@@ -147,28 +129,35 @@ export default function InstagramHubEditor() {
                         <input value={l.href} dir="ltr" onChange={(e) => patch(l.id, { href: e.target.value })} className={field} />
                       </label>
                       <div className="sm:col-span-2">
-                        <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Symbol</span>
+                        <span className="mb-1.5 block text-xs text-slate-500 dark:text-slate-400">Symbol</span>
                         <div className="flex flex-wrap gap-1.5">
-                          {(Object.keys(ICONS) as IconKey[]).map((k) => {
-                            const K = ICONS[k];
+                          <button type="button" aria-label="Capitres logo" title="Capitres logo" aria-pressed={l.icon === "brand"} onClick={() => patch(l.id, { icon: "brand" })} className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border ${l.icon === "brand" ? "border-[#1B3445] bg-[#1B3445] text-white dark:border-[#8FC7EF] dark:bg-[#8FC7EF]" : "border-slate-300/60 dark:border-white/15"}`}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-5" />
+                          </button>
+                          {ICON_KEYS.map((k) => {
+                            const K = HUB_ICONS[k];
                             const on = l.icon === k;
                             return (
-                              <button key={k} type="button" aria-label={k} aria-pressed={on} onClick={() => patch(l.id, { icon: k })} className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border ${on ? "border-[#1B3445] bg-[#1B3445] text-white dark:border-[#8FC7EF] dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "border-slate-300/60 text-slate-600 dark:border-white/15 dark:text-slate-300"}`}>
+                              <button key={k} type="button" aria-label={k} title={k.replace(/([A-Z])/g, " $1").trim()} aria-pressed={on} onClick={() => patch(l.id, { icon: k })} className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border ${on ? "border-[#1B3445] bg-[#1B3445] text-white dark:border-[#8FC7EF] dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "border-slate-300/60 text-slate-600 dark:border-white/15 dark:text-slate-300"}`}>
                                 <K size={17} />
                               </button>
                             );
                           })}
+                          <button type="button" onClick={() => { uploadFor.current = l.id; fileRef.current?.click(); }} className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium ${l.icon === "custom" ? "border-[#1B3445] bg-[#1B3445] text-white dark:border-[#8FC7EF] dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "border-dashed border-slate-400/60 text-slate-600 dark:border-white/25 dark:text-slate-300"}`}>
+                            <UploadSimple size={14} /> Your own
+                          </button>
                         </div>
                       </div>
                       <label className="block text-sm">
-                        <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Title ({LANG_LABEL[lang]})</span>
-                        <input value={l.title[lang]} dir={lang === "en" ? "ltr" : "rtl"} onChange={(e) => patch(l.id, { title: { ...l.title, [lang]: e.target.value } })} className={field} />
+                        <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Title ({LANG_NAME[lang]})</span>
+                        <input value={l.title[lang]} dir={rtl ? "rtl" : "ltr"} onChange={(e) => patch(l.id, { title: { ...l.title, [lang]: e.target.value } })} className={field} />
                       </label>
                       <label className="block text-sm">
-                        <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Small text ({LANG_LABEL[lang]})</span>
-                        <input value={l.text[lang]} dir={lang === "en" ? "ltr" : "rtl"} onChange={(e) => patch(l.id, { text: { ...l.text, [lang]: e.target.value } })} className={field} />
+                        <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Small text ({LANG_NAME[lang]})</span>
+                        <input value={l.text[lang]} dir={rtl ? "rtl" : "ltr"} onChange={(e) => patch(l.id, { text: { ...l.text, [lang]: e.target.value } })} className={field} />
                       </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={l.primary} onChange={(e) => patch(l.id, { primary: e.target.checked })} /> Main (highlighted) button</label>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={l.primary} onChange={(e) => setLinks((ls) => ls.map((x) => ({ ...x, primary: x.id === l.id ? e.target.checked : false })))} /> Main (highlighted) button</label>
                       <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200"><input type="checkbox" checked={l.hidden} onChange={(e) => patch(l.id, { hidden: e.target.checked })} /> Hide for now</label>
                     </div>
                   )}
@@ -177,52 +166,68 @@ export default function InstagramHubEditor() {
             })}
           </ul>
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-300/40 pt-4 dark:border-white/10">
-            <button type="button" disabled className="h-10 cursor-not-allowed rounded-full bg-[#1B3445]/60 px-6 text-sm font-semibold text-white">
-              Save
-            </button>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Saving and publishing switch on when this page goes live. Nothing here is stored yet.</span>
+            <button type="button" disabled className="h-10 cursor-not-allowed rounded-full bg-[#1B3445]/60 px-6 text-sm font-semibold text-white">Save</button>
+            <a href="/en/ig" target="_blank" rel="noopener noreferrer" className={`flex h-10 items-center gap-2 px-5 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary}`}>
+              <ArrowSquareOut size={15} /> Open the live page
+            </a>
+            <span className="text-xs text-slate-500 dark:text-slate-400">The live page shows the default buttons. Saving your edits switches on when this goes live.</span>
           </div>
         </section>
       </div>
 
-      {/* Live phone preview */}
+      {/* Live phone preview: mirrors the public /ig page */}
       <aside className="xl:sticky xl:top-28 xl:self-start">
-        <div className="mb-3 flex items-center justify-center gap-1.5">
-          {LANGS.map((l) => (
-            <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`h-8 cursor-pointer rounded-full px-3.5 text-xs font-medium ${lang === l ? "bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "bg-white/40 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>
-              {LANG_LABEL[l]}
-            </button>
-          ))}
-        </div>
-        <div dir={lang === "en" ? "ltr" : "rtl"} className="mx-auto w-full max-w-[340px] rounded-[2.4rem] border-[6px] border-[#0B1620] bg-gradient-to-b from-[#f4f1ec] to-[#e4e9ef] px-5 pt-10 pb-8 text-[#0B1620] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
-          <div className="text-center">
-            <div className="mx-auto h-24 w-24 rounded-full p-[3px]" style={{ background: "linear-gradient(45deg,#f9b233,#e1306c 45%,#833ab4)" }}>
-              <div className="h-full w-full rounded-full bg-[#f4f1ec] p-[3px]">
-                <div className="flex h-full w-full items-center justify-center rounded-full bg-[#0B1620] text-2xl font-black tracking-tight text-white">C</div>
+        <p className="mb-3 text-center text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Live preview</p>
+        <div dir={rtl ? "rtl" : "ltr"} className="mx-auto max-h-[760px] w-full max-w-[360px] overflow-hidden overflow-y-auto rounded-[2.4rem] border-[6px] border-[#0B1620] bg-[#0b0a09] text-white shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="px-5 pt-5">
+            <div className="flex items-center justify-between">
+              <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Capitres on Instagram">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
+              </a>
+              <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-0.5">
+                {HUB_LANGS.map((l) => (
+                  <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${lang === l ? "bg-white text-[#0b0a09]" : "text-white/70"}`}>{HUB_LANG_LABEL[l]}</button>
+                ))}
               </div>
             </div>
-            <p className="mt-4 inline-flex items-center gap-1.5 text-xl font-bold">
-              {name || "—"}
-              {verified && <VerifiedCheck className="h-5 w-5 shrink-0" />}
-            </p>
-            <p className="mx-auto mt-1 max-w-[16rem] text-sm text-[#5A7387]">{tagline[lang]}</p>
-          </div>
-          <ul className="mt-6 space-y-2.5">
-            {links.filter((l) => !l.hidden && l.title[lang].trim() !== "").map((l) => {
-              const Icon = ICONS[l.icon];
-              return (
-                <li key={l.id} className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${l.primary ? "border-[#1B3445] bg-[#1B3445] text-white" : "border-[#1B3445]/15 bg-white/70"}`}>
-                  <Icon size={22} className="shrink-0" />
+            <div className="mt-7 text-center">
+              <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Open Capitres on Instagram" className="mx-auto block w-fit">
+                <span className="block rounded-full p-[3px] shadow-[0_20px_50px_-15px_rgba(225,48,108,0.55)]" style={{ background: "linear-gradient(45deg,#f9b233,#e1306c 45%,#833ab4)" }}>
+                  <span className="block rounded-full bg-[#0b0a09] p-[3px]">
+                    <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1c1b1a] to-[#0b0a09]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-14" />
+                    </span>
+                  </span>
+                </span>
+              </a>
+              <p className="mt-4 inline-flex items-center gap-1.5 text-base font-bold">capitres {verified && <Verified className="h-[18px] w-[18px]" />}</p>
+              <p className="mx-auto mt-1 max-w-[16rem] text-xs text-white/60">{tagline[lang]}</p>
+            </div>
+            <ul className="mt-6 space-y-2.5 pb-8">
+              {links.filter((l) => !l.hidden && l.title[lang].trim() !== "").map((l) => (
+                <li key={l.id} className={`flex items-center gap-3.5 rounded-2xl border px-3.5 py-3 ${l.primary ? "border-white bg-white text-[#0b0a09]" : "border-white/15 bg-white/[0.06]"}`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${l.primary ? "bg-[#0b0a09] text-white" : "bg-white/10"}`}><Symbol link={l} size={20} /></span>
                   <span className="min-w-0">
                     <span className="block text-sm leading-tight font-semibold">{l.title[lang]}</span>
-                    {l.text[lang] && <span className="block text-xs opacity-70">{l.text[lang]}</span>}
+                    {l.text[lang] && <span className={`block text-[11px] ${l.primary ? "text-[#0b0a09]/60" : "text-white/55"}`}>{l.text[lang]}</span>}
                   </span>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </div>
+          {/* Site-style footer */}
+          <div className="border-t border-white/10 bg-[#0b0a09] px-5 py-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-white.svg" alt="" className="h-3 w-auto opacity-90" />
+            <div className="mt-4 grid grid-cols-2 gap-3 text-[11px] text-white/60">
+              <div className="space-y-1.5"><p className="font-semibold tracking-wider text-white/90 uppercase">Shop</p><p>Shop all</p><p>New arrivals</p><p>Collections</p></div>
+              <div className="space-y-1.5"><p className="font-semibold tracking-wider text-white/90 uppercase">Help</p><p>Size guide</p><p>Shipping &amp; returns</p><p>Privacy</p></div>
+            </div>
+            <p className="mt-4 text-[10px] text-white/40">© Capitres. Secure payments via Wayl.</p>
+          </div>
         </div>
-        <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">Live preview — updates as you type</p>
       </aside>
     </div>
   );

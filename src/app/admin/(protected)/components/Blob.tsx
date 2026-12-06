@@ -44,6 +44,7 @@ export default function Blob({
     const next = measure();
     if (!next) {
       last.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- measures the DOM, so state must be set after layout
       setShape(null);
       return;
     }
