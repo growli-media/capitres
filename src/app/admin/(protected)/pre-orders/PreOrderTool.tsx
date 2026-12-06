@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowSquareOut, Check, Clock, Copy, Sparkle, WhatsappLogo } from "@phosphor-icons/react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowClockwise, ArrowSquareOut, Check, CheckCircle, Clock, Copy, WhatsappLogo } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
+import PrivateOffer from "@/components/preorder/PrivateOffer";
+import { OFFER_DESIGNS, type OfferDesign, type OfferLang, type OfferProduct } from "@/components/preorder/types";
 
 type Status = "Ordered" | "Opened" | "Sent" | "Expired" | "New";
 type Row = { name: string; phone: string; code: string; status: Status; item: string; left: string };
 
-const SAMPLE: Row[] = [
+const SAMPLE_ROWS: Row[] = [
   { name: "Ali H.", phone: "+964 750 ••• 4821", code: "k7Qm3xRt9aBc", status: "Ordered", item: "Iraq 84 Jersey · L", left: "—" },
   { name: "Zainab M.", phone: "+964 771 ••• 0937", code: "Vd28LwPaQe4N", status: "Opened", item: "—", left: "2 days left" },
   { name: "Omar K.", phone: "+964 780 ••• 5512", code: "Qx9s1HbEuT7y", status: "Sent", item: "—", left: "6 days left" },
-  { name: "Sara A.", phone: "+964 750 ••• 7706", code: "Mt4c7ZyKo2Rd", status: "Ordered", item: "Heritage Tee · M", left: "—" },
   { name: "Hassan R.", phone: "+964 770 ••• 3349", code: "Ba6j2NfWvX8h", status: "Expired", item: "—", left: "Expired" },
-  { name: "Noor T.", phone: "+964 782 ••• 1180", code: "Ge5w9CqDxL3m", status: "Opened", item: "—", left: "4 days left" },
 ];
 const STATUS_STYLE: Record<Status, string> = {
   Ordered: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -22,8 +22,10 @@ const STATUS_STYLE: Record<Status, string> = {
   Expired: "bg-red-500/15 text-red-600 dark:text-red-300",
   New: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
 };
+const LAST_PRODUCT = "capitres-preorder-last-product";
+const LAST_DESIGN = "capitres-preorder-last-design";
 
-const field = `h-10 w-full px-3 ${glassInput}`;
+const field = `h-11 w-full px-3 ${glassInput}`;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 const makeCode = () => {
   const b = new Uint8Array(12);
@@ -34,28 +36,78 @@ const maskPhone = (p: string) => {
   const d = p.replace(/\D/g, "");
   return d.length >= 7 ? `+${d.slice(0, 3)} ${d.slice(3, 6)} ••• ${d.slice(-4)}` : p || "—";
 };
+const iqd = (n: number) => n.toLocaleString("en-US");
 
-/** Link generator + table. DEMO: a generated link opens the customer-page preview and carries the name, discount
- * and days in the link itself. Nothing is stored; the real one-per-customer links come with the live feature. */
-export default function PreOrderTool() {
+function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string }) {
+  return (
+    <div className="mb-4 flex items-start gap-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B3445] text-xs font-bold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">{n}</span>
+      <div>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+        {hint && <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Choose product, choose the look, enter the customer, generate. DEMO links: they open the customer page with
+ * the chosen product/design and carry everything in the link itself; nothing is stored. */
+export default function PreOrderTool({ products }: { products: OfferProduct[] }) {
+  const [lastSlug, setLastSlug] = useState<string | null>(null);
+  const [slug, setSlug] = useState<string | null>(null);
+  const [design, setDesign] = useState<OfferDesign>("noir");
+  const [lang, setLang] = useState<OfferLang>("en");
+  const [replay, setReplay] = useState(0);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
-  const [rows, setRows] = useState<Row[]>(SAMPLE);
+  const [rows, setRows] = useState<Row[]>(SAMPLE_ROWS);
   const [result, setResult] = useState<{ url: string; name: string; phone: string; days: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    // Remembered choices live in this browser only.
+    try {
+      const p = localStorage.getItem(LAST_PRODUCT);
+      const d = localStorage.getItem(LAST_DESIGN);
+      /* eslint-disable react-hooks/set-state-in-effect */
+      if (p) setLastSlug(p);
+      if (d === "noir" || d === "atelier" || d === "matchday") setDesign(d);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {}
+  }, []);
+
+  const ordered = useMemo(() => {
+    const list = [...products];
+    if (lastSlug) {
+      const i = list.findIndex((p) => p.slug === lastSlug);
+      if (i > 0) list.unshift(list.splice(i, 1)[0]);
+    }
+    return list;
+  }, [products, lastSlug]);
+
+  const product = products.find((p) => p.slug === slug) ?? null;
+  const d = Math.max(0, Math.min(100000, Number(discount) || 0));
+  const nDays = Math.max(1, Math.min(30, Number(days) || 7));
+
+  const pickDesign = (v: OfferDesign) => {
+    setDesign(v);
+    setReplay((r) => r + 1);
+    try { localStorage.setItem(LAST_DESIGN, v); } catch {}
+  };
+
   const generate = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!product) return;
     const code = makeCode();
-    const d = Math.max(0, Math.min(100000, Number(discount) || 0));
-    const n = Math.max(1, Math.min(30, Number(days) || 7));
-    const q = new URLSearchParams({ c: code, n: name.trim() || "friend", d: String(d), e: String(n) });
-    const url = `${window.location.origin}/en/pre-order/demo?${q.toString()}`;
-    setResult({ url, name: name.trim(), phone, days: String(n) });
+    const q = new URLSearchParams({ c: code, n: name.trim() || "friend", d: String(d), e: String(nDays), p: product.slug, v: design });
+    const url = `${window.location.origin}/${lang}/pre-order/demo?${q.toString()}`;
+    setResult({ url, name: name.trim(), phone, days: String(nDays) });
     setCopied(false);
-    setRows((r) => [{ name: name.trim() || "New customer", phone: maskPhone(phone), code, status: "New", item: "—", left: `${n} days left` }, ...r]);
+    setLastSlug(product.slug);
+    try { localStorage.setItem(LAST_PRODUCT, product.slug); } catch {}
+    setRows((r) => [{ name: name.trim() || "New customer", phone: maskPhone(phone), code, status: "New", item: product.title.en, left: `${nDays} days left` }, ...r]);
   };
 
   const copy = async () => {
@@ -74,77 +126,161 @@ export default function PreOrderTool() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const hasPhone = !!result?.phone.replace(/\D/g, "");
   const wa = result
-    ? `https://wa.me/${result.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
-        `Hi${result.name ? " " + result.name : ""}, your private Capitres pre-order is ready. It's only for you and expires in ${result.days} days: ${result.url}`,
-      )}`
+    ? `https://wa.me/${result.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi${result.name ? " " + result.name : ""}, your private Capitres pre-order is ready. It's only for you and closes in ${result.days} days: ${result.url}`)}`
     : "#";
 
   return (
-    <div className="space-y-6">
-      <section className={`${glassCard} p-5`}>
-        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Create a private link</h2>
-        <form onSubmit={generate} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Customer name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Ali H." className={field} /></label>
-          <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+964 750 000 0000" className={field} /></label>
-          <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
-          <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Link expires after (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <button type="submit" className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-gradient-to-b from-[#2A4A61] to-[#1B3445] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(27,52,69,0.8)] transition-transform hover:scale-[1.02] dark:from-[#8FC7EF] dark:to-[#6fb1de] dark:text-[#0B1620]">
-              <Sparkle size={16} weight="fill" /> Generate link
-            </button>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Unguessable code, one customer, expires on its own.</span>
-          </div>
-        </form>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="space-y-6">
+        {/* 1 · product */}
+        <section className={`${glassCard} p-5`}>
+          <StepTitle n={1} title="Choose the product" hint="This is what the customer will see first. Your last product comes first next time." />
+          {products.length === 0 ? (
+            <p className="text-sm text-slate-500">No products yet.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+              {ordered.map((p) => {
+                const on = p.slug === slug;
+                const isLast = p.slug === lastSlug;
+                return (
+                  <li key={p.slug}>
+                    <button
+                      type="button"
+                      onClick={() => { setSlug(p.slug); setReplay((r) => r + 1); }}
+                      aria-pressed={on}
+                      className={`group relative block w-full cursor-pointer overflow-hidden rounded-2xl border text-start transition-all ${on ? "border-[#1B3445] ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:ring-[#8FC7EF]" : "border-white/40 hover:border-[#5A7387] dark:border-white/10"}`}
+                    >
+                      <span className="relative block aspect-[4/5] bg-slate-300/40 dark:bg-white/5">
+                        {p.image && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.image} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        )}
+                        {isLast && <span className="absolute start-2 top-2 flex items-center gap-1 rounded-full bg-[#0B1620]/85 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur"><Clock size={11} /> Last used</span>}
+                        {on && <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]"><Check size={13} weight="bold" /></span>}
+                      </span>
+                      <span className="block bg-white/50 px-3 py-2.5 dark:bg-white/5">
+                        <span className="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{p.title.en}</span>
+                        <span className="block text-xs text-slate-500 dark:text-slate-400">IQD {iqd(p.price)}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
-        {result && (
-          <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><Check size={16} weight="bold" /> Link ready: copy it and send it</p>
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <input readOnly value={result.url} onFocus={(e) => e.currentTarget.select()} dir="ltr" className={`${field} font-mono text-xs`} />
-              <button type="button" onClick={copy} className="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1B3445] px-5 text-sm font-semibold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">
-                {copied ? <Check size={15} weight="bold" /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}
+        {/* 2 · look */}
+        <section className={`${glassCard} p-5`}>
+          <StepTitle n={2} title="Choose the look" hint="Tap one and watch the preview. The same page opens for the customer." />
+          <div className="grid gap-3 sm:grid-cols-3">
+            {OFFER_DESIGNS.map((o) => {
+              const on = o.id === design;
+              return (
+                <button key={o.id} type="button" aria-pressed={on} onClick={() => pickDesign(o.id)} className={`cursor-pointer rounded-2xl border p-4 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-white/40 hover:border-[#5A7387] dark:border-white/10"}`}>
+                  <span className={`mb-3 flex h-14 items-end rounded-lg p-2 ${o.id === "noir" ? "bg-[#0a0a0a]" : o.id === "atelier" ? "bg-[#ece6dc]" : "bg-[#0B1620]"}`}>
+                    <span className={`block h-1.5 w-1/2 rounded-full ${o.id === "atelier" ? "bg-[#1b1713]" : o.id === "noir" ? "bg-white" : "bg-[#f2efe8]"}`} />
+                  </span>
+                  <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{o.note}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3 · customer */}
+        <section className={`${glassCard} p-5`}>
+          <StepTitle n={3} title="Who is it for?" />
+          <form onSubmit={generate} className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Customer name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Ali" className={field} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+964 750 000 0000" className={field} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Link closes after (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button
+                type="submit"
+                disabled={!product}
+                className="flex h-12 cursor-pointer items-center gap-3 rounded-full bg-gradient-to-b from-[#2A4A61] to-[#1B3445] ps-4 pe-6 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(27,52,69,0.8)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:scale-100 dark:from-[#8FC7EF] dark:to-[#6fb1de] dark:text-[#0B1620]"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 dark:bg-[#0B1620]/15">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-4 dark:invert" />
+                </span>
+                Generate private link
               </button>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{product ? `For ${product.title.en}, ${OFFER_DESIGNS.find((o) => o.id === design)?.name} look.` : "Choose a product first."}</span>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a href={wa} target="_blank" rel="noopener noreferrer" aria-disabled={!result.phone.replace(/\D/g, "")} className={`flex h-9 items-center gap-2 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary} ${result.phone.replace(/\D/g, "") ? "" : "pointer-events-none opacity-50"}`}><WhatsappLogo size={15} /> Send on WhatsApp</a>
-              <a href={result.url} target="_blank" rel="noopener noreferrer" className={`flex h-9 items-center gap-2 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary}`}><ArrowSquareOut size={15} /> Open what the customer sees</a>
-            </div>
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Demo link: it shows the customer page with this name and discount. It is not stored, and the product shown is a sample.</p>
-          </div>
-        )}
-      </section>
+          </form>
 
-      <section className={`${glassCard} overflow-hidden`}>
-        <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Private links</h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400">Sample data</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-[11px] tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                <th className="px-5 py-2 text-start font-semibold">Customer</th>
-                <th className="px-3 py-2 text-start font-semibold">Code</th>
-                <th className="px-3 py-2 text-start font-semibold">Status</th>
-                <th className="px-3 py-2 text-start font-semibold">Chose</th>
-                <th className="px-5 py-2 text-start font-semibold">Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.code} className="border-t border-slate-300/30 dark:border-white/10">
-                  <td className="px-5 py-3"><p className="font-medium text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-xs text-slate-500 dark:text-slate-400">{r.phone}</p></td>
-                  <td className="px-3 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{r.code.slice(0, 4)}••••{r.code.slice(-3)}</td>
-                  <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[r.status]}`}>{r.status}</span></td>
-                  <td className="px-3 py-3 text-slate-600 dark:text-slate-300">{r.item}</td>
-                  <td className="px-5 py-3 text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-1"><Clock size={12} />{r.left}</span></td>
+          {result && (
+            <div className="mt-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+              <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle size={17} weight="fill" /> Link ready. Copy it and send it.</p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input readOnly value={result.url} onFocus={(e) => e.currentTarget.select()} dir="ltr" className={`${field} font-mono text-xs`} />
+                <button type="button" onClick={copy} className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1B3445] px-5 text-sm font-semibold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">
+                  {copied ? <Check size={15} weight="bold" /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href={wa} target="_blank" rel="noopener noreferrer" aria-disabled={!hasPhone} className={`flex h-9 items-center gap-2 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary} ${hasPhone ? "" : "pointer-events-none opacity-50"}`}><WhatsappLogo size={15} /> Send on WhatsApp</a>
+                <a href={result.url} target="_blank" rel="noopener noreferrer" className={`flex h-9 items-center gap-2 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary}`}><ArrowSquareOut size={15} /> Open what the customer sees</a>
+              </div>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Demo link: the page opens exactly as shown, but the link is not stored or limited to one phone yet.</p>
+            </div>
+          )}
+        </section>
+
+        {/* table */}
+        <section className={`${glassCard} overflow-hidden`}>
+          <div className="flex items-center justify-between px-5 pt-5 pb-3">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Private links</h2>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Sample data</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-[11px] tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                  <th className="px-5 py-2 text-start font-semibold">Customer</th>
+                  <th className="px-3 py-2 text-start font-semibold">Status</th>
+                  <th className="px-3 py-2 text-start font-semibold">Product</th>
+                  <th className="px-5 py-2 text-start font-semibold">Time</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.code} className="border-t border-slate-300/30 dark:border-white/10">
+                    <td className="px-5 py-3"><p className="font-medium text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-xs text-slate-500 dark:text-slate-400">{r.phone}</p></td>
+                    <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[r.status]}`}>{r.status}</span></td>
+                    <td className="px-3 py-3 text-slate-600 dark:text-slate-300">{r.item}</td>
+                    <td className="px-5 py-3 text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-1"><Clock size={12} />{r.left}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      {/* Preview: the real customer page in a phone */}
+      <aside className="xl:sticky xl:top-28 xl:self-start">
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-1.5">
+          {(["en", "ar", "ku"] as const).map((l) => (
+            <button key={l} type="button" aria-pressed={lang === l} onClick={() => { setLang(l); setReplay((r) => r + 1); }} className={`h-8 cursor-pointer rounded-full px-3.5 text-xs font-medium ${lang === l ? "bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "bg-white/40 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>{l === "en" ? "EN" : l === "ar" ? "عربي" : "کوردی"}</button>
+          ))}
+          <button type="button" onClick={() => setReplay((r) => r + 1)} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white/40 px-3.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300"><ArrowClockwise size={13} /> Replay</button>
         </div>
-      </section>
+        <div className="mx-auto h-[780px] w-[390px] max-w-full overflow-hidden overflow-y-auto rounded-[2.6rem] border-[7px] border-[#0B1620] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {product ? (
+            <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
+          )}
+        </div>
+        <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">Live preview of the real page</p>
+      </aside>
     </div>
   );
 }

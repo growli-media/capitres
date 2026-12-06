@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import {
   CheckCircle,
-  Clock,
   CurrencyCircleDollar,
   Eye,
   FileXls,
-  Gift,
   LinkSimple,
   UploadSimple,
   Wrench,
 } from "@phosphor-icons/react/dist/ssr";
 import { glassCard } from "../../glass";
 import PreOrderTool from "./PreOrderTool";
+import { catalog } from "@/lib/catalog";
+import { toOfferProduct } from "@/components/preorder/offer-product";
 
 export const metadata: Metadata = { title: "Pre-orders" };
 
@@ -24,7 +24,11 @@ const STATS = [
   { icon: CurrencyCircleDollar, label: "Pre-order revenue", value: "IQD 3,415,000", note: "after 10,000 IQD off", amount: true },
 ];
 
-export default function PreOrdersPage() {
+export default async function PreOrdersPage() {
+  // Read-only: the live catalogue, so the preview and the product picker use your real products.
+  const catalogue = await catalog.getProducts().catch(() => []);
+  const products = catalogue.filter((p) => !p.giftCard).map(toOfferProduct);
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
@@ -36,7 +40,7 @@ export default function PreOrdersPage() {
       <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
         Private, one-per-customer links tied to a phone number, expiring after a few days, with 10,000 IQD off and a
         fast checkout. <strong className="font-semibold">Everything below is sample content</strong> showing how the
-        finished page will look. No real customers, links or numbers are used, and no buttons are active yet.
+        finished page will look. The numbers and the list are samples. You can already pick a product and a look, preview the customer page, and generate a demo link.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -69,31 +73,8 @@ export default function PreOrdersPage() {
         </button>
       </section>
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-6">
-          <PreOrderTool />
-        </div>
-
-        {/* What the customer sees */}
-        <aside className="xl:sticky xl:top-28 xl:self-start">
-          <p className="mb-3 text-center text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">What the customer sees</p>
-          <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[2.4rem] border-[6px] border-[#0B1620] bg-gradient-to-b from-[#0f2230] to-[#06101a] px-6 pt-10 pb-8 text-white shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
-            <p className="text-center text-[11px] font-semibold tracking-[0.3em] text-[#8FC7EF] uppercase">Capitres · Private access</p>
-            <h3 className="mt-4 text-center text-3xl leading-tight font-black tracking-tight">Ali, this one is yours first.</h3>
-            <p className="mt-3 text-center text-sm text-white/70">The new drop is not public yet. Pre-order before anyone else and take <strong className="text-white">10,000 IQD off</strong>.</p>
-            <div className="mt-6 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
-              <div className="h-16 w-16 shrink-0 rounded-xl bg-gradient-to-br from-[#2A4A61] to-[#1B3445]" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">Iraq 84 Jersey</p>
-                <p className="text-xs text-white/60">Sizes S – XXL</p>
-                <p className="mt-1 text-sm font-bold">65,000 <span className="text-xs font-normal text-white/50 line-through">75,000</span> IQD</p>
-              </div>
-            </div>
-            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-[#8FC7EF]"><Clock size={14} /> Your link expires in 6 days</div>
-            <div className="mt-5 flex h-12 items-center justify-center gap-2 rounded-full bg-[#8FC7EF] text-sm font-bold text-[#0B1620]"><Gift size={16} weight="bold" /> Pre-order now</div>
-            <p className="mt-3 text-center text-[11px] text-white/45">Pay with Wayl in two taps. Your number is already filled in.</p>
-          </div>
-        </aside>
+      <div className="mt-6">
+        <PreOrderTool products={products} />
       </div>
     </div>
   );

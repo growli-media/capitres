@@ -1,50 +1,51 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
+import { catalog } from "@/lib/catalog";
+import PrivateOffer from "@/components/preorder/PrivateOffer";
+import { toOfferProduct } from "@/components/preorder/offer-product";
+import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
 
 export const metadata: Metadata = { title: "Private pre-order", robots: { index: false, follow: false } };
 
-/** DEMO of the page a customer lands on from a private pre-order link. Stateless: the name, discount and days
- * come from the link itself; nothing is stored or checked. The real, one-per-customer version is not live yet. */
+/** DEMO of the page a customer lands on from a private pre-order link. Stateless: name, discount, days, product
+ * and design come from the link itself; nothing is stored or checked. The real one-per-customer version is not
+ * live yet. Covers the site header and footer on purpose (a focus page). */
 export default async function PreOrderDemoPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ n?: string; d?: string; e?: string }>;
+  searchParams: Promise<{ n?: string; d?: string; e?: string; p?: string; v?: string; c?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const sp = await searchParams;
-  const name = (sp.n ?? "").slice(0, 30).trim() || "friend";
-  const discount = Math.min(Number(sp.d) || 10000, 100000);
-  const days = Math.min(Number(sp.e) || 7, 30);
+  const name = (sp.n ?? "").slice(0, 30);
+  const discount = Math.min(Math.max(Number(sp.d) || 10000, 0), 100000);
+  const days = Math.min(Math.max(Number(sp.e) || 7, 1), 30);
+  const design = isOfferDesign(sp.v) ? sp.v : "noir";
+  const code = (sp.c ?? "PREVIEW0000").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || "PREVIEW0000";
+
+  const all = await catalog.getProducts();
+  const pool = all.filter((p) => !p.giftCard);
+  const chosen = pool.find((p) => p.slug === sp.p) ?? pool.find((p) => p.variants.some((v) => v.stock > 0)) ?? pool[0];
+  if (!chosen) return null;
+  const lang = (["en", "ar", "ku"].includes(locale) ? locale : "en") as OfferLang;
 
   return (
-    <main className="min-h-[80dvh] bg-gradient-to-b from-[#0f2230] to-[#06101a] px-5 py-20 text-white">
-      <div className="mx-auto max-w-xl text-center">
-        <p className="text-xs font-semibold tracking-[0.35em] text-[#8FC7EF] uppercase">Capitres · Private access</p>
-        <h1 className="mt-6 text-5xl leading-[1.05] font-black tracking-tight">{name}, this one is yours first.</h1>
-        <p className="mx-auto mt-5 max-w-md text-white/70">
-          The new drop is not public yet. Pre-order before anyone else and take{" "}
-          <strong className="text-white">{discount.toLocaleString("en-US")} IQD off</strong>.
-        </p>
-        <div className="mx-auto mt-9 flex max-w-sm items-center gap-4 rounded-3xl border border-white/15 bg-white/10 p-4 text-start backdrop-blur-md">
-          <div className="h-20 w-20 shrink-0 rounded-2xl bg-gradient-to-br from-[#2A4A61] to-[#1B3445]" />
-          <div>
-            <p className="font-semibold">Iraq 84 Jersey</p>
-            <p className="text-sm text-white/60">Sizes S – XXL</p>
-            <p className="mt-1 font-bold">
-              {(75000 - discount).toLocaleString("en-US")} <span className="text-sm font-normal text-white/50 line-through">75,000</span> IQD
-            </p>
-          </div>
-        </div>
-        <p className="mt-6 text-sm text-[#8FC7EF]">Your link expires in {days} days</p>
-        <Link href="/shop" className="mt-6 inline-flex h-14 items-center justify-center rounded-full bg-[#8FC7EF] px-10 text-base font-bold text-[#0B1620]">
-          Pre-order now
-        </Link>
-        <p className="mt-10 text-xs text-white/40">Demo preview. Sample product and price.</p>
+    <div className="fixed inset-0 z-[300] overflow-y-auto bg-black">
+      <div className="min-h-dvh [&>*]:min-h-dvh">
+        <PrivateOffer
+          design={design}
+          product={toOfferProduct(chosen)}
+          name={name}
+          discount={discount}
+          days={days}
+          code={code}
+          lang={lang}
+          href={(size) => `/${locale}/products/${chosen.slug}${size ? `?size=${encodeURIComponent(size)}` : ""}`}
+        />
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,0 +1,316 @@
+"use client";
+
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import type { OfferDesign, OfferLang, OfferProduct } from "./types";
+
+const T: Record<OfferLang, Record<string, string>> = {
+  en: {
+    access: "Private access",
+    prepared: "Prepared for",
+    headline: "yours first.",
+    body: "The next drop is not public yet. You are among the first to see it, and your price is already taken off.",
+    yourPrice: "Your price",
+    was: "Public price",
+    off: "off, only for you",
+    size: "Size",
+    cta: "Reserve yours",
+    expires: "Your link closes in",
+    d: "days", h: "hrs", m: "min", s: "sec",
+    note: "Pay securely with Wayl. Delivery across Iraq.",
+    admit: "Admit one",
+    stub: "Pre-order",
+    valid: "Valid for",
+    no: "Nº",
+    iqd: "IQD",
+    friend: "friend",
+  },
+  ar: {
+    access: "وصول خاص",
+    prepared: "مُعدّ لـ",
+    headline: "لك أولاً.",
+    body: "الإصدار القادم لم يُعرض للعامة بعد. أنت من أوائل من يراه، وسعرك محسوم مسبقاً.",
+    yourPrice: "سعرك",
+    was: "السعر العام",
+    off: "خصم لك وحدك",
+    size: "المقاس",
+    cta: "احجز قطعتك",
+    expires: "ينتهي الرابط خلال",
+    d: "يوم", h: "ساعة", m: "دقيقة", s: "ثانية",
+    note: "ادفع بأمان عبر وايل. التوصيل داخل العراق.",
+    admit: "تذكرة واحدة",
+    stub: "طلب مسبق",
+    valid: "صالحة لمدة",
+    no: "رقم",
+    iqd: "د.ع",
+    friend: "صديقي",
+  },
+  ku: {
+    access: "دەستپێگەیشتنی تایبەت",
+    prepared: "ئامادەکراوە بۆ",
+    headline: "یەکەم جار بۆ تۆ.",
+    body: "دەرچوونی داهاتوو هێشتا بۆ گشتی نییە. تۆ لە یەکەمین کەسەکانیت کە دەیبینیت و نرخەکەت پێشتر کەمکراوەتەوە.",
+    yourPrice: "نرخی تۆ",
+    was: "نرخی گشتی",
+    off: "کەمکردنەوە تەنها بۆ تۆ",
+    size: "قەبارە",
+    cta: "داوای بکە",
+    expires: "لینکەکە دادەخرێت لە",
+    d: "ڕۆژ", h: "کات", m: "خولەک", s: "چرکە",
+    note: "بە سەلامەتی لە ڕێگەی وایلەوە پارە بدە. گەیاندن لە سەرتاسەری عێراق.",
+    admit: "یەک تکیت",
+    stub: "پێش‌داواکاری",
+    valid: "کاردەکات بۆ",
+    no: "ژ",
+    iqd: "د.ع",
+    friend: "هاوڕێ",
+  },
+};
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Animation helper: keyframes live in globals.css (po-*). */
+const anim = (name: string, delay = 0, dur = 900): CSSProperties => ({
+  animation: `${name} ${dur}ms cubic-bezier(.2,.7,.2,1) ${delay}ms both`,
+});
+
+function useCountdown(days: number) {
+  const [left, setLeft] = useState(days * 86400 - 3 * 3600 - 17 * 60);
+  useEffect(() => {
+    const id = setInterval(() => setLeft((v) => Math.max(0, v - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return { d: Math.floor(left / 86400), h: Math.floor((left % 86400) / 3600), m: Math.floor((left % 3600) / 60), s: left % 60 };
+}
+
+const accessNo = (code: string) => {
+  let n = 0;
+  for (const ch of code) n = (n * 31 + ch.charCodeAt(0)) % 900;
+  return pad(n + 100).padStart(4, "0");
+};
+
+/** Barcode bars derived from the code, so each link looks different. */
+function Barcode({ code, tone, delay }: { code: string; tone: string; delay: number }) {
+  const bars = useMemo(() => {
+    const out: number[] = [];
+    for (let i = 0; i < 26; i++) out.push(1 + ((code.charCodeAt(i % code.length) + i * 7) % 4));
+    return out;
+  }, [code]);
+  return (
+    <div className="flex h-12 shrink-0 items-end gap-[2px]" aria-hidden="true">
+      {bars.map((w, i) => (
+        <span key={i} className={`block h-full origin-bottom ${tone}`} style={{ width: w, ...anim("po-bar", delay + i * 14, 500) }} />
+      ))}
+    </div>
+  );
+}
+
+export default function PrivateOffer({
+  design,
+  product,
+  name,
+  discount,
+  days,
+  code = "PREVIEW0000",
+  lang = "en",
+  href,
+  replayKey = 0,
+}: {
+  design: OfferDesign;
+  product: OfferProduct;
+  name: string;
+  discount: number;
+  days: number;
+  code?: string;
+  lang?: OfferLang;
+  /** Where "Reserve" goes; the preview passes nothing. */
+  href?: (size: string | null) => string;
+  /** Change to replay the entrance animation. */
+  replayKey?: number;
+}) {
+  const t = T[lang];
+  const rtl = lang !== "en";
+  const [size, setSize] = useState<string | null>(null);
+  const cd = useCountdown(days);
+  const who = name.trim() || t.friend;
+  const price = Math.max(0, product.price - discount);
+  const title = product.title[lang] || product.title.en;
+  const no = accessNo(code);
+  const go = href ? href(size) : "#";
+
+  const sizes = (cls: (on: boolean) => string) =>
+    product.sizes.length > 0 && (
+      <div>
+        <p className="mb-2 text-[11px] font-semibold tracking-[0.22em] uppercase opacity-60">{t.size}</p>
+        <div className="flex flex-wrap gap-2">
+          {product.sizes.map((s) => (
+            <button key={s} type="button" onClick={() => setSize(s === size ? null : s)} aria-pressed={size === s} className={cls(size === s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+
+  const clock = (cls: string) => (
+    <div className={cls} dir="ltr">
+      {([["d", cd.d], ["h", cd.h], ["m", cd.m], ["s", cd.s]] as const).map(([k, v]) => (
+        <div key={k} className="text-center">
+          <p className="text-2xl leading-none font-bold tabular-nums @3xl:text-3xl">{pad(v)}</p>
+          <p className="mt-1 text-[10px] tracking-[0.18em] uppercase opacity-55">{t[k]}</p>
+        </div>
+      ))}
+    </div>
+  );
+
+  const photo = product.image ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={product.image} alt={title} className="h-full w-full object-cover" />
+  ) : (
+    <div className="h-full w-full bg-gradient-to-br from-[#2A4A61] to-[#1B3445]" />
+  );
+
+  const priceBlock = (strong: string, muted: string) => (
+    <div>
+      <p className={`text-[11px] font-semibold tracking-[0.22em] uppercase opacity-60`}>{t.yourPrice}</p>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+        <span className={`text-4xl font-black tracking-tight tabular-nums ${strong}`}>{fmt(price)} <span className="text-lg font-bold">{t.iqd}</span></span>
+        <span className={`text-sm tabular-nums line-through ${muted}`}>{fmt(product.price)}</span>
+      </p>
+      <p className="mt-1 text-xs opacity-65">{fmt(discount)} {t.iqd} {t.off}</p>
+    </div>
+  );
+
+  /* ------------------------------ NOIR ------------------------------ */
+  if (design === "noir")
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0a0a0a] text-white">
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black" style={{ animation: "po-curtain 2300ms ease 0ms both" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-white.svg" alt="" className="h-5 w-auto" style={{ animation: "po-wordmark 1500ms cubic-bezier(.2,.7,.2,1) 150ms both" }} />
+        </div>
+        <div className="grid min-h-full @3xl:grid-cols-2">
+          <div className="relative h-[46cqw] min-h-[320px] overflow-hidden @3xl:h-auto">
+            <div className="absolute inset-0" style={anim("po-ken", 1700, 3200)}>{photo}</div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent @3xl:bg-gradient-to-r @3xl:from-transparent @3xl:to-[#0a0a0a]" />
+          </div>
+          <div className="relative z-10 flex flex-col justify-center gap-7 px-7 pt-6 pb-10 @3xl:px-14 @3xl:py-16">
+            <div className="flex items-center justify-between text-[11px] tracking-[0.28em] uppercase" style={anim("po-fade", 2100, 800)}>
+              <span className="opacity-70">{t.access}</span>
+              <span className="tabular-nums opacity-50">{t.no} {no}</span>
+            </div>
+            <div style={anim("po-line", 2200, 900)} className="h-px origin-left bg-white/25 rtl:origin-right" />
+            <div>
+              <p className="text-[11px] tracking-[0.28em] uppercase opacity-55" style={anim("po-rise", 2300, 800)}>{t.prepared}</p>
+              <h1 className="mt-3 text-[clamp(2.6rem,13cqw,5.4rem)] leading-[0.95] font-black tracking-[-0.03em] uppercase" style={anim("po-rise", 2450, 1000)}>
+                {who}<span className="block text-white/55">{t.headline}</span>
+              </h1>
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-white/65" style={anim("po-rise", 2650, 900)}>{t.body}</p>
+            <div style={anim("po-rise", 2800, 900)} className="space-y-6">
+              <div>
+                <p className="text-lg font-semibold">{title}</p>
+              </div>
+              {priceBlock("text-white", "text-white/40")}
+              {sizes((on) => `h-10 min-w-10 cursor-pointer border px-3 text-sm font-semibold transition-colors ${on ? "border-white bg-white text-black" : "border-white/25 text-white/80 hover:border-white/60"}`)}
+              <a href={go} className="flex h-14 items-center justify-center bg-white text-sm font-bold tracking-[0.2em] text-black uppercase transition-colors hover:bg-[#8FC7EF]">{t.cta}</a>
+              <div className="flex items-end justify-between gap-4 border-t border-white/15 pt-5">
+                <div><p className="mb-2 text-[11px] tracking-[0.22em] uppercase opacity-55">{t.expires}</p>{clock("flex gap-5")}</div>
+              </div>
+              <p className="text-xs text-white/40">{t.note}</p>
+            </div>
+          </div>
+        </div>
+        <div className="po-grain pointer-events-none absolute inset-0" />
+      </div>
+    );
+
+  /* ----------------------------- ATELIER ---------------------------- */
+  if (design === "atelier")
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#ece6dc] text-[#1b1713]">
+        <div className="grid min-h-full @3xl:grid-cols-[1fr_1.05fr]">
+          <div className="flex items-center justify-center px-7 pt-9 @3xl:px-14 @3xl:py-14">
+            <div className="relative w-full max-w-[420px]">
+              <div className="aspect-[4/5] overflow-hidden rounded-t-[999px] bg-[#d9d1c4]" style={anim("po-iris", 150, 1500)}>{photo}</div>
+              <div className="absolute -bottom-3 start-1/2 -translate-x-1/2 rounded-full bg-[#1b1713] px-5 py-2 text-[11px] font-semibold tracking-[0.22em] whitespace-nowrap text-[#ece6dc] uppercase rtl:translate-x-1/2" style={anim("po-rise", 1300, 800)}>
+                {fmt(discount)} {t.iqd} {t.off}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-col justify-center gap-6 px-7 pt-10 pb-10 @3xl:px-14 @3xl:py-16">
+            <div className="flex items-center justify-between" style={anim("po-fade", 900, 800)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto shrink-0" />
+              <span className="ms-3 text-end text-[10px] leading-4 tracking-[0.2em] uppercase opacity-60">{t.access} · {t.no} {no}</span>
+            </div>
+            <div style={anim("po-line", 1000, 900)} className="h-px origin-left bg-[#1b1713]/30 rtl:origin-right" />
+            <div>
+              <p className="text-[11px] tracking-[0.26em] uppercase opacity-55" style={anim("po-rise", 1150, 800)}>{t.prepared}</p>
+              <h1 className="mt-2 text-[clamp(2.4rem,12cqw,4.6rem)] leading-[1] font-light tracking-[-0.03em]" style={anim("po-rise", 1250, 1000)}>
+                {who},<br /><span className="font-black">{t.headline}</span>
+              </h1>
+            </div>
+            <p className="max-w-md text-[15px] leading-relaxed opacity-70" style={anim("po-rise", 1450, 900)}>{t.body}</p>
+            <div style={anim("po-rise", 1600, 900)} className="space-y-6">
+              <p className="text-xl font-semibold">{title}</p>
+              {priceBlock("text-[#1b1713]", "text-[#1b1713]/45")}
+              {sizes((on) => `h-10 min-w-10 cursor-pointer rounded-full border px-3 text-sm font-semibold transition-colors ${on ? "border-[#1b1713] bg-[#1b1713] text-[#ece6dc]" : "border-[#1b1713]/25 hover:border-[#1b1713]/70"}`)}
+              <a href={go} className="flex h-14 items-center justify-center rounded-full bg-[#1b1713] text-sm font-bold tracking-[0.18em] text-[#ece6dc] uppercase transition-transform hover:scale-[1.015]">{t.cta}</a>
+              <div className="border-t border-[#1b1713]/20 pt-5"><p className="mb-2 text-[11px] tracking-[0.22em] uppercase opacity-55">{t.expires}</p>{clock("flex gap-6")}</div>
+              <p className="text-xs opacity-50">{t.note}</p>
+            </div>
+          </div>
+        </div>
+        <div className="po-grain pointer-events-none absolute inset-0" />
+      </div>
+    );
+
+  /* ----------------------------- MATCHDAY --------------------------- */
+  return (
+    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0B1620] text-[#12202b]">
+      <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "repeating-linear-gradient(90deg, #8FC7EF 0 1px, transparent 1px 64px)" }} />
+      <div className="relative z-10 flex min-h-full items-center justify-center px-4 py-10 @3xl:py-16">
+        <div className="w-full max-w-[460px] drop-shadow-[0_30px_50px_rgba(0,0,0,0.55)]" style={anim("po-ticket", 200, 1300)}>
+          {/* upper part */}
+          <div className="relative rounded-t-[22px] bg-[#f2efe8] px-6 pt-6 pb-5">
+            <div className="flex items-center justify-between">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto" />
+              <span className="rounded-full border border-[#12202b]/40 px-3 py-1 text-[10px] font-bold tracking-[0.22em] uppercase">{t.admit}</span>
+            </div>
+            <div className="mt-5 grid grid-cols-[1fr_auto] items-end gap-4">
+              <div className="min-w-0">
+                <p className="text-[10px] tracking-[0.24em] uppercase opacity-55">{t.prepared}</p>
+                <h1 className="mt-1 truncate text-[clamp(2rem,9cqw,3rem)] leading-none font-black tracking-[-0.03em] uppercase">{who}</h1>
+                <p className="mt-1 text-sm font-semibold opacity-70">{t.headline}</p>
+              </div>
+              <div className="text-end">
+                <p className="text-[10px] tracking-[0.24em] uppercase opacity-55">{t.no}</p>
+                <p className="text-2xl leading-none font-black tabular-nums">{no}</p>
+              </div>
+            </div>
+            <div className="mt-5 aspect-[16/10] overflow-hidden rounded-xl bg-[#d9d4c8]" style={anim("po-fade", 900, 1000)}>{photo}</div>
+            <div className="mt-4 flex items-end justify-between gap-4">
+              <div className="min-w-0"><p className="truncate text-base font-bold">{title}</p>{priceBlock("text-[#12202b]", "text-[#12202b]/45")}</div>
+            </div>
+            <div className="mt-4">{sizes((on) => `h-9 min-w-9 cursor-pointer rounded-md border px-2.5 text-sm font-bold transition-colors ${on ? "border-[#12202b] bg-[#12202b] text-[#f2efe8]" : "border-[#12202b]/30 hover:border-[#12202b]"}`)}</div>
+            {/* notches */}
+            <span className="absolute -start-3 -bottom-3 z-10 h-6 w-6 rounded-full bg-[#0B1620]" />
+            <span className="absolute -end-3 -bottom-3 z-10 h-6 w-6 rounded-full bg-[#0B1620]" />
+          </div>
+          {/* perforation */}
+          <div className="relative h-0 bg-[#f2efe8]"><div className="absolute inset-x-5 -top-px border-t-2 border-dashed border-[#12202b]/30" /></div>
+          {/* stub */}
+          <div className="rounded-b-[22px] bg-[#f2efe8] px-6 pt-6 pb-6">
+            <div className="flex items-center justify-between gap-4">
+              <div><p className="text-[10px] tracking-[0.22em] uppercase opacity-55">{t.expires}</p><div className="mt-2">{clock("flex gap-4")}</div></div>
+              <Barcode code={code} tone="bg-[#12202b]" delay={1100} />
+            </div>
+            <a href={go} className="mt-5 flex h-14 items-center justify-center rounded-xl bg-[#0B1620] text-sm font-bold tracking-[0.2em] text-[#8FC7EF] uppercase transition-transform hover:scale-[1.015]">{t.cta}</a>
+            <p className="mt-3 text-center text-[11px] opacity-50">{t.note}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
