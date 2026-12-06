@@ -218,20 +218,13 @@ body.admin-font-inter {
 .admin-gradient-bg {
   /* Soft Capitres canvas — flat studio grey (light) / near-black (dark),
      the way the product photography sits on its own studio backdrop. */
-  /* Blurred colour photo behind everything; the glass panels float on it. */
+  /* Plain backgrounds, no photo. */
   background-color: #cdd9e3;
-  background-image:
-    linear-gradient(160deg, rgba(219, 228, 238, 0.55) 0%, rgba(143, 199, 239, 0.25) 55%, rgba(27, 52, 69, 0.2) 100%),
-    url("/brand/admin-bg.jpg");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
+  background-image: linear-gradient(160deg, #e6edf4 0%, #cdd9e3 55%, #b9cbdb 100%);
 }
 .admin-gradient-bg.admin-dark {
   background-color: #050b12;
-  background-image:
-    linear-gradient(160deg, rgba(4, 9, 16, 0.94) 0%, rgba(9, 22, 36, 0.9) 55%, rgba(3, 7, 13, 0.96) 100%),
-    url("/brand/admin-bg.jpg");
+  background-image: linear-gradient(160deg, #04090f 0%, #09131f 55%, #03070d 100%);
 }
 @keyframes admin-gradient-drift {
   0%,
