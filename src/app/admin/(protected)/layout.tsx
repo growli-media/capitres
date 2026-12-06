@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { getSessionNeedingCode, isAuthenticated } from "@/lib/admin/auth";
+import { getSession, getSessionNeedingCode, isAuthenticated } from "@/lib/admin/auth";
+import { getUserById } from "@/lib/admin/users";
 import { getAbandonedCount } from "@/lib/admin/queries";
 import { getPendingReviewsCount } from "@/lib/admin/reviews";
 import { getAccessLevel } from "@/lib/admin/permissions";
@@ -22,6 +23,14 @@ export default async function ProtectedAdminLayout({
     getPendingReviewsCount(),
     getAccessLevel(),
   ]);
+  // Read-only: who is signed in, for the avatar menu.
+  const session = await getSession();
+  const user = session && session.kind === "user" ? await getUserById(session.id) : null;
+  const profile = {
+    name: user ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email : "Admin",
+    email: user?.email ?? null,
+    role: user?.role ?? null,
+  };
   const badgeCounts = {
     "/admin/abandoned": abandonedCount,
     "/admin/reviews": pendingReviewsCount,
@@ -29,7 +38,7 @@ export default async function ProtectedAdminLayout({
 
   return (
     <AdminToastProvider>
-      <AdminShell badgeCounts={badgeCounts} access={access}>
+      <AdminShell badgeCounts={badgeCounts} access={access} profile={profile}>
         {children}
       </AdminShell>
     </AdminToastProvider>

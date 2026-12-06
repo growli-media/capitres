@@ -803,3 +803,13 @@ body.admin-font-inter {
   filter: blur(9px);
   user-select: none;
 }
+
+/* The sliding bubble behind the open item of the admin navigation. */
+.admin-blob {
+  background: #1b3445;
+  box-shadow: 0 8px 18px -8px rgb(27 52 69 / 0.55);
+}
+.admin-dark .admin-blob {
+  background: #8fc7ef;
+  box-shadow: 0 8px 18px -8px rgb(143 199 239 / 0.35);
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Blob from "./components/Blob";
 import { SidebarSimple } from "@phosphor-icons/react";
 import { usePathname } from "next/navigation";
 import { NAV_GROUPS, NAV_ITEMS, activeGroupId, canSeeItem, isItemActive } from "./nav-config";
@@ -31,10 +32,13 @@ export default function RailNav({
   return (
     <>
       {/* Desktop sidebar: every category and page. Slim icons or open with labels. */}
-      <nav
+      <Blob
+        as="nav"
+        axis="y"
+        activeKey={`${sections.flatMap((x) => x.items).find((i) => isItemActive(i, pathname))?.href ?? ""}|${expanded}`}
         aria-label="All pages"
         className={`fixed start-4 top-24 z-20 hidden max-h-[calc(100dvh-7rem)] flex-col gap-1 rounded-[28px] border border-white/50 bg-white/35 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 transition-[width] duration-200 md:flex print:hidden dark:border-white/15 dark:bg-[#0a1420]/70 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_40px_rgba(0,0,0,0.6)] ${
-          expanded ? "w-60 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "w-[56px]"
+          expanded ? "w-64 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "w-[56px]"
         }`}
       >
         <button
@@ -69,18 +73,19 @@ export default function RailNav({
                   href={item.href}
                   aria-label={item.label}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative flex items-center rounded-full transition-colors ${
-                    expanded ? "h-10 gap-3 px-3" : "h-9 w-9 justify-center"
+                  data-blob-active={active ? "true" : undefined}
+                  className={`group relative z-10 flex items-center rounded-full transition-colors ${
+                    expanded ? "h-9 gap-3 px-3" : "h-9 w-9 justify-center"
                   } ${
                     active
-                      ? "bg-[#1B3445] text-white shadow-[0_6px_16px_-6px_rgba(27,52,69,0.7)] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
+                      ? "text-white dark:text-[#0B1620]"
                       : "text-[#2A4A61] hover:bg-white/50 hover:text-[#1B3445] dark:text-[#ADBFD0] dark:hover:bg-white/10 dark:hover:text-white"
                   }`}
                 >
                   <Icon size={19} aria-hidden="true" />
                   {expanded && <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span>}
                   {expanded && item.tag && (
-                    <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-600 dark:bg-red-400/15 dark:text-red-300">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? "bg-white/20 text-white dark:bg-[#0B1620]/15 dark:text-[#0B1620]" : "bg-red-500/10 text-red-600 dark:bg-red-400/15 dark:text-red-300"}`}>
                       {item.tag}
                     </span>
                   )}
@@ -106,7 +111,7 @@ export default function RailNav({
             })}
           </div>
         ))}
-      </nav>
+      </Blob>
 
       {/* Phone bottom bar */}
       <nav

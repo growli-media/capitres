@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeSlash, MagnifyingGlass, Question, SignOut } from "@phosphor-icons/react";
 import { logout } from "../logout-action";
+import Blob from "./components/Blob";
 import { OPEN_COMMAND_PALETTE_EVENT } from "./components/CommandPalette";
 import NotificationBell from "./components/NotificationBell";
 import SupportPanel from "./components/SupportPanel";
@@ -13,13 +14,24 @@ import ThemeToggle from "./ThemeToggle";
 import { NAV_GROUPS, NAV_ITEMS, activeGroupId, canSeeItem, navIconButton } from "./nav-config";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
-/** Floating top bar: logo, the category pills (the active one is ink), and
- * the everyday tools on the right. Each pill goes to the first page the
- * member can see in that category; the side rail then lists that
- * category's pages. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || "A";
+
+const menuRow =
+  "flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-3 text-sm font-medium text-[#2A4A61] transition-colors hover:bg-white/60 hover:text-[#1B3445] dark:text-[#ADBFD0] dark:hover:bg-white/10 dark:hover:text-white";
+
+/** Minimal top bar: logo on the left, the category pills in a small centred pill (a sliding bubble marks the
+ * open one), and only the signed-in person's avatar on the right. The avatar opens a menu with everything else
+ * (search, activity, hide amounts, light/dark, support, log out). */
 export default function TopNav({
   badgeCounts,
   access,
+  profile,
   dark,
   onToggleDark,
   hideAmounts,
@@ -27,6 +39,7 @@ export default function TopNav({
 }: {
   badgeCounts: Partial<Record<string, number>>;
   access: AccessLevel;
+  profile: { name: string; email: string | null; role: string | null };
   dark: boolean;
   onToggleDark: () => void;
   hideAmounts: boolean;
@@ -35,6 +48,22 @@ export default function TopNav({
   const pathname = usePathname();
   const current = activeGroupId(pathname);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   const groups = NAV_GROUPS.map((g) => {
     const items = NAV_ITEMS.filter((i) => i.group === g.id && canSeeItem(access, i.permission));
@@ -42,104 +71,150 @@ export default function TopNav({
     return { ...g, first: items[0], todo };
   }).filter((g) => g.first);
 
+  const glass =
+    "border border-white/50 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-[#0a1420]/70 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_40px_rgba(0,0,0,0.6)]";
+
+  const tabs = () =>
+    groups.map((g) => {
+      const active = g.id === current;
+      return (
+        <Link
+          key={g.id}
+          href={g.first!.href}
+          aria-current={active ? "page" : undefined}
+          data-blob-active={active ? "true" : undefined}
+          className={`relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors ${
+            active
+              ? "text-white dark:text-[#0B1620]"
+              : "text-[#2A4A61] hover:text-[#1B3445] dark:text-[#ADBFD0] dark:hover:text-white"
+          }`}
+        >
+          {g.label}
+          {g.todo > 0 && (
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+              {g.todo}
+            </span>
+          )}
+        </Link>
+      );
+    });
+
   return (
-    <header className="fixed inset-x-3 top-3 z-30 print:hidden md:inset-x-4 md:top-4">
-      <div className="flex items-center gap-2 rounded-full border border-white/50 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_40px_rgba(27,52,69,0.18)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-white/[0.07] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_40px_rgba(0,0,0,0.5)] px-2.5 py-2 md:gap-3 md:px-3">
-        <Link href="/admin" className="flex shrink-0 items-center ps-2 pe-1" aria-label="Capitres admin home">
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-30 px-3 print:hidden md:top-4 md:px-4">
+      <div className="relative flex items-center justify-between">
+        <Link
+          href="/admin"
+          aria-label="Capitres admin home"
+          className="pointer-events-auto flex h-11 items-center ps-2"
+        >
           <Image src="/brand/logo-black.svg" alt="Capitres" width={867} height={99} priority className="h-3.5 w-auto dark:hidden" />
           <Image src="/brand/logo-white.svg" alt="Capitres" width={867} height={99} priority className="hidden h-3.5 w-auto dark:block" />
         </Link>
 
-        <nav aria-label="Sections" className="hidden min-w-0 flex-1 items-center justify-center gap-1.5 md:flex">
-          {groups.map((g) => {
-            const active = g.id === current;
-            return (
-              <Link
-                key={g.id}
-                href={g.first!.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-[#1B3445] text-white shadow-[0_6px_16px_-6px_rgba(27,52,69,0.7)] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
-                    : "text-[#2A4A61] hover:bg-white/50 hover:text-[#1B3445] dark:text-[#ADABB1] dark:hover:bg-white/10 dark:hover:text-white"
-                }`}
-              >
-                {g.label}
-                {g.todo > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-                    {g.todo}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="flex-1 md:hidden" />
+        {/* Centred category pill (desktop). */}
+        <Blob
+          as="nav"
+          axis="x"
+          activeKey={current}
+          aria-label="Sections"
+          className={`pointer-events-auto absolute start-1/2 top-0 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1.5 rtl:translate-x-1/2 md:flex ${glass}`}
+        >
+          {tabs()}
+        </Blob>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div ref={menuRef} className="pointer-events-auto relative">
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
-            aria-label="Search (Ctrl+K)"
-            title="Search (Ctrl+K)"
-            className={`${navIconButton} h-9 w-9`}
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Account menu"
+            aria-expanded={menuOpen}
+            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-sm font-bold text-white ring-2 ring-white/60 transition-transform hover:scale-105 dark:ring-white/20 bg-gradient-to-br from-[#2A4A61] to-[#1B3445] dark:from-[#5A7387] dark:to-[#2A4A61]`}
           >
-            <MagnifyingGlass size={16} />
+            {initials(profile.name)}
           </button>
-          <NotificationBell className={`${navIconButton} h-9 w-9`} />
-          <button
-            type="button"
-            onClick={onToggleHideAmounts}
-            aria-pressed={hideAmounts}
-            aria-label={hideAmounts ? "Show amounts" : "Hide amounts"}
-            title={hideAmounts ? "Show amounts" : "Hide amounts"}
-            className={`${navIconButton} h-9 w-9`}
-          >
-            {hideAmounts ? <EyeSlash size={16} /> : <Eye size={16} />}
-          </button>
-          <ThemeToggle dark={dark} onToggle={onToggleDark} className={`${navIconButton} h-9 w-9`} />
-          <button
-            type="button"
-            onClick={() => setSupportOpen(true)}
-            aria-label="Support"
-            title="Support"
-            className={`${navIconButton} hidden h-9 w-9 sm:flex`}
-          >
-            <Question size={16} />
-          </button>
-          <form action={logout}>
-            <button type="submit" aria-label="Log out" title="Log out" className={`${navIconButton} h-9 w-9`}>
-              <SignOut size={16} />
-            </button>
-          </form>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className={`absolute end-0 top-14 w-72 rounded-[28px] p-2 ${glass}`}
+            >
+              <div className="flex items-center gap-3 px-3 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2A4A61] to-[#1B3445] text-sm font-bold text-white dark:from-[#5A7387] dark:to-[#2A4A61]">
+                  {initials(profile.name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#1B3445] dark:text-white">{profile.name}</p>
+                  <p className="truncate text-xs text-[#5A7387] dark:text-[#ADBFD0]/80">
+                    {profile.role ?? profile.email ?? "Signed in"}
+                  </p>
+                </div>
+              </div>
+              <div className="mx-2 h-px bg-[#1B3445]/10 dark:bg-white/10" />
+              <div className="flex items-center justify-between gap-1 px-2 py-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT));
+                  }}
+                  aria-label="Search (Ctrl+K)"
+                  title="Search (Ctrl+K)"
+                  className={`${navIconButton} h-10 w-10`}
+                >
+                  <MagnifyingGlass size={16} />
+                </button>
+                <NotificationBell className={`${navIconButton} h-10 w-10`} />
+                <button
+                  type="button"
+                  onClick={onToggleHideAmounts}
+                  aria-pressed={hideAmounts}
+                  aria-label={hideAmounts ? "Show amounts" : "Hide amounts"}
+                  title={hideAmounts ? "Show amounts" : "Hide amounts"}
+                  className={`${navIconButton} h-10 w-10`}
+                >
+                  {hideAmounts ? <EyeSlash size={16} /> : <Eye size={16} />}
+                </button>
+                <ThemeToggle dark={dark} onToggle={onToggleDark} className={`${navIconButton} h-10 w-10`} />
+              </div>
+              <div className="mx-2 h-px bg-[#1B3445]/10 dark:bg-white/10" />
+              <div className="p-1">
+                <button
+                  type="button"
+                  className={menuRow}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setSupportOpen(true);
+                  }}
+                >
+                  <Question size={18} /> Support
+                </button>
+                <Link href="/admin/team" className={menuRow} onClick={() => setMenuOpen(false)}>
+                  <span className="flex h-[18px] w-[18px] items-center justify-center text-[11px] font-bold">
+                    {initials(profile.name)[0]}
+                  </span>
+                  My profile
+                </Link>
+                <form action={logout}>
+                  <button type="submit" className={menuRow}>
+                    <SignOut size={18} /> Log out
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Phones: the categories scroll sideways under the bar. */}
-      <nav aria-label="Sections" className="mt-2 flex gap-1.5 overflow-x-auto pb-1 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {groups.map((g) => {
-          const active = g.id === current;
-          return (
-            <Link
-              key={g.id}
-              href={g.first!.href}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium backdrop-blur-xl ${
-                active
-                  ? "border-[#1B3445] bg-[#1B3445] text-white dark:border-[#8FC7EF] dark:bg-[#8FC7EF] dark:text-[#0B1620]"
-                  : "border-white/50 bg-white/40 text-[#2A4A61] dark:border-white/15 dark:bg-white/10 dark:text-[#ADABB1]"
-              }`}
-            >
-              {g.label}
-              {g.todo > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-                  {g.todo}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Phones: the categories scroll under the bar. */}
+      <Blob
+        as="nav"
+        axis="x"
+        activeKey={`m-${current}`}
+        aria-label="Sections"
+        className={`pointer-events-auto relative mx-auto mt-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${glass}`}
+      >
+        {tabs()}
+      </Blob>
 
       <SupportPanel open={supportOpen} onOpenChange={setSupportOpen} hideTrigger />
     </header>

@@ -40,10 +40,12 @@ const HIDE_KEY = "capitres-admin-hide-amounts";
 export default function AdminShell({
   badgeCounts,
   access,
+  profile,
   children,
 }: {
   badgeCounts: Partial<Record<string, number>>;
   access: AccessLevel;
+  profile: { name: string; email: string | null; role: string | null };
   children: React.ReactNode;
 }) {
   const [dark, setDark] = useState(true);
@@ -125,6 +127,7 @@ export default function AdminShell({
       <TopNav
         badgeCounts={badgeCounts}
         access={access}
+        profile={profile}
         dark={dark}
         onToggleDark={toggleDark}
         hideAmounts={hideAmounts}
@@ -135,7 +138,7 @@ export default function AdminShell({
       <CommandPalette access={access} />
       <NewOrderWatcher />
 
-      <main className={`relative z-10 min-h-dvh pt-32 pb-24 md:pt-28 md:pb-0 print:p-0 transition-[padding] duration-200 ${sideOpen ? "md:ps-[17rem]" : "md:ps-[5.5rem]"}`}>
+      <main className={`relative z-10 min-h-dvh pt-32 pb-24 md:pt-28 md:pb-0 print:p-0 transition-[padding] duration-200 ${sideOpen ? "md:ps-[19rem]" : "md:ps-[5.5rem]"}`}>
         <div className="mx-auto w-full max-w-[1600px] px-5 pb-8 md:px-10 md:pb-10 print:max-w-none print:p-0">
           {children}
         </div>
