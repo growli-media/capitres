@@ -14,7 +14,11 @@ export type { Permission } from "./permissions-shared";
  * bypasses `permissions` the same way isOwner does, but is intentionally
  * NOT itself a substitute for isOwner: see hasFullControl() below for
  * which actions extend to it and which stay owner-only. */
-export type AccessLevel = { isOwner: boolean; permissions: Permission[]; fullAccess: boolean };
+export type AccessLevel = { isOwner: boolean; permissions: Permission[]; fullAccess: boolean; isDeveloper?: boolean };
+
+/** The one account (Growli Media's developer) that sees the Developer section. Matched on the normalized
+ * (lower-case) sign-in email, never on a client-supplied value. */
+export const DEVELOPER_EMAIL = "hasan@growli.media";
 
 /** Resolves the current session's access level once, so callers that
  * need multiple checks (e.g. the sidebar filtering every nav item) don't
@@ -28,7 +32,7 @@ export async function getAccessLevel(): Promise<AccessLevel> {
   if (session.kind === "legacy") return { isOwner: true, permissions: [], fullAccess: false };
   const user = await getUserById(session.id);
   if (!user) return { isOwner: false, permissions: [], fullAccess: false };
-  return { isOwner: user.isOwner, permissions: user.permissions, fullAccess: user.fullAccess };
+  return { isOwner: user.isOwner, permissions: user.permissions, fullAccess: user.fullAccess, isDeveloper: user.email === DEVELOPER_EMAIL };
 }
 
 export async function can(permission: Permission): Promise<boolean> {
@@ -54,4 +58,10 @@ export async function requirePermission(permission: Permission): Promise<void> {
  * getAccessLevel() DB round-trip when the caller already has one. */
 export function hasFullControl(access: { isOwner: boolean; fullAccess: boolean }): boolean {
   return access.isOwner || access.fullAccess;
+}
+
+/** Guard for the Developer section: anyone else is sent back to the dashboard. */
+export async function requireDeveloper(): Promise<void> {
+  const access = await getAccessLevel();
+  if (!access.isDeveloper) redirect("/admin");
 }

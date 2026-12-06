@@ -16,6 +16,9 @@ import {
   Tag,
   TShirt,
   UsersThree,
+  Plugs,
+  Medal,
+  IdentificationBadge,
 } from "@phosphor-icons/react";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
@@ -27,6 +30,7 @@ export const NAV_GROUPS = [
   { id: "catalog", label: "Catalog" },
   { id: "growth", label: "Growth" },
   { id: "site", label: "Site & team" },
+  { id: "developer", label: "Developer" },
 ] as const;
 
 export type NavGroupId = (typeof NAV_GROUPS)[number]["id"];
@@ -60,9 +64,14 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/legal", label: "Pages", icon: FileText, exact: false, permission: "legal_pages", group: "site" },
   { href: "/admin/notes", label: "Notes", icon: NotePencil, exact: false, permission: null, group: "site" },
   { href: "/admin/team", label: "Team", icon: UsersThree, exact: false, permission: null, group: "site" },
+  { href: "/admin/developer/team", label: "Team overview", icon: IdentificationBadge, exact: false, permission: "developer", group: "developer", tag: "Dev" },
+  { href: "/admin/developer/integrations", label: "APIs & links", icon: Plugs, exact: false, permission: "developer", group: "developer", tag: "Dev" },
+  { href: "/admin/developer/members", label: "Members & rewards", icon: Medal, exact: false, permission: "developer", group: "developer", tag: "Dev" },
 ];
 
 export function canSeeItem(access: AccessLevel, permission: string | null) {
+  // Developer pages are for one account only: owner / full access does not unlock them.
+  if (permission === "developer") return !!access.isDeveloper;
   return (
     permission === null ||
     access.isOwner ||
@@ -74,10 +83,10 @@ export function canSeeItem(access: AccessLevel, permission: string | null) {
 /** Demo mode: the same admin, filled with sample data, under /admin/demo. Pages that are already sample-only
  * (Pre-orders, Instagram hub) keep their own address. */
 export const DEMO_PREFIX = "/admin/demo";
-const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/instagram"];
+const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/instagram", "/admin/developer"];
 export const inDemo = (pathname: string) => pathname === DEMO_PREFIX || pathname.startsWith(`${DEMO_PREFIX}/`);
 export const hrefFor = (item: { href: string }, demo: boolean) =>
-  demo && !DEMO_EXCLUDED.includes(item.href) ? DEMO_PREFIX + item.href.slice("/admin".length) : item.href;
+  demo && !DEMO_EXCLUDED.some((x) => item.href === x || item.href.startsWith(`${x}/`)) ? DEMO_PREFIX + item.href.slice("/admin".length) : item.href;
 
 export function isItemActive(item: { href: string; exact: boolean }, rawPathname: string) {
   const pathname = inDemo(rawPathname) ? "/admin" + rawPathname.slice(DEMO_PREFIX.length) : rawPathname;
