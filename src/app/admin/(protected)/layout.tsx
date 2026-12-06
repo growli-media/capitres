@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { isAuthenticated } from "@/lib/admin/auth";
+import { getSessionNeedingCode, isAuthenticated } from "@/lib/admin/auth";
 import { getAbandonedCount } from "@/lib/admin/queries";
 import { getPendingReviewsCount } from "@/lib/admin/reviews";
 import { getAccessLevel } from "@/lib/admin/permissions";
@@ -11,7 +11,11 @@ export default async function ProtectedAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  if (!(await isAuthenticated())) redirect("/admin/login");
+  if (!(await isAuthenticated())) {
+    // Signed in but the 30-day authenticator re-check is due: code only.
+    if (await getSessionNeedingCode()) redirect("/admin/unlock");
+    redirect("/admin/login");
+  }
 
   const [abandonedCount, pendingReviewsCount, access] = await Promise.all([
     getAbandonedCount(),

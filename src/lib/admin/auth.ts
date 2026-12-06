@@ -16,7 +16,16 @@ const SESSION_COOKIE = "capitres_admin_session";
 const PENDING_2FA_COOKIE = "capitres_admin_pending_2fa";
 const PENDING_ENROLL_COOKIE = "capitres_admin_pending_enroll";
 
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+/** Real-account sessions behave like a Gmail sign-in: the cookie lasts a
+ * year, so the admin signs in once per device and stays signed in. The
+ * password is not asked again; instead the authenticator code is
+ * re-checked every MFA_MAX_AGE_MS (see getSession / getSessionNeedingCode
+ * and /admin/unlock). A password reset or "sign out everywhere" bumps
+ * token_version, which still kills every issued cookie immediately. */
+const SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000; // 1 year
+const MFA_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 6-digit code again after 30 days
+/** The legacy bootstrap login keeps its short 12-hour session. */
+const LEGACY_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const PENDING_TTL_MS = 10 * 60 * 1000; // 10 minutes — just long enough to enter a code
 
 function secret(): string {
@@ -112,16 +121,25 @@ function readToken<T>(token: string | undefined): T | null {
 /* ------------------------------------------------------------------ */
 
 type SessionPayload =
-  | { kind: "user"; sub: string; tokenVersion: number; exp: number }
+  | { kind: "user"; sub: string; tokenVersion: number; exp: number; mfa?: number }
   | { kind: "legacy"; exp: number };
 
 export type SessionUser = { kind: "user"; id: string } | { kind: "legacy" };
 
+/** Issues the session cookie. Call only right after a successful 6-digit
+ * code check (login, 2FA enrolment, or /admin/unlock) — `mfa` records
+ * that moment and starts the 30-day clock. */
 export async function createUserSession(userId: string, tokenVersion: number): Promise<void> {
   const store = await cookies();
   store.set(
     SESSION_COOKIE,
-    makeToken({ kind: "user", sub: userId, tokenVersion, exp: Date.now() + SESSION_TTL_MS }),
+    makeToken({
+      kind: "user",
+      sub: userId,
+      tokenVersion,
+      exp: Date.now() + SESSION_TTL_MS,
+      mfa: Date.now(),
+    }),
     {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -134,12 +152,12 @@ export async function createUserSession(userId: string, tokenVersion: number): P
 
 export async function createLegacySession(): Promise<void> {
   const store = await cookies();
-  store.set(SESSION_COOKIE, makeToken({ kind: "legacy", exp: Date.now() + SESSION_TTL_MS }), {
+  store.set(SESSION_COOKIE, makeToken({ kind: "legacy", exp: Date.now() + LEGACY_SESSION_TTL_MS }), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/admin",
-    maxAge: SESSION_TTL_MS / 1000,
+    maxAge: LEGACY_SESSION_TTL_MS / 1000,
   });
 }
 
@@ -151,10 +169,41 @@ export async function destroySession(): Promise<void> {
   store.delete({ name: SESSION_COOKIE, path: "/admin" });
 }
 
-/** Resolves the current session, re-checking the DB for real accounts
- * so a disabled admin or a token_version bump (password reset, forced
- * logout) invalidates an already-issued cookie immediately — not just
- * future logins. Returns null for anything invalid or expired. */
+/** True when the authenticator code was last checked too long ago (or, for
+ * a cookie issued before this field existed, never recorded). */
+function mfaStale(payload: { mfa?: number }, now = Date.now()): boolean {
+  return typeof payload.mfa !== "number" || now - payload.mfa > MFA_MAX_AGE_MS;
+}
+
+/** Reads the cookie for a real-account session, ignoring the 30-day code
+ * check. Null for anything unsigned, expired, legacy or malformed. */
+async function readUserPayload(): Promise<Extract<SessionPayload, { kind: "user" }> | null> {
+  const store = await cookies();
+  const payload = readToken<SessionPayload>(store.get(SESSION_COOKIE)?.value);
+  if (!payload || payload.exp <= Date.now()) return null;
+  // Defends against a stale cookie from before this file's rewrite (the
+  // old payload shape had no `sub`) — same signing secret, so it still
+  // verifies, but passing `undefined` straight into the query below
+  // would throw rather than just being treated as "not signed in".
+  if (payload.kind !== "user" || typeof payload.sub !== "string" || !payload.sub) return null;
+  return payload;
+}
+
+/** Re-checks the DB so a disabled admin or a token_version bump
+ * (password reset, forced logout) invalidates an already-issued cookie
+ * immediately — not just future logins. */
+async function userStillValid(payload: { sub: string; tokenVersion: number }): Promise<boolean> {
+  const rows = await sql<{ disabled: boolean; token_version: number }[]>`
+    select disabled, token_version from admin_users where id = ${payload.sub} limit 1
+  `;
+  const row = rows[0];
+  return !!row && !row.disabled && row.token_version === payload.tokenVersion;
+}
+
+/** Resolves the current session. Returns null for anything invalid or
+ * expired — including a real-account session whose 30-day code check has
+ * lapsed (that case is handled by getSessionNeedingCode below, so every
+ * caller stays locked out by default). */
 export async function getSession(): Promise<SessionUser | null> {
   const store = await cookies();
   const payload = readToken<SessionPayload>(store.get(SESSION_COOKIE)?.value);
@@ -162,18 +211,19 @@ export async function getSession(): Promise<SessionUser | null> {
 
   if (payload.kind === "legacy") return { kind: "legacy" };
 
-  // Defends against a stale cookie from before this file's rewrite (the
-  // old payload shape had no `sub`) — same signing secret, so it still
-  // verifies, but passing `undefined` straight into the query below
-  // would throw rather than just being treated as "not signed in".
-  if (payload.kind !== "user" || typeof payload.sub !== "string" || !payload.sub) return null;
+  const user = await readUserPayload();
+  if (!user || mfaStale(user)) return null;
+  if (!(await userStillValid(user))) return null;
+  return { kind: "user", id: user.sub };
+}
 
-  const rows = await sql<{ disabled: boolean; token_version: number }[]>`
-    select disabled, token_version from admin_users where id = ${payload.sub} limit 1
-  `;
-  const row = rows[0];
-  if (!row || row.disabled || row.token_version !== payload.tokenVersion) return null;
-  return { kind: "user", id: payload.sub };
+/** The user id of a still-valid signed-in browser that only needs to
+ * enter its 6-digit code again (30 days since the last one). Drives the
+ * /admin/unlock page; null when there's nothing to unlock. */
+export async function getSessionNeedingCode(): Promise<string | null> {
+  const user = await readUserPayload();
+  if (!user || !mfaStale(user)) return null;
+  return (await userStillValid(user)) ? user.sub : null;
 }
 
 export async function isAuthenticated(): Promise<boolean> {
