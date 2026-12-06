@@ -7,19 +7,29 @@ import { toWhatsAppLink } from "@/lib/admin/whatsapp";
 import { SUPPORT_CONTACT } from "@/lib/admin/support-contact";
 import { glassButtonSecondary } from "../../glass";
 
-export default function SupportPanel() {
-  const [open, setOpen] = useState(false);
+export default function SupportPanel({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+} = {}) {
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = controlledOpen ?? innerOpen;
+  const setOpen = onOpenChange ?? setInnerOpen;
 
   return (
     <>
-      <button
+      {!hideTrigger && <button
         type="button"
         onClick={() => setOpen(true)}
         className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-full border border-[#1B3445]/10 bg-[#1B3445]/[0.03] px-3 text-sm font-medium text-[#5A7387] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] backdrop-blur-md transition-all hover:border-[#1B3445]/20 hover:bg-[#1B3445]/[0.06] hover:text-[#1B3445] dark:border-white/12 dark:bg-white/5 dark:text-[#aebfce] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] dark:hover:border-white/25 dark:hover:bg-white/12 dark:hover:text-white dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
       >
         <Question size={18} aria-hidden="true" />
         Support
-      </button>
+      </button>}
       <Modal open={open} onClose={() => setOpen(false)} title="Support">
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">{SUPPORT_CONTACT.description}</p>
 

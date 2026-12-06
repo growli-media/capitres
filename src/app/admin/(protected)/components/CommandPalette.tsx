@@ -23,7 +23,7 @@ import { searchAdminAction, type SearchResult } from "../search-actions";
 import type { AccessLevel } from "@/lib/admin/permissions";
 import { glassPanel } from "../../glass";
 
-/** AdminNav's visible search trigger dispatches this to open the palette
+/** The top bar's search button dispatches this to open the palette
  * without prop-drilling `open` state through AdminShell — the palette
  * manages its own open/close state entirely and just also listens for
  * this alongside its own ⌘K/Ctrl+K keydown handling. */

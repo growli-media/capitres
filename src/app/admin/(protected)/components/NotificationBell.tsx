@@ -122,7 +122,7 @@ export default function NotificationBell({ className }: { className?: string }) 
           <>
             <div className="fixed inset-0 z-[140]" onClick={() => setOpen(false)} aria-hidden="true" />
             <div
-              className={`fixed top-20 start-4 z-[141] max-h-[70vh] w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border md:start-[18.5rem] ${glassPanel}`}
+              className={`fixed inset-x-4 top-20 z-[141] max-h-[70vh] max-w-sm overflow-hidden rounded-2xl border md:inset-x-auto md:end-6 md:top-24 md:w-96 ${glassPanel}`}
             >
               <div className="border-b border-slate-200/70 px-4 py-3 dark:border-slate-800">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Activity</h2>

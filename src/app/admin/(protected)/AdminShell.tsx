@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { List, SidebarSimple } from "@phosphor-icons/react";
-import AdminNav from "./AdminNav";
+import TopNav from "./TopNav";
+import RailNav from "./RailNav";
 import CommandPalette from "./components/CommandPalette";
 import NewOrderWatcher from "./components/NewOrderWatcher";
-import { glassIconButton, sidebarGlass } from "../glass";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
 const THEME_KEY = "capitres-admin-theme";
@@ -46,8 +45,6 @@ export default function AdminShell({
   access: AccessLevel;
   children: React.ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const [hideAmounts, setHideAmounts] = useState(false);
 
@@ -86,16 +83,6 @@ export default function AdminShell({
     });
   }
 
-  /** One button, two contexts: on mobile it opens the slide-in drawer, on
-   * desktop it collapses/expands the floating sidebar. Both bits of state
-   * update together — whichever one doesn't apply at the current
-   * viewport is simply inert (its element is CSS-hidden at that
-   * breakpoint), so there's no need to branch on viewport width in JS. */
-  function toggleSidebar() {
-    setMobileOpen((v) => !v);
-    setCollapsed((v) => !v);
-  }
-
   return (
     <div
       id="admin-shell"
@@ -120,92 +107,20 @@ export default function AdminShell({
         <div className="motion-safe:animate-glow-drift-b absolute -right-1/4 bottom-1/4 h-[32rem] w-[32rem] rounded-full bg-[#926149]/10 blur-3xl dark:bg-[#926149]/8" />
       </div>
 
-      {/* Desktop reopen handle — pinned top-start, same corner the sidebar
-          itself starts from. Only rendered while collapsed; once the
-          sidebar is showing, its own header has this same control (see
-          AdminNav). */}
-      {collapsed && (
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label="Show sidebar"
-          className={`fixed top-4 start-4 z-30 hidden h-11 w-11 cursor-pointer md:flex print:hidden ${glassIconButton}`}
-        >
-          <SidebarSimple size={19} />
-        </button>
-      )}
-
-      {/* Mobile hamburger — only rendered while the drawer is closed, so
-          it never ends up hidden under the drawer's own backdrop; once
-          open, the drawer's header has the close control instead. */}
-      {!mobileOpen && (
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label="Show sidebar"
-          className={`fixed top-4 start-4 z-30 h-11 w-11 cursor-pointer md:hidden print:hidden ${glassIconButton}`}
-        >
-          <List size={19} />
-        </button>
-      )}
-
-      {/* Desktop sidebar — floating, inset from every edge, never flush.
-          Collapse slides it out via translate rather than animating
-          width to 0 — width-to-0 would flatten the rounded corners as it
-          shrinks; a translate keeps the pill shape intact the whole way
-          off-screen. */}
-      <aside
-        className={`fixed inset-y-4 start-4 z-20 hidden w-64 overflow-hidden rounded-[2rem] border transition-transform duration-300 ease-out md:block print:hidden ${sidebarGlass} ${
-          collapsed ? "-translate-x-[calc(100%+2rem)]" : "translate-x-0"
-        }`}
-      >
-        <AdminNav
-          badgeCounts={badgeCounts}
-          access={access}
-          dark={dark}
-          onToggleDark={toggleDark}
-          hideAmounts={hideAmounts}
-          onToggleHideAmounts={toggleHideAmounts}
-          onToggleSidebar={toggleSidebar}
-          sidebarToggleVariant="collapse"
-        />
-      </aside>
-
-      {/* Mobile drawer — unchanged flush full-height slide-in; a floating
-          inset panel is the wrong pattern for a touch drawer. */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          {/* Darkened, not blurred — matches Modal.tsx's backdrop; opening
-              the mobile menu should dim the page, not obscure it. */}
-          <div
-            className="absolute inset-0 bg-slate-950/55"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className={`absolute inset-y-0 start-0 h-dvh w-64 border-e shadow-xl ${sidebarGlass}`}>
-            <AdminNav
-              badgeCounts={badgeCounts}
-              access={access}
-              onNavigate={() => setMobileOpen(false)}
-              dark={dark}
-              onToggleDark={toggleDark}
-              hideAmounts={hideAmounts}
-              onToggleHideAmounts={toggleHideAmounts}
-              onToggleSidebar={toggleSidebar}
-              sidebarToggleVariant="close"
-            />
-          </aside>
-        </div>
-      )}
+      <TopNav
+        badgeCounts={badgeCounts}
+        access={access}
+        dark={dark}
+        onToggleDark={toggleDark}
+        hideAmounts={hideAmounts}
+        onToggleHideAmounts={toggleHideAmounts}
+      />
+      <RailNav badgeCounts={badgeCounts} access={access} />
 
       <CommandPalette access={access} />
       <NewOrderWatcher />
 
-      <main
-        className={`relative z-10 min-h-dvh pt-20 transition-[padding] duration-300 ease-out md:pt-8 print:p-0 ${
-          collapsed ? "md:ps-8" : "md:ps-[18rem]"
-        }`}
-      >
+      <main className="relative z-10 min-h-dvh pt-32 pb-24 md:pt-28 md:ps-[5.5rem] md:pb-0 print:p-0">
         <div className="mx-auto w-full max-w-[1600px] px-5 pb-8 md:px-10 md:pb-10 print:max-w-none print:p-0">
           {children}
         </div>
