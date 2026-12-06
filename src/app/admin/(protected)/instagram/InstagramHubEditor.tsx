@@ -1,5 +1,6 @@
 "use client";
 
+import PhoneFrame from "../components/PhoneFrame";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowSquareOut, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
@@ -178,7 +179,8 @@ export default function InstagramHubEditor() {
       {/* Live phone preview: mirrors the public /ig page */}
       <aside className="xl:sticky xl:top-28 xl:self-start">
         <p className="mb-3 text-center text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Live preview</p>
-        <div dir={rtl ? "rtl" : "ltr"} className="mx-auto max-h-[760px] w-full max-w-[360px] overflow-hidden overflow-y-auto rounded-[2.4rem] border-[6px] border-[#0B1620] bg-[#0b0a09] text-white shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <PhoneFrame barBg="#0b0a09" rtl={rtl}>
+        <div className="bg-[#0b0a09] text-white">
           <div className="px-5 pt-5">
             <div className="flex items-center justify-between">
               <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Capitres on Instagram">
@@ -228,6 +230,7 @@ export default function InstagramHubEditor() {
             <p className="mt-4 text-[10px] text-white/40">© Capitres. Secure payments via Wayl.</p>
           </div>
         </div>
+        </PhoneFrame>
       </aside>
     </div>
   );

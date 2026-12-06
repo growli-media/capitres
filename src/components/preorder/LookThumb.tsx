@@ -4,7 +4,7 @@ import type { OfferDesign } from "./types";
 export default function LookThumb({ design, image, big = false }: { design: OfferDesign; image: string | null; big?: boolean }) {
   const ph = image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={image} alt="" className="h-full w-full object-cover" />
+    <img src={image} alt="" className="h-full w-full object-cover object-top" />
   ) : (
     <div className="h-full w-full bg-gradient-to-br from-[#5A7387] to-[#1B3445]" />
   );

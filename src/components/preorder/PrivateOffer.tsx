@@ -171,7 +171,7 @@ export default function PrivateOffer({
 
   const photo = product.image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={product.image} alt={title} className="h-full w-full object-cover" />
+    <img src={product.image} alt={title} className="h-full w-full object-cover object-top" />
   ) : (
     <div className="h-full w-full bg-gradient-to-br from-[#2A4A61] to-[#1B3445]" />
   );
@@ -206,7 +206,7 @@ export default function PrivateOffer({
       strong: "text-[#0a0a0a]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full bg-[#f4f3ef] text-[#0a0a0a]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full bg-[#f4f3ef] text-[#0a0a0a]">
         <div className="flex items-center justify-between border-b border-[#0a0a0a]/10 px-5 py-4 @3xl:px-10" style={anim("po-fade", 0, 700)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto shrink-0" />
@@ -246,12 +246,12 @@ export default function PrivateOffer({
       strong: "text-[#8FC7EF]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#050c13] text-white">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#050c13] text-white">
         <div className="absolute inset-0 scale-125 opacity-30 blur-2xl" style={anim("po-fade", 0, 1600)}>{photo}</div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#050c13]/60 via-[#050c13]/80 to-[#050c13]" />
         <div className="relative z-10 flex min-h-full items-center justify-center px-4 py-10 @3xl:py-16">
           <div className="w-full max-w-[520px] overflow-hidden rounded-[28px] border border-white/15 bg-[#0B1620]/65 shadow-[0_40px_90px_rgba(0,0,0,0.6)] backdrop-blur-xl" style={anim("po-rise", 200, 1100)}>
-            <div className="relative aspect-[16/11] overflow-hidden">
+            <div className="relative aspect-[4/5] overflow-hidden">
               <div className="absolute inset-0" style={anim("po-ken", 400, 3200)}>{photo}</div>
               <div className="absolute inset-0 bg-gradient-to-t from-[#0B1620] via-transparent to-transparent" />
               <div className="absolute inset-x-5 top-4 flex items-center justify-between">
@@ -290,7 +290,7 @@ export default function PrivateOffer({
       strong: "text-[#0B1620]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#8FC7EF] text-[#0B1620]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#8FC7EF] text-[#0B1620]">
         <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,26cqw,13rem)] leading-[1] font-black tracking-[-0.05em] whitespace-nowrap uppercase opacity-[0.08] select-none" style={anim("po-fade", 200, 1400)}>{who}</p>
         <div className="relative z-10 mx-auto max-w-[1000px] px-5 pt-6 pb-12 @3xl:px-10 @3xl:pt-10">
           <div className="flex items-center justify-between" style={anim("po-fade", 100, 700)}>
@@ -334,7 +334,7 @@ export default function PrivateOffer({
       strong: "text-[#f4f3ef]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0b3d2a] text-white">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0b3d2a] text-white">
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 800" fill="none" stroke="#fff" strokeWidth="2">
           <rect x="20" y="20" width="360" height="760" />
           <line x1="20" y1="400" x2="380" y2="400" />
@@ -382,7 +382,7 @@ export default function PrivateOffer({
       strong: "text-[#1a1a1a]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full bg-[#efe9db] text-[#1a1a1a]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full bg-[#efe9db] text-[#1a1a1a]">
         <div className="mx-auto max-w-[980px] px-5 pt-6 pb-12 @3xl:px-10">
           <div className="border-y-4 border-double border-[#1a1a1a] py-3 text-center" style={anim("po-fade", 0, 800)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -424,7 +424,7 @@ export default function PrivateOffer({
       strong: "text-[#e9c97f]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0a0a0a] text-[#f3ead6]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0a0a0a] text-[#f3ead6]">
         <div className="pointer-events-none absolute inset-3 border @3xl:inset-6" style={{ borderColor: `${gold}66`, ...anim("po-fade", 100, 1400) }} />
         <div className="pointer-events-none absolute inset-5 border @3xl:inset-8" style={{ borderColor: `${gold}22`, ...anim("po-fade", 300, 1400) }} />
         <div className="relative z-10 mx-auto max-w-[520px] px-9 py-14 text-center @3xl:py-20">
@@ -432,7 +432,7 @@ export default function PrivateOffer({
           <img src="/brand/logo-white.svg" alt="Capitres" className="mx-auto h-4 w-auto" style={anim("po-wordmark", 300, 1400)} />
           <p className="mt-6 text-[11px] tracking-[0.4em] uppercase" style={{ color: gold, ...anim("po-fade", 700, 900) }}>{t.access}</p>
           <p className="mt-2 text-6xl leading-none font-extralight tracking-[-0.04em] tabular-nums" style={{ color: gold, ...anim("po-rise", 800, 1100) }}>{no}</p>
-          <div className="mx-auto mt-8 aspect-[3/4] w-[62%] overflow-hidden border p-1.5" style={{ borderColor: `${gold}88`, ...anim("po-iris", 1000, 1400) }}><div className="h-full w-full overflow-hidden">{photo}</div></div>
+          <div className="mx-auto mt-8 aspect-[4/5] w-[70%] overflow-hidden border p-1.5" style={{ borderColor: `${gold}88`, ...anim("po-iris", 1000, 1400) }}><div className="h-full w-full overflow-hidden">{photo}</div></div>
           <p className="mt-8 text-[11px] tracking-[0.3em] uppercase opacity-60" style={anim("po-rise", 1700, 800)}>{t.prepared}</p>
           <h1 className="mt-2 text-3xl leading-[1.05] font-light tracking-[0.02em]" style={anim("po-rise", 1800, 900)}>{who}</h1>
           <p className="mt-1 text-sm italic opacity-70" style={anim("po-rise", 1900, 900)}>{t.headline}</p>
@@ -449,13 +449,13 @@ export default function PrivateOffer({
   /* ------------------------------ NOIR ------------------------------ */
   if (design === "noir")
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0a0a0a] text-white">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0a0a0a] text-white">
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black" style={{ animation: "po-curtain 2300ms ease 0ms both" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-white.svg" alt="" className="h-5 w-auto" style={{ animation: "po-wordmark 1500ms cubic-bezier(.2,.7,.2,1) 150ms both" }} />
         </div>
         <div className="grid min-h-full @3xl:grid-cols-2">
-          <div className="relative h-[46cqw] min-h-[320px] overflow-hidden @3xl:h-auto">
+          <div className="relative h-[118cqw] overflow-hidden @3xl:h-auto">
             <div className="absolute inset-0" style={anim("po-ken", 1700, 3200)}>{photo}</div>
             <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent @3xl:bg-gradient-to-r @3xl:from-transparent @3xl:to-[#0a0a0a]" />
           </div>
@@ -493,7 +493,7 @@ export default function PrivateOffer({
   /* ----------------------------- ATELIER ---------------------------- */
   if (design === "atelier")
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#ece6dc] text-[#1b1713]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#ece6dc] text-[#1b1713]">
         <div className="grid min-h-full @3xl:grid-cols-[1fr_1.05fr]">
           <div className="flex items-center justify-center px-7 pt-9 @3xl:px-14 @3xl:py-14">
             <div className="relative w-full max-w-[420px]">
@@ -533,7 +533,7 @@ export default function PrivateOffer({
 
   /* ----------------------------- MATCHDAY --------------------------- */
   return (
-    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0B1620] text-[#12202b]">
+    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0B1620] text-[#12202b]">
       <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "repeating-linear-gradient(90deg, #8FC7EF 0 1px, transparent 1px 64px)" }} />
       <div className="relative z-10 flex min-h-full items-center justify-center px-4 py-10 @3xl:py-16">
         <div className="w-full max-w-[460px] drop-shadow-[0_30px_50px_rgba(0,0,0,0.55)]" style={anim("po-ticket", 200, 1300)}>
@@ -555,7 +555,7 @@ export default function PrivateOffer({
                 <p className="text-2xl leading-none font-black tabular-nums">{no}</p>
               </div>
             </div>
-            <div className="mt-5 aspect-[16/10] overflow-hidden rounded-xl bg-[#d9d4c8]" style={anim("po-fade", 900, 1000)}>{photo}</div>
+            <div className="mt-5 aspect-[4/5] overflow-hidden rounded-xl bg-[#d9d4c8]" style={anim("po-fade", 900, 1000)}>{photo}</div>
             <div className="mt-4 flex items-end justify-between gap-4">
               <div className="min-w-0"><p className="truncate text-base font-bold">{title}</p>{priceBlock("text-[#12202b]", "text-[#12202b]/45")}</div>
             </div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, Check, CheckCircle, Clock, Copy, WhatsappLogo } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
+import PhoneFrame from "../components/PhoneFrame";
 import LookThumb from "@/components/preorder/LookThumb";
 import PrivateOffer from "@/components/preorder/PrivateOffer";
 import { OFFER_DESIGNS, type OfferDesign, type OfferLang, type OfferProduct } from "@/components/preorder/types";
@@ -24,6 +25,12 @@ const STATUS_STYLE: Record<Status, string> = {
   New: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
 };
 const LAST_PRODUCT = "capitres-preorder-last-product";
+/** Status-bar colour that matches the top of each look. */
+const BAR: Record<OfferDesign, { bg: string; tone: "light" | "dark" }> = {
+  classic: { bg: "#f4f3ef", tone: "dark" }, noir: { bg: "#0a0a0a", tone: "light" }, atelier: { bg: "#ece6dc", tone: "dark" },
+  matchday: { bg: "#0B1620", tone: "light" }, stadium: { bg: "#050c13", tone: "light" }, poster: { bg: "#8FC7EF", tone: "dark" },
+  pitch: { bg: "#0b3d2a", tone: "light" }, gazette: { bg: "#efe9db", tone: "dark" }, vault: { bg: "#0a0a0a", tone: "light" },
+};
 const LAST_DESIGN = "capitres-preorder-last-design";
 
 const field = `h-11 w-full px-3 ${glassInput}`;
@@ -281,13 +288,13 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
           ))}
           <button type="button" onClick={() => setReplay((r) => r + 1)} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white/40 px-3.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300"><ArrowClockwise size={13} /> Replay</button>
         </div>
-        <div className="mx-auto h-[780px] w-[390px] max-w-full overflow-hidden overflow-y-auto rounded-[2.6rem] border-[7px] border-[#0B1620] bg-black shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <PhoneFrame barBg={BAR[design].bg} tone={BAR[design].tone} rtl={lang !== "en"}>
           {product ? (
             <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
           ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
+            <div className="flex h-[640px] items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
           )}
-        </div>
+        </PhoneFrame>
         <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">Live preview of the real page</p>
       </aside>
     </div>
