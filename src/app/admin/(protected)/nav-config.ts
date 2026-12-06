@@ -70,6 +70,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/developer/team", label: "Team overview", icon: IdentificationBadge, exact: false, permission: "developer", group: "developer", tag: "Dev" },
   { href: "/admin/developer/integrations", label: "APIs & links", icon: Plugs, exact: false, permission: "developer", group: "developer", tag: "Dev" },
   { href: "/admin/developer/members", label: "Members & rewards", icon: Medal, exact: false, permission: "developer", group: "developer", tag: "Dev" },
+  { href: "/admin/developer/tracking", label: "Tracking update", icon: Path, exact: false, permission: "developer", group: "developer", tag: "Dev" },
   { href: "/admin/developer/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "developer", group: "developer", tag: "Dev" },
 ];
 
