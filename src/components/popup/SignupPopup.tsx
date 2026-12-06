@@ -7,7 +7,7 @@ export type PopupLang = "en" | "ar" | "ku";
 export type PopupMode = "email" | "email-phone";
 
 export const POPUP_DESIGNS: { id: PopupDesign; name: string; note: string }[] = [
-  { id: "classic", name: "Classic", note: "Website style. Photo on one side, form on the other. The safest choice." },
+  { id: "classic", name: "Classic", note: "Website style. The whole product on one side, the form on the other. Chosen." },
   { id: "corner", name: "Corner", note: "Small card in the corner. Does not block the page, so it is the least annoying." },
   { id: "noir", name: "Noir", note: "Full-screen black with a giant 10%. Loud, premium, hard to miss." },
   { id: "sheet", name: "Sheet", note: "Slides up from the bottom like a phone app. Best on mobile." },
@@ -96,6 +96,12 @@ export default function SignupPopup({ design, lang, mode, image, onClose }: { de
   ) : (
     <div className="h-full w-full bg-gradient-to-br from-[#5A7387] to-[#1B3445]" />
   );
+  const full = image ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={image} alt="" className="mx-auto block h-auto max-h-[22rem] w-full object-contain @3xl:h-full @3xl:max-h-none @3xl:object-cover" />
+  ) : (
+    <div className="h-full w-full bg-gradient-to-br from-[#5A7387] to-[#1B3445]" />
+  );
   const root = "pp-root @container absolute inset-0 z-30";
 
   if (design === "classic") {
@@ -105,7 +111,8 @@ export default function SignupPopup({ design, lang, mode, image, onClose }: { de
         <div className="absolute inset-0 bg-black/55" onClick={onClose} />
         <div className="relative grid max-h-full w-full max-w-[860px] grid-rows-[auto_1fr] overflow-y-auto bg-[#f4f3ef] text-[#0a0a0a] shadow-2xl @3xl:grid-cols-[0.9fr_1fr] @3xl:grid-rows-1" style={anim("pp-pop", 100, 650)} role="dialog" aria-modal="true" aria-label={t.title}>
           {closeBtn(onClose, "bg-white/80 text-[#0a0a0a] @3xl:bg-transparent")}
-          <div className="h-44 overflow-hidden @3xl:h-auto @3xl:min-h-[480px]">{photo}</div>
+          {/* Whole product, head to toe: letterboxed on a studio backdrop on phones, exact 4:5 on wide screens. */}
+          <div className="overflow-hidden bg-[#eceae4] @3xl:aspect-[4/5]">{full}</div>
           <div className="flex flex-col justify-center gap-4 p-6 @3xl:p-10">
             <p className="text-[11px] font-semibold tracking-[0.22em] uppercase opacity-55">{t.eyebrow}</p>
             <h2 className="text-[clamp(1.7rem,6cqw,2.6rem)] leading-[0.95] font-extrabold tracking-[-0.03em] uppercase">{t.title}</h2>
