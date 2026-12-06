@@ -319,6 +319,133 @@ export default function PrivateOffer({
     );
   }
 
+  /* ------------------------------ PITCH ----------------------------- */
+  if (design === "pitch") {
+    const skin: Skin = {
+      label: "text-white/60",
+      rule: "border-white/15",
+      chip: (on) => `flex h-9 min-w-10 cursor-pointer items-center justify-center border-2 px-2.5 text-xs font-bold transition-colors ${on ? "border-[#f4f3ef] bg-[#f4f3ef] text-[#0b3d2a]" : "border-white/35 text-white/90 hover:border-white"}`,
+      step: "flex h-10 w-10 cursor-pointer items-center justify-center border-2 border-white/35 text-lg transition-colors hover:border-white",
+      input: "h-11 w-full border-2 border-white/25 bg-black/15 px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-white",
+      primary: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#f4f3ef] text-[13px] font-black tracking-[0.16em] text-[#0b3d2a] uppercase transition-colors hover:bg-white",
+      ghost: "flex h-10 w-full cursor-pointer items-center justify-center text-xs font-bold tracking-[0.14em] text-white/65 uppercase hover:text-white",
+      panel: "border-2 border-white/20 bg-black/15",
+      note: "border-s-4 border-white/70 bg-white/8",
+      strong: "text-[#f4f3ef]",
+    };
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0b3d2a] text-white">
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 800" fill="none" stroke="#fff" strokeWidth="2">
+          <rect x="20" y="20" width="360" height="760" />
+          <line x1="20" y1="400" x2="380" y2="400" />
+          <circle cx="200" cy="400" r="70" />
+          <rect x="110" y="20" width="180" height="90" />
+          <rect x="110" y="690" width="180" height="90" />
+        </svg>
+        <div className="relative z-10 mx-auto max-w-[960px] px-5 py-8 @3xl:px-10 @3xl:py-12">
+          <div className="flex items-center justify-between" style={anim("po-fade", 100, 700)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
+            <span className="border-2 border-white/60 px-3 py-1 text-[10px] font-black tracking-[0.2em] uppercase">{t.access} · {t.no} {no}</span>
+          </div>
+          <div className="mt-8 grid gap-8 @3xl:grid-cols-[1fr_1fr] @3xl:items-start">
+            <div>
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[400px]" style={anim("po-iris", 250, 1300)}>
+                <div className="absolute inset-0 overflow-hidden border-2 border-white/70">{photo}</div>
+                <div className="absolute -start-3 -bottom-3 bg-[#f4f3ef] px-4 py-2 text-[11px] font-black tracking-[0.18em] text-[#0b3d2a] uppercase">{t.prepared} {who}</div>
+              </div>
+              <h1 className="mt-9 text-[clamp(2rem,9cqw,3.4rem)] leading-[0.95] font-black tracking-[-0.03em] uppercase" style={anim("po-rise", 800, 900)}>{title}</h1>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70" style={anim("po-rise", 950, 800)}>{t.body}</p>
+            </div>
+            <div className="space-y-6 border-2 border-white/25 bg-[#0b3d2a]/80 p-6 backdrop-blur-sm" style={anim("po-rise", 600, 1000)}>
+              {order(skin)}
+              <div className="border-t border-white/15 pt-5"><p className="mb-2 text-[11px] tracking-[0.22em] uppercase opacity-60">{t.expires}</p>{clock("flex gap-5")}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ----------------------------- GAZETTE ---------------------------- */
+  if (design === "gazette") {
+    const skin: Skin = {
+      label: "text-[#1a1a1a]/60",
+      rule: "border-[#1a1a1a]/25",
+      chip: (on) => `flex h-9 min-w-10 cursor-pointer items-center justify-center border border-[#1a1a1a] px-2.5 text-xs font-bold transition-colors ${on ? "bg-[#1a1a1a] text-[#efe9db]" : "hover:bg-[#1a1a1a]/10"}`,
+      step: "flex h-10 w-10 cursor-pointer items-center justify-center border border-[#1a1a1a] text-lg transition-colors hover:bg-[#1a1a1a]/10",
+      input: "h-11 w-full border border-[#1a1a1a] bg-transparent px-3 text-sm outline-none focus:bg-white/50",
+      primary: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#1a1a1a] text-[13px] font-bold tracking-[0.18em] text-[#efe9db] uppercase transition-colors hover:bg-black",
+      ghost: "flex h-10 w-full cursor-pointer items-center justify-center text-xs font-bold tracking-[0.14em] uppercase opacity-60 hover:opacity-100",
+      panel: "border border-[#1a1a1a]",
+      note: "border border-dashed border-[#1a1a1a]",
+      strong: "text-[#1a1a1a]",
+    };
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full bg-[#efe9db] text-[#1a1a1a]">
+        <div className="mx-auto max-w-[980px] px-5 pt-6 pb-12 @3xl:px-10">
+          <div className="border-y-4 border-double border-[#1a1a1a] py-3 text-center" style={anim("po-fade", 0, 800)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-black.svg" alt="Capitres" className="mx-auto h-5 w-auto" />
+          </div>
+          <div className="flex items-center justify-between border-b border-[#1a1a1a] py-2 text-[10px] font-bold tracking-[0.2em] uppercase" style={anim("po-fade", 150, 800)}>
+            <span>{t.access}</span><span>{t.no} {no}</span>
+          </div>
+          <h1 className="mt-6 text-[clamp(2.4rem,11cqw,5.2rem)] leading-[0.9] font-black tracking-[-0.04em] uppercase" style={anim("po-rise", 300, 1000)}>{who},<br />{t.headline}</h1>
+          <div className="mt-6 grid gap-8 border-t-4 border-[#1a1a1a] pt-6 @3xl:grid-cols-[1fr_1fr]">
+            <div style={anim("po-rise", 600, 900)}>
+              <div className="aspect-[4/5] overflow-hidden bg-[#cfc8b6] grayscale contrast-125 [&_img]:mix-blend-multiply">{photo}</div>
+              <p className="mt-2 border-b border-[#1a1a1a] pb-2 text-[11px] font-bold tracking-wide uppercase">{title}</p>
+              <p className="mt-3 text-[15px] leading-relaxed opacity-80">{t.body}</p>
+            </div>
+            <div className="space-y-6" style={anim("po-rise", 800, 900)}>
+              {order(skin)}
+              <div className="border-t border-[#1a1a1a] pt-5"><p className="mb-2 text-[11px] font-bold tracking-[0.22em] uppercase opacity-60">{t.expires}</p>{clock("flex gap-6")}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ------------------------------ VAULT ----------------------------- */
+  if (design === "vault") {
+    const gold = "#c8a45c";
+    const skin: Skin = {
+      label: "text-[#c8a45c]/80",
+      rule: "border-[#c8a45c]/25",
+      chip: (on) => `flex h-9 min-w-10 cursor-pointer items-center justify-center border px-2.5 text-xs font-semibold transition-colors ${on ? "border-[#c8a45c] bg-[#c8a45c] text-black" : "border-[#c8a45c]/40 text-[#e9dcc0] hover:border-[#c8a45c]"}`,
+      step: "flex h-10 w-10 cursor-pointer items-center justify-center border border-[#c8a45c]/40 text-lg text-[#e9dcc0] transition-colors hover:border-[#c8a45c]",
+      input: "h-11 w-full border border-[#c8a45c]/35 bg-transparent px-3 text-sm text-[#f3ead6] outline-none placeholder:text-white/30 focus:border-[#c8a45c]",
+      primary: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#c8a45c] text-[13px] font-bold tracking-[0.2em] text-black uppercase transition-colors hover:bg-[#d8b878]",
+      ghost: "flex h-10 w-full cursor-pointer items-center justify-center text-xs font-semibold tracking-[0.14em] text-[#c8a45c]/80 uppercase hover:text-[#c8a45c]",
+      panel: "border border-[#c8a45c]/25",
+      note: "bg-[#c8a45c]/8 ring-1 ring-[#c8a45c]/20",
+      strong: "text-[#e9c97f]",
+    };
+    return (
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative h-full min-h-full w-full overflow-hidden bg-[#0a0a0a] text-[#f3ead6]">
+        <div className="pointer-events-none absolute inset-3 border @3xl:inset-6" style={{ borderColor: `${gold}66`, ...anim("po-fade", 100, 1400) }} />
+        <div className="pointer-events-none absolute inset-5 border @3xl:inset-8" style={{ borderColor: `${gold}22`, ...anim("po-fade", 300, 1400) }} />
+        <div className="relative z-10 mx-auto max-w-[520px] px-9 py-14 text-center @3xl:py-20">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-white.svg" alt="Capitres" className="mx-auto h-4 w-auto" style={anim("po-wordmark", 300, 1400)} />
+          <p className="mt-6 text-[11px] tracking-[0.4em] uppercase" style={{ color: gold, ...anim("po-fade", 700, 900) }}>{t.access}</p>
+          <p className="mt-2 text-6xl leading-none font-extralight tracking-[-0.04em] tabular-nums" style={{ color: gold, ...anim("po-rise", 800, 1100) }}>{no}</p>
+          <div className="mx-auto mt-8 aspect-[3/4] w-[62%] overflow-hidden border p-1.5" style={{ borderColor: `${gold}88`, ...anim("po-iris", 1000, 1400) }}><div className="h-full w-full overflow-hidden">{photo}</div></div>
+          <p className="mt-8 text-[11px] tracking-[0.3em] uppercase opacity-60" style={anim("po-rise", 1700, 800)}>{t.prepared}</p>
+          <h1 className="mt-2 text-3xl leading-[1.05] font-light tracking-[0.02em]" style={anim("po-rise", 1800, 900)}>{who}</h1>
+          <p className="mt-1 text-sm italic opacity-70" style={anim("po-rise", 1900, 900)}>{t.headline}</p>
+          <p className="mt-5 text-sm leading-relaxed opacity-65" style={anim("po-rise", 2000, 900)}>{t.body}</p>
+          <div className="mx-auto my-8 h-px w-16" style={{ background: gold }} />
+          <p className="mb-6 text-lg font-semibold tracking-wide">{title}</p>
+          <div className="text-start" style={anim("po-rise", 2200, 900)}>{order(skin)}</div>
+          <div className="mt-8 border-t pt-5" style={{ borderColor: `${gold}33` }}><p className="mb-3 text-[11px] tracking-[0.3em] uppercase" style={{ color: gold }}>{t.expires}</p>{clock("flex justify-center gap-6")}</div>
+        </div>
+      </div>
+    );
+  }
+
   /* ------------------------------ NOIR ------------------------------ */
   if (design === "noir")
     return (

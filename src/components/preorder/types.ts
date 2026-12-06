@@ -1,5 +1,5 @@
 export type OfferLang = "en" | "ar" | "ku";
-export type OfferDesign = "classic" | "noir" | "atelier" | "matchday" | "stadium" | "poster";
+export type OfferDesign = "classic" | "noir" | "atelier" | "matchday" | "stadium" | "poster" | "pitch" | "gazette" | "vault";
 
 export const OFFER_DESIGNS: { id: OfferDesign; name: string; note: string }[] = [
   { id: "classic", name: "Classic", note: "Like the website. Easiest to order: size, quantity, deposit, buy now." },
@@ -8,6 +8,9 @@ export const OFFER_DESIGNS: { id: OfferDesign; name: string; note: string }[] = 
   { id: "matchday", name: "Matchday", note: "A match ticket with a barcode and a tear-off stub." },
   { id: "stadium", name: "Stadium", note: "Night navy, blurred photo, glass card with the full order flow." },
   { id: "poster", name: "Poster", note: "Matchday-poster blue, giant name, tilted photo, full order flow." },
+  { id: "pitch", name: "Pitch", note: "Deep pitch green with chalk markings. Starting eleven energy." },
+  { id: "gazette", name: "Gazette", note: "Newsprint front page, big headline, black and white photo." },
+  { id: "vault", name: "Vault", note: "Black with a thin gold frame. Quiet, numbered, very exclusive." },
 ];
 
 /** What the private page needs to know about a product (already reduced to plain values). */

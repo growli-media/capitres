@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, Check, CheckCircle, Clock, Copy, WhatsappLogo } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
+import LookThumb from "@/components/preorder/LookThumb";
 import PrivateOffer from "@/components/preorder/PrivateOffer";
 import { OFFER_DESIGNS, type OfferDesign, type OfferLang, type OfferProduct } from "@/components/preorder/types";
 
@@ -23,14 +24,6 @@ const STATUS_STYLE: Record<Status, string> = {
   New: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
 };
 const LAST_PRODUCT = "capitres-preorder-last-product";
-const SWATCH: Record<OfferDesign, { bg: string; bar: string }> = {
-  classic: { bg: "bg-[#f4f3ef] ring-1 ring-black/10", bar: "bg-[#0a0a0a]" },
-  noir: { bg: "bg-[#0a0a0a]", bar: "bg-white" },
-  atelier: { bg: "bg-[#ece6dc]", bar: "bg-[#1b1713]" },
-  matchday: { bg: "bg-[#0B1620]", bar: "bg-[#f2efe8]" },
-  stadium: { bg: "bg-gradient-to-br from-[#050c13] to-[#1B3445]", bar: "bg-[#8FC7EF]" },
-  poster: { bg: "bg-[#8FC7EF]", bar: "bg-[#0B1620]" },
-};
 const LAST_DESIGN = "capitres-preorder-last-design";
 
 const field = `h-11 w-full px-3 ${glassInput}`;
@@ -187,16 +180,18 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
         {/* 2 · look */}
         <section className={`${glassCard} p-5`}>
           <StepTitle n={2} title="Choose the look" hint="Tap one and watch the preview. The same page opens for the customer." />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {OFFER_DESIGNS.map((o) => {
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[...OFFER_DESIGNS].sort((a, b) => (a.id === "classic" ? -1 : b.id === "classic" ? 1 : 0)).map((o) => {
               const on = o.id === design;
+              const star = o.id === "classic";
               return (
-                <button key={o.id} type="button" aria-pressed={on} onClick={() => pickDesign(o.id)} className={`cursor-pointer rounded-2xl border p-4 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-white/40 hover:border-[#5A7387] dark:border-white/10"}`}>
-                  <span className={`mb-3 flex h-14 items-end rounded-lg p-2 ${SWATCH[o.id].bg}`}>
-                    <span className={`block h-1.5 w-1/2 rounded-full ${SWATCH[o.id].bar}`} />
+                <button key={o.id} type="button" aria-pressed={on} onClick={() => pickDesign(o.id)} className={`cursor-pointer rounded-2xl border p-3 text-start transition-all ${star ? "sm:col-span-2" : ""} ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-white/40 hover:border-[#5A7387] dark:border-white/10"}`}>
+                  <LookThumb design={o.id} image={product?.image ?? null} big={star} />
+                  <span className="mt-3 flex items-center gap-2 px-1">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}</span>
+                    {star && <span className="rounded-full bg-[#1B3445] px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase dark:bg-[#8FC7EF] dark:text-[#0B1620]">Recommended</span>}
                   </span>
-                  <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{o.note}</span>
+                  <span className="mt-0.5 block px-1 pb-1 text-xs text-slate-500 dark:text-slate-400">{o.note}</span>
                 </button>
               );
             })}
