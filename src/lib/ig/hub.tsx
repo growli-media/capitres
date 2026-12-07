@@ -89,6 +89,5 @@ export const HUB_LINKS: HubLink[] = [
   { id: "shop", icon: "ShoppingBag", href: "/shop", primary: true, hidden: false, title: L("Shop the collection", "تسوق المجموعة", "کۆمەڵەکە بکڕە"), text: L("New arrivals, jerseys and tees", "وصل حديثاً: قمصان وتيشيرتات", "نوێترینەکان: فانیلە و تیشێرت") },
   { id: "member", icon: "Percent", href: "/", primary: false, hidden: false, title: L("10% off for members", "خصم 10٪ للأعضاء", "٪١٠ داشکاندن بۆ ئەندامان"), text: L("Join the Capitres club", "انضم إلى نادي كابيترس", "بەشداربە لە کلوبی کاپیترەس") },
   { id: "size", icon: "Ruler", href: "/size-guide", primary: false, hidden: false, title: L("Size guide", "دليل المقاسات", "ڕێنمایی قەبارە"), text: L("Find your perfect fit", "اعثر على مقاسك المثالي", "قەبارەی گونجاو بدۆزەرەوە") },
-  { id: "wa", icon: "WhatsappLogo", href: "https://wa.me/9647000000000", primary: false, hidden: false, title: L("Chat on WhatsApp", "تواصل عبر واتساب", "لە واتساپ قسە بکە"), text: L("Sizes, orders, anything", "المقاسات والطلبات", "قەبارە و داواکاری") },
   { id: "ship", icon: "Truck", href: "/shipping-returns", primary: false, hidden: false, title: L("Delivery & returns", "التوصيل والإرجاع", "گەیاندن و گەڕاندنەوە"), text: L("Across Iraq and worldwide", "داخل العراق وحول العالم", "لە عێراق و جیهان") },
 ];
