@@ -61,14 +61,14 @@ function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string
 
 /** Choose product, choose the look, enter the customer, generate. DEMO links: they open the customer page with
  * the chosen product/design and carry everything in the link itself; nothing is stored. */
-export default function PreOrderTool({ products }: { products: OfferProduct[] }) {
+export default function PreOrderTool({ products, defaultName = "" }: { products: OfferProduct[]; defaultName?: string }) {
   const [lastSlug, setLastSlug] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
   const [design, setDesign] = useState<OfferDesign>("classic");
   const [lang, setLang] = useState<OfferLang>("en");
   const [replay, setReplay] = useState(0);
   const [device, setDevice] = useState<Device>("mobile");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");

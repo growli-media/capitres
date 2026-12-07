@@ -12,6 +12,8 @@ import { glassCard } from "../../glass";
 import PreOrderTool from "./PreOrderTool";
 import { catalog } from "@/lib/catalog";
 import { toOfferProduct } from "@/components/preorder/offer-product";
+import { getSession } from "@/lib/admin/auth";
+import { getUserById } from "@/lib/admin/users";
 
 export const metadata: Metadata = { title: "Pre-orders" };
 
@@ -28,6 +30,11 @@ export default async function PreOrdersPage() {
   // Read-only: the live catalogue, so the preview and the product picker use your real products.
   const catalogue = await catalog.getProducts().catch(() => []);
   const products = catalogue.filter((p) => !p.giftCard).map(toOfferProduct);
+
+  // The name field starts with whoever is signed in (first name only); they can change it to preview any customer.
+  const session = await getSession().catch(() => null);
+  const me = session && session.kind === "user" ? await getUserById(session.id).catch(() => null) : null;
+  const defaultName = me?.firstName?.trim() ?? "";
 
   return (
     <div>
@@ -74,7 +81,7 @@ export default async function PreOrdersPage() {
       </section>
 
       <div className="mt-6">
-        <PreOrderTool products={products} />
+        <PreOrderTool products={products} defaultName={defaultName} />
       </div>
     </div>
   );

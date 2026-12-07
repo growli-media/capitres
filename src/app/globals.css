@@ -820,7 +820,7 @@ body.admin-font-inter {
 @keyframes po-curtain { 0%, 62% { opacity: 1; visibility: visible } 100% { opacity: 0; visibility: hidden } }
 @keyframes po-wordmark { 0% { opacity: 0; letter-spacing: 0.5em } 45% { opacity: 1 } 100% { opacity: 1; letter-spacing: 0.14em } }
 @keyframes po-ken { from { transform: scale(1.14) } to { transform: scale(1) } }
-@keyframes po-iris { from { clip-path: circle(0% at 50% 62%) } to { clip-path: circle(78% at 50% 62%) } }
+@keyframes po-iris { from { clip-path: circle(0% at 50% 62%) } to { clip-path: circle(150% at 50% 62%) } }
 @keyframes po-line { from { transform: scaleX(0) } to { transform: scaleX(1) } }
 @keyframes po-ticket { 0% { opacity: 0; transform: translateY(70px) rotate(-3deg) } 70% { transform: translateY(-4px) rotate(0.4deg) } 100% { opacity: 1; transform: none } }
 @keyframes po-bar { from { transform: scaleY(0) } to { transform: scaleY(1) } }
