@@ -269,7 +269,7 @@ function Offer({
       strong: "text-[#0a0a0a]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full bg-[#f4f3ef] text-[#0a0a0a]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full bg-[#f4f3ef] text-[#0a0a0a]">
         <div className="flex items-center justify-between border-b border-[#0a0a0a]/10 px-5 py-4 @3xl:px-10" style={anim("po-fade", 0, 700)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto shrink-0" />
@@ -309,7 +309,7 @@ function Offer({
       strong: "text-[#8FC7EF]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#050c13] text-white">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#050c13] text-white">
         <div className="absolute inset-0 scale-125 opacity-30 blur-2xl" style={anim("po-fade", 0, 1600)}>{photo}</div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#050c13]/60 via-[#050c13]/80 to-[#050c13]" />
         <div className="relative z-10 flex min-h-full items-center justify-center px-4 py-10 @3xl:py-16">
@@ -353,7 +353,7 @@ function Offer({
       strong: "text-[#0B1620]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#8FC7EF] text-[#0B1620]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#8FC7EF] text-[#0B1620]">
         <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,26cqw,13rem)] leading-[1] font-black tracking-[-0.05em] whitespace-nowrap uppercase opacity-[0.08] select-none" style={anim("po-fade", 200, 1400)}>{who}</p>
         <div className="relative z-10 mx-auto max-w-[1000px] px-5 pt-6 pb-12 @3xl:px-10 @3xl:pt-10">
           <div className="flex items-center justify-between" style={anim("po-fade", 100, 700)}>
@@ -397,7 +397,7 @@ function Offer({
       strong: "text-[#f4f3ef]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0b3d2a] text-white">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#0b3d2a] text-white">
         {/* Solid header: the logo and the access tag sit above the pitch, never on its lines. */}
         <div className="relative z-20 border-b-2 border-white/25 bg-[#06281b]">
           <div className="mx-auto flex max-w-[960px] items-center justify-between px-5 py-4 @3xl:px-10" style={anim("po-fade", 100, 700)}>
@@ -459,7 +459,7 @@ function Offer({
       strong: "text-[#1a1a1a]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full bg-[#efe9db] text-[#1a1a1a]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full bg-[#efe9db] text-[#1a1a1a]">
         <div className="mx-auto max-w-[980px] px-5 pt-6 pb-12 @3xl:px-10">
           <div className="border-y-4 border-double border-[#1a1a1a] py-3 text-center" style={anim("po-fade", 0, 800)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -501,7 +501,7 @@ function Offer({
       strong: "text-[#e9c97f]",
     };
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0a0a0a] text-[#f3ead6]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#0a0a0a] text-[#f3ead6]">
         <div className="pointer-events-none absolute inset-3 border @3xl:inset-6" style={{ borderColor: `${gold}66`, ...anim("po-fade", 100, 1400) }} />
         <div className="pointer-events-none absolute inset-5 border @3xl:inset-8" style={{ borderColor: `${gold}22`, ...anim("po-fade", 300, 1400) }} />
         <div className="relative z-10 mx-auto max-w-[520px] px-9 py-14 text-center @3xl:py-20">
@@ -512,7 +512,7 @@ function Offer({
           <div className="mx-auto mt-8 aspect-[4/5] w-[70%] overflow-hidden border p-1.5" style={{ borderColor: `${gold}88`, ...anim("po-iris", 1000, 1400) }}><div className="h-full w-full overflow-hidden">{photo}</div></div>
           <p className="mt-8 text-[11px] tracking-[0.3em] uppercase opacity-60" style={anim("po-rise", 1700, 800)}>{t.prepared}</p>
           <h1 className="mt-2 text-3xl leading-[1.05] font-light tracking-[0.02em]" style={anim("po-rise", 1800, 900)}>{who}</h1>
-          <p className="mt-1 text-sm italic opacity-70" style={anim("po-rise", 1900, 900)}>{t.headline}</p>
+          <p className="mt-1 text-sm opacity-70" style={anim("po-rise", 1900, 900)}>{t.headline}</p>
           <p className="mt-5 text-sm leading-relaxed opacity-65" style={anim("po-rise", 2000, 900)}>{t.body}</p>
           <div className="mx-auto my-8 h-px w-16" style={{ background: gold }} />
           <p className="mb-6 text-lg font-semibold tracking-wide">{title}</p>
@@ -526,7 +526,7 @@ function Offer({
   /* ------------------------------ NOIR ------------------------------ */
   if (design === "noir")
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0a0a0a] text-white">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#0a0a0a] text-white">
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black" style={{ animation: "po-curtain 2300ms ease 0ms both" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-white.svg" alt="" className="h-5 w-auto" style={{ animation: "po-wordmark 1500ms cubic-bezier(.2,.7,.2,1) 150ms both" }} />
@@ -570,7 +570,7 @@ function Offer({
   /* ----------------------------- ATELIER ---------------------------- */
   if (design === "atelier")
     return (
-      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#ece6dc] text-[#1b1713]">
+      <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#ece6dc] text-[#1b1713]">
         <div className="grid min-h-full @3xl:grid-cols-[1fr_1.05fr]">
           <div className="flex items-center justify-center px-7 pt-9 @3xl:px-14 @3xl:py-14">
             <div className="relative w-full max-w-[420px]">
@@ -610,7 +610,7 @@ function Offer({
 
   /* ----------------------------- MATCHDAY --------------------------- */
   return (
-    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0B1620] text-[#12202b]">
+    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#0B1620] text-[#12202b]">
       <div className="pointer-events-none absolute inset-0 opacity-[0.12]" style={{ backgroundImage: "repeating-linear-gradient(90deg, #8FC7EF 0 1px, transparent 1px 64px)" }} />
       <div className="relative z-10 flex min-h-full items-center justify-center px-4 py-10 @3xl:py-16">
         <div className="w-full max-w-[460px] drop-shadow-[0_30px_50px_rgba(0,0,0,0.55)]" style={anim("po-ticket", 200, 1300)}>
@@ -666,7 +666,7 @@ export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Off
   const t = T[rest.lang ?? "en"];
   const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0);
   return (
-    <div className="flex min-h-full flex-col [&>.po-root]:flex-1">
+    <div lang={rest.lang ?? "en"} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">
       <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />
       <Offer {...rest} timeLeft={left} />
     </div>

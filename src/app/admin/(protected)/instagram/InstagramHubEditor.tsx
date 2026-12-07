@@ -95,7 +95,7 @@ export default function InstagramHubEditor({ initial }: { initial: HubConfig }) 
 
   const rtl = lang !== "en";
   const hub = (
-        <div className="bg-[#0b0a09] text-white">
+        <div lang={lang} dir={rtl ? "rtl" : "ltr"} className="site-font bg-[#0b0a09] text-white">
           <div className="px-5 pt-5">
             <div className="flex items-center justify-between">
               <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Capitres on Instagram">

@@ -840,3 +840,16 @@ body.admin-font-inter {
 @keyframes pp-big { from { opacity: 0; transform: scale(1.35); letter-spacing: 0.1em } to { opacity: 1; transform: none; letter-spacing: -0.06em } }
 @keyframes pp-slide { from { opacity: 0; transform: translateX(40px) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { .pp-root * { animation-duration: 1ms !important; animation-delay: 0ms !important } }
+
+/* The site's own fonts (Schrifted for Latin, Noto Kufi Arabic for Arabic and Kurdish) for anything that previews or
+   reproduces the storefront inside the dashboard. Storefront pages already get these from <html>. */
+.site-font {
+  --font-display-active: var(--font-schrifted), system-ui, sans-serif;
+  --font-body-active: var(--font-schrifted), system-ui, sans-serif;
+  font-family: var(--font-body-active);
+}
+.site-font[lang="ar"],
+.site-font[lang="ku"] {
+  --font-display-active: var(--font-noto-ar), system-ui, sans-serif;
+  --font-body-active: var(--font-noto-ar), system-ui, sans-serif;
+}

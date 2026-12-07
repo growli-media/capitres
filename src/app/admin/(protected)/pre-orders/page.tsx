@@ -1,32 +1,24 @@
 import type { Metadata } from "next";
-import {
-  CheckCircle,
-  CurrencyCircleDollar,
-  Eye,
-  FileXls,
-  LinkSimple,
-  UploadSimple,
-  Wrench,
-} from "@phosphor-icons/react/dist/ssr";
+import { CheckCircle, CurrencyCircleDollar, Eye, FileXls, LinkSimple, UploadSimple } from "@phosphor-icons/react/dist/ssr";
 import { glassCard } from "../../glass";
 import PreOrderTool from "./PreOrderTool";
 import { catalog } from "@/lib/catalog";
 import { toOfferProduct } from "@/components/preorder/offer-product";
 import { getSession } from "@/lib/admin/auth";
 import { getUserById } from "@/lib/admin/users";
+import { listPreorderLinks } from "@/lib/preorder/store";
 
 export const metadata: Metadata = { title: "Pre-orders" };
-
-/** Everything on this page is SAMPLE content (made-up names and numbers) so the finished feature can be seen
- * before it exists. Nothing here reads or writes any real data. */
-const STATS = [
-  { icon: LinkSimple, label: "Links sent", value: "128", note: "this month" },
-  { icon: Eye, label: "Opened", value: "86%", note: "110 of 128" },
-  { icon: CheckCircle, label: "Pre-orders placed", value: "47", note: "37% of sent" },
-  { icon: CurrencyCircleDollar, label: "Pre-order revenue", value: "IQD 3,415,000", note: "after 10,000 IQD off", amount: true },
-];
+export const dynamic = "force-dynamic";
 
 export default async function PreOrdersPage() {
+  const overview = await listPreorderLinks().catch(() => ({ rows: [], sent: 0, opened: 0, ordered: 0, revenue: 0 }));
+  const STATS = [
+    { icon: LinkSimple, label: "Links sent", value: String(overview.sent), note: "all time" },
+    { icon: Eye, label: "Opened", value: overview.sent ? `${Math.round((overview.opened / overview.sent) * 100)}%` : "0%", note: `${overview.opened} of ${overview.sent}` },
+    { icon: CheckCircle, label: "Pre-orders placed", value: String(overview.ordered), note: overview.sent ? `${Math.round((overview.ordered / overview.sent) * 100)}% of sent` : "of sent" },
+    { icon: CurrencyCircleDollar, label: "Pre-order revenue", value: `IQD ${overview.revenue.toLocaleString("en-US")}`, note: "paid orders with a link code", amount: true },
+  ];
   // Read-only: the live catalogue, so the preview and the product picker use your real products.
   const catalogue = await catalog.getProducts().catch(() => []);
   const products = catalogue.filter((p) => !p.giftCard).map(toOfferProduct);
@@ -38,16 +30,10 @@ export default async function PreOrdersPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Pre-orders</h1>
-        <span className="flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1 text-xs font-bold text-red-600 dark:bg-red-400/15 dark:text-red-300">
-          <Wrench size={12} weight="bold" /> Under maintenance
-        </span>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Pre-orders</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-        Private, one-per-customer links tied to a phone number, expiring after a few days, with 10,000 IQD off and a
-        fast checkout. <strong className="font-semibold">Everything below is sample content</strong> showing how the
-        finished page will look. The numbers and the list are samples. You can already pick a product and a look, preview the customer page, and generate a demo link.
+        Private links for one customer each. A link is saved, closes by itself after the days you choose, and comes with
+        its own discount code that works once. Deposits through Wayl switch on later; for now these orders are pay on delivery.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -81,7 +67,7 @@ export default async function PreOrdersPage() {
       </section>
 
       <div className="mt-6">
-        <PreOrderTool products={products} defaultName={defaultName} />
+        <PreOrderTool products={products} rows={overview.rows} defaultName={defaultName} />
       </div>
     </div>
   );

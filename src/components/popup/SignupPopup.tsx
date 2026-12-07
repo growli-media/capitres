@@ -85,7 +85,7 @@ function Form({ lang, mode, percent, onSubmit, skin, onClose, extra }: { percent
         <p className={`text-2xl font-black tracking-tight ${skin.text}`}>{t.doneTitle}</p>
         <p className={`text-sm leading-relaxed ${skin.sub}`}>{t.doneBody}</p>
         <div className={`flex items-center justify-between gap-3 border-2 border-dashed px-4 py-3 ${skin.ring}`}>
-          <div><p className={`text-[10px] tracking-[0.2em] uppercase ${skin.sub}`}>{t.code}</p><p className={`font-mono text-lg font-bold ${skin.text}`} dir="ltr">{code}</p></div>
+          <div><p className={`text-[10px] tracking-[0.2em] uppercase ${skin.sub}`}>{t.code}</p><p className={`text-lg font-bold tabular-nums ${skin.text}`} dir="ltr">{code}</p></div>
           <button type="button" onClick={() => { navigator.clipboard?.writeText(code).catch(() => {}); setCopied(true); }} className={`cursor-pointer text-xs font-bold tracking-wider uppercase ${skin.text}`}>{copied ? t.copied : t.copy}</button>
         </div>
         {extra?.(code)}
@@ -124,13 +124,13 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
   ) : (
     <div className="h-full w-full bg-gradient-to-br from-[#5A7387] to-[#1B3445]" />
   );
-  const root = "pp-root @container absolute inset-0 z-30";
+  const root = "site-font pp-root @container absolute inset-0 z-30";
 
   if (design === "classic") {
     const skin: Skin = { input: "h-12 w-full border border-[#b7b5ac] bg-white px-4 text-sm outline-none transition-colors focus:border-[#0a0a0a]", btn: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#0a0a0a] text-[13px] font-semibold tracking-[0.14em] text-[#f4f3ef] uppercase transition-colors hover:bg-[#2a2926]", ghost: "mx-auto block cursor-pointer text-xs font-semibold tracking-[0.12em] text-[#0a0a0a]/55 uppercase hover:text-[#0a0a0a]", text: "text-[#0a0a0a]", sub: "text-[#0a0a0a]/60", ring: "border-[#0a0a0a]/30" };
     const perks = [t.perk1, t.perk2, t.perk3];
     return (
-      <div dir={dir} className={`${root} flex items-center justify-center p-4`} style={anim("po-fade", 0, 400)} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <div dir={dir} lang={lang} className={`${root} flex items-center justify-center p-4`} style={anim("po-fade", 0, 400)} onKeyDown={(e) => e.key === "Escape" && onClose()}>
         <div className="absolute inset-0 bg-[#0a0a0a]/60 backdrop-blur-[2px]" onClick={onClose} />
         <div className="relative grid max-h-full w-full max-w-[880px] grid-rows-[auto_1fr] overflow-y-auto bg-[#f4f3ef] text-[#0a0a0a] shadow-[0_40px_100px_rgba(0,0,0,0.5)] @3xl:grid-cols-[0.9fr_1fr] @3xl:grid-rows-1" style={anim("pp-pop", 100, 700)} role="dialog" aria-modal="true" aria-label={t.title}>
           {closeBtn(onClose, "bg-white/85 text-[#0a0a0a] hover:bg-white @3xl:bg-transparent")}
@@ -163,7 +163,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
   if (design === "corner") {
     const skin: Skin = { input: "h-11 w-full rounded-xl border border-black/15 bg-white px-3.5 text-sm outline-none focus:border-black", btn: "flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[#0a0a0a] text-[12px] font-bold tracking-[0.12em] text-white uppercase hover:bg-[#2a2926]", ghost: "mx-auto block cursor-pointer text-[11px] font-semibold text-black/50 hover:text-black", text: "text-[#0a0a0a]", sub: "text-black/55", ring: "border-black/25" };
     return (
-      <div dir={dir} className={`${root} pointer-events-none flex items-end p-3 @3xl:p-6`}>
+      <div dir={dir} lang={lang} className={`${root} pointer-events-none flex items-end p-3 @3xl:p-6`}>
         <div className="pointer-events-auto relative w-full max-w-[360px] rounded-2xl bg-white p-4 text-[#0a0a0a] shadow-[0_20px_60px_rgba(0,0,0,0.35)] ring-1 ring-black/10" style={anim("po-rise", 0, 700)} role="dialog" aria-label={t.title}>
           {closeBtn(onClose, "text-black/50 hover:text-black")}
           <div className="flex gap-3 pe-6">
@@ -179,7 +179,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
   if (design === "noir") {
     const skin: Skin = { input: "h-12 w-full border-0 border-b border-white/40 bg-transparent px-0 text-base text-white outline-none placeholder:text-white/35 focus:border-white", btn: "flex h-13 w-full cursor-pointer items-center justify-center bg-white text-[13px] font-bold tracking-[0.2em] text-black uppercase hover:bg-[#8FC7EF]", ghost: "mx-auto block cursor-pointer text-xs tracking-[0.18em] text-white/50 uppercase hover:text-white", text: "text-white", sub: "text-white/55", ring: "border-white/35" };
     return (
-      <div dir={dir} className={`${root} overflow-y-auto bg-[#0a0a0a] text-white`} style={anim("po-fade", 0, 500)} role="dialog" aria-modal="true" aria-label={t.title}>
+      <div dir={dir} lang={lang} className={`${root} overflow-y-auto bg-[#0a0a0a] text-white`} style={anim("po-fade", 0, 500)} role="dialog" aria-modal="true" aria-label={t.title}>
         {closeBtn(onClose, "text-white/60 hover:text-white")}
         <div className="absolute inset-0 opacity-30"><div className="h-full w-full" style={anim("po-ken", 100, 4000)}>{photo}</div></div>
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/50" />
@@ -197,7 +197,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
   if (design === "sheet") {
     const skin: Skin = { input: "h-12 w-full rounded-2xl border border-white/15 bg-white/8 px-4 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#8FC7EF]", btn: "flex h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-[#8FC7EF] text-[13px] font-bold tracking-[0.1em] text-[#0B1620] uppercase hover:bg-[#a6d4f3]", ghost: "mx-auto block cursor-pointer text-xs font-semibold text-white/55 hover:text-white", text: "text-white", sub: "text-white/55", ring: "border-[#8FC7EF]/50" };
     return (
-      <div dir={dir} className={`${root} flex items-end justify-center @3xl:items-center`} style={anim("po-fade", 0, 350)}>
+      <div dir={dir} lang={lang} className={`${root} flex items-end justify-center @3xl:items-center`} style={anim("po-fade", 0, 350)}>
         <div className="absolute inset-0 bg-black/50 backdrop-blur-[3px]" onClick={onClose} />
         <div className="relative w-full max-w-[480px] rounded-t-[28px] bg-[#0B1620] px-6 pt-3 pb-7 text-white shadow-2xl @3xl:rounded-[28px] @3xl:pt-8" style={anim("pp-sheet", 100, 700)} role="dialog" aria-modal="true" aria-label={t.title}>
           <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-white/25 @3xl:hidden" />
@@ -216,7 +216,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
   /* card */
   const skin: Skin = { input: "h-12 w-full border border-[#b7b5ac] bg-white px-4 text-sm outline-none focus:border-[#0B1620]", btn: "flex h-12 w-full cursor-pointer items-center justify-center bg-[#0B1620] text-[13px] font-bold tracking-[0.16em] text-[#8FC7EF] uppercase hover:bg-[#12202b]", ghost: "mx-auto block cursor-pointer text-xs font-semibold tracking-[0.12em] text-[#0B1620]/55 uppercase hover:text-[#0B1620]", text: "text-[#0B1620]", sub: "text-[#0B1620]/60", ring: "border-[#0B1620]/30" };
   return (
-    <div dir={dir} className={`${root} flex items-center justify-center overflow-y-auto p-4`} style={anim("po-fade", 0, 400)}>
+    <div dir={dir} lang={lang} className={`${root} flex items-center justify-center overflow-y-auto p-4`} style={anim("po-fade", 0, 400)}>
       <div className="absolute inset-0 bg-[#050c13]/70 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-[420px]" role="dialog" aria-modal="true" aria-label={t.title}>
         <div className="relative z-10 mx-auto -mb-10 aspect-[1.6/1] w-[86%] rotate-[-4deg] overflow-hidden rounded-2xl bg-gradient-to-br from-[#1b2630] via-[#0a0a0a] to-[#1b2630] p-5 text-white shadow-[0_24px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/15" style={anim("pp-drop", 150, 1000)}>

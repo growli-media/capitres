@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowClockwise, ArrowSquareOut, Check, CheckCircle, Clock, Copy, WhatsappLogo } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
 import PhoneFrame from "../components/PhoneFrame";
@@ -8,22 +9,15 @@ import { BrowserFrame, DeviceToggle, type Device } from "../components/DeviceFra
 import LookThumb from "@/components/preorder/LookThumb";
 import PrivateOffer from "@/components/preorder/PrivateOffer";
 import { OFFER_DESIGNS, type OfferDesign, type OfferLang, type OfferProduct } from "@/components/preorder/types";
+import type { PreorderRow, LinkStatus } from "@/lib/preorder/store";
+import { createLink, closeLink } from "./actions";
 
-type Status = "Ordered" | "Opened" | "Sent" | "Expired" | "New";
-type Row = { name: string; phone: string; code: string; status: Status; item: string; left: string };
-
-const SAMPLE_ROWS: Row[] = [
-  { name: "Ali H.", phone: "+964 750 ••• 4821", code: "k7Qm3xRt9aBc", status: "Ordered", item: "Iraq 84 Jersey · L", left: "—" },
-  { name: "Zainab M.", phone: "+964 771 ••• 0937", code: "Vd28LwPaQe4N", status: "Opened", item: "—", left: "2 days left" },
-  { name: "Omar K.", phone: "+964 780 ••• 5512", code: "Qx9s1HbEuT7y", status: "Sent", item: "—", left: "6 days left" },
-  { name: "Hassan R.", phone: "+964 770 ••• 3349", code: "Ba6j2NfWvX8h", status: "Expired", item: "—", left: "Expired" },
-];
-const STATUS_STYLE: Record<Status, string> = {
+const STATUS_STYLE: Record<LinkStatus, string> = {
   Ordered: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   Opened: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  Sent: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
+  Sent: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
   Expired: "bg-red-500/15 text-red-600 dark:text-red-300",
-  New: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+  Closed: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
 };
 const LAST_PRODUCT = "capitres-preorder-last-product";
 /** Status-bar colour that matches the top of each look. */
@@ -35,12 +29,6 @@ const BAR: Record<OfferDesign, { bg: string; tone: "light" | "dark" }> = {
 const LAST_DESIGN = "capitres-preorder-last-design";
 
 const field = `h-11 w-full px-3 ${glassInput}`;
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-const makeCode = () => {
-  const b = new Uint8Array(12);
-  crypto.getRandomValues(b);
-  return Array.from(b, (x) => ALPHABET[x % ALPHABET.length]).join("");
-};
 const maskPhone = (p: string) => {
   const d = p.replace(/\D/g, "");
   return d.length >= 7 ? `+${d.slice(0, 3)} ${d.slice(3, 6)} ••• ${d.slice(-4)}` : p || "—";
@@ -59,9 +47,12 @@ function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string
   );
 }
 
-/** Choose product, choose the look, enter the customer, generate. DEMO links: they open the customer page with
- * the chosen product/design and carry everything in the link itself; nothing is stored. */
-export default function PreOrderTool({ products, defaultName = "" }: { products: OfferProduct[]; defaultName?: string }) {
+/** Choose product, choose the look, enter the customer, create the link. Links are saved, expire, and carry their own
+ * one-use discount code. The list below is the real list. */
+export default function PreOrderTool({ products, rows, defaultName = "" }: { products: OfferProduct[]; rows: PreorderRow[]; defaultName?: string }) {
+  const router = useRouter();
+  const [pending, startCreate] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
   const [lastSlug, setLastSlug] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
   const [design, setDesign] = useState<OfferDesign>("classic");
@@ -72,11 +63,12 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
-  const [deposit, setDeposit] = useState("30");
+  // Deposits switch on together with Wayl; until then every link is pay-on-delivery (deposit 0).
+
   const [maxQty, setMaxQty] = useState("3");
-  const [rows, setRows] = useState<Row[]>(SAMPLE_ROWS);
   const [result, setResult] = useState<{ url: string; name: string; phone: string; days: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [rowCopied, setRowCopied] = useState<string | null>(null);
 
   useEffect(() => {
     // Remembered choices live in this browser only.
@@ -102,7 +94,7 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
   const product = products.find((p) => p.slug === slug) ?? null;
   const d = Math.max(0, Math.min(100000, Number(discount) || 0));
   const nDays = Math.max(1, Math.min(30, Number(days) || 7));
-  const dep = deposit === "" ? 30 : Math.max(0, Math.min(100, Number(deposit) || 0));
+  const dep = 0;
   const nQty = Math.max(1, Math.min(10, Number(maxQty) || 3));
 
   const pickDesign = (v: OfferDesign) => {
@@ -113,15 +105,28 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
 
   const generate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!product) return;
-    const code = makeCode();
-    const q = new URLSearchParams({ c: code, n: name.trim() || "friend", d: String(d), e: String(nDays), p: product.slug, v: design, x: String(dep), m: String(nQty) });
-    const url = `${window.location.origin}/${lang}/o?${q.toString()}`;
-    setResult({ url, name: name.trim(), phone, days: String(nDays) });
-    setCopied(false);
-    setLastSlug(product.slug);
-    try { localStorage.setItem(LAST_PRODUCT, product.slug); } catch {}
-    setRows((r) => [{ name: name.trim() || "New customer", phone: maskPhone(phone), code, status: "New", item: product.title.en, left: `${nDays} days left` }, ...r]);
+    if (!product || pending) return;
+    setErr(null);
+    startCreate(async () => {
+      const r = await createLink({ name: name.trim(), phone, slug: product.slug, design, lang, discount: d, days: nDays, maxQty: nQty });
+      if (!r.ok) return setErr(r.error);
+      setResult({ url: `${window.location.origin}${r.path}`, name: name.trim(), phone, days: String(nDays) });
+      setCopied(false);
+      setLastSlug(product.slug);
+      try { localStorage.setItem(LAST_PRODUCT, product.slug); } catch {}
+      router.refresh();
+    });
+  };
+
+  const copyRow = async (r: PreorderRow) => {
+    const url = `${window.location.origin}/${r.lang}/o?c=${r.code}`;
+    try { await navigator.clipboard.writeText(url); } catch {}
+    setRowCopied(r.code);
+    setTimeout(() => setRowCopied((c) => (c === r.code ? null : c)), 2000);
+  };
+  const close = (r: PreorderRow) => {
+    if (!window.confirm(`Close the link for ${r.name || "this customer"}? It stops working right away.`)) return;
+    startCreate(async () => { await closeLink(r.code); router.refresh(); });
   };
 
   const copy = async () => {
@@ -215,19 +220,20 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+964 750 000 0000" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Link closes after (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
-            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit to pay now (% of the total, 0 = pay on delivery)</span><input value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" className={field} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit to pay now</span><input value="Pay on delivery for now" disabled readOnly className={`${field} opacity-60`} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Most pieces one person can order</span><input value={maxQty} onChange={(e) => setMaxQty(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className={field} /></label>
+            {err && <p role="alert" className="text-sm font-medium text-red-600 sm:col-span-2 dark:text-red-400">{err}</p>}
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <button
                 type="submit"
-                disabled={!product}
+                disabled={!product || pending}
                 className="flex h-12 cursor-pointer items-center gap-3 rounded-full bg-gradient-to-b from-[#2A4A61] to-[#1B3445] ps-4 pe-6 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(27,52,69,0.8)] transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:scale-100 dark:from-[#8FC7EF] dark:to-[#6fb1de] dark:text-[#0B1620]"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 dark:bg-[#0B1620]/15">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-4 dark:invert" />
                 </span>
-                Generate private link
+                {pending ? "Creating..." : "Create private link"}
               </button>
               <span className="text-xs text-slate-500 dark:text-slate-400">{product ? `For ${product.title.en}, ${OFFER_DESIGNS.find((o) => o.id === design)?.name} look.` : "Choose a product first."}</span>
             </div>
@@ -246,7 +252,7 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
                 <a href={wa} target="_blank" rel="noopener noreferrer" aria-disabled={!hasPhone} className={`flex h-9 items-center gap-2 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary} ${hasPhone ? "" : "pointer-events-none opacity-50"}`}><WhatsappLogo size={15} /> Send on WhatsApp</a>
                 <a href={result.url} target="_blank" rel="noopener noreferrer" className={`flex h-9 items-center gap-2 px-4 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary}`}><ArrowSquareOut size={15} /> Open what the customer sees</a>
               </div>
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Demo link: the page opens exactly as shown, but the link is not stored or limited to one phone yet.</p>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Saved. The link closes by itself after {result.days} days, and its discount code works once.</p>
             </div>
           )}
         </section>
@@ -255,7 +261,7 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
         <section className={`${glassCard} overflow-hidden`}>
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Private links</h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Sample data</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{rows.length} {rows.length === 1 ? "link" : "links"}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -264,18 +270,30 @@ export default function PreOrderTool({ products, defaultName = "" }: { products:
                   <th className="px-5 py-2 text-start font-semibold">Customer</th>
                   <th className="px-3 py-2 text-start font-semibold">Status</th>
                   <th className="px-3 py-2 text-start font-semibold">Product</th>
-                  <th className="px-5 py-2 text-start font-semibold">Time</th>
+                  <th className="px-3 py-2 text-start font-semibold">Time</th>
+                  <th className="px-5 py-2" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.length === 0 && (
+                  <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">No links yet. Create the first one above.</td></tr>
+                )}
+                {rows.map((r) => {
+                  const live = r.status === "Sent" || r.status === "Opened";
+                  const left = r.status === "Ordered" ? "Ordered" : r.status === "Closed" ? "Closed" : r.status === "Expired" ? "Expired" : `${Math.max(1, r.daysLeft)} days left`;
+                  return (
                   <tr key={r.code} className="border-t border-slate-300/30 dark:border-white/10">
-                    <td className="px-5 py-3"><p className="font-medium text-slate-800 dark:text-slate-100">{r.name}</p><p className="text-xs text-slate-500 dark:text-slate-400">{r.phone}</p></td>
+                    <td className="px-5 py-3"><p className="font-medium text-slate-800 dark:text-slate-100">{r.name || "—"}</p><p className="text-xs text-slate-500 dark:text-slate-400">{maskPhone(r.phone)}</p></td>
                     <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[r.status]}`}>{r.status}</span></td>
-                    <td className="px-3 py-3 text-slate-600 dark:text-slate-300">{r.item}</td>
-                    <td className="px-5 py-3 text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-1"><Clock size={12} />{r.left}</span></td>
+                    <td className="px-3 py-3 text-slate-600 dark:text-slate-300">{products.find((p) => p.slug === r.productSlug)?.title.en ?? r.productSlug}</td>
+                    <td className="px-3 py-3 text-slate-500 dark:text-slate-400"><span className="inline-flex items-center gap-1"><Clock size={12} />{left}</span></td>
+                    <td className="px-5 py-3 text-end whitespace-nowrap">
+                      <button type="button" onClick={() => copyRow(r)} className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-white/50 dark:text-slate-200 dark:hover:bg-white/10">{rowCopied === r.code ? "Copied" : "Copy link"}</button>
+                      {live && <button type="button" onClick={() => close(r)} disabled={pending} className="cursor-pointer rounded-full px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-300">Close</button>}
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
