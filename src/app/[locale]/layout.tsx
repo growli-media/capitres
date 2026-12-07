@@ -21,6 +21,7 @@ import RouteWipe from "@/components/motion/RouteWipe";
 import AnalyticsScripts from "@/components/analytics/AnalyticsScripts";
 import PageviewTracker from "@/components/analytics/PageviewTracker";
 import VisitTracker from "@/components/analytics/VisitTracker";
+import PopupHost from "@/components/popup/PopupHost";
 import "../globals.css";
 
 /**
@@ -173,6 +174,7 @@ export default async function LocaleLayout({
             <Footer />
             <CartDrawer />
             <CookieNotice />
+            <PopupHost />
             <RouteWipe />
           </CurrencyProvider>
         </NextIntlClientProvider>

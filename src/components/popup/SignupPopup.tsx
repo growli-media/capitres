@@ -41,23 +41,42 @@ const T: Record<PopupLang, Record<string, string>> = {
   },
 };
 
+export type SubmitFn = (email: string, phone: string) => Promise<string | null>;
+
+/** Text for a language with the discount number swapped in (the base copy is written for 10%). */
+function tFor(lang: PopupLang, percent: number): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(T[lang])) out[k] = v.replace(/10%/g, `${percent}%`);
+  return out;
+}
+
 const anim = (name: string, delay = 0, dur = 700): CSSProperties => ({ animation: `${name} ${dur}ms cubic-bezier(.2,.7,.2,1) ${delay}ms both` });
 
 type Skin = { input: string; btn: string; ghost: string; text: string; sub: string; ring: string };
 
 /** The signup form shared by every look: email (and optionally WhatsApp), then the code. Demo only: nothing is sent. */
-function Form({ lang, mode, skin, onClose, extra }: { lang: PopupLang; mode: PopupMode; skin: Skin; onClose: () => void; extra?: (code: string) => ReactNode }) {
-  const t = T[lang];
+function Form({ lang, mode, percent, onSubmit, skin, onClose, extra }: { percent: number; onSubmit?: SubmitFn; lang: PopupLang; mode: PopupMode; skin: Skin; onClose: () => void; extra?: (code: string) => ReactNode }) {
+  const t = tFor(lang, percent);
+  const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [bad, setBad] = useState(false);
   const [done, setDone] = useState(false);
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState("");
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setBad(true);
-    setCode("CLUB10-" + Math.random().toString(36).slice(2, 6).toUpperCase());
+    if (!onSubmit) {
+      setCode("CLUB" + percent + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
+      return setDone(true);
+    }
+    setBusy(true);
+    const got = await onSubmit(email.trim(), phone.trim());
+    setBusy(false);
+    if (!got) return setBad(true);
+    setCode(got);
     setDone(true);
   };
   if (done)
@@ -78,7 +97,7 @@ function Form({ lang, mode, skin, onClose, extra }: { lang: PopupLang; mode: Pop
       <input value={email} onChange={(e) => { setEmail(e.target.value); setBad(false); }} type="email" inputMode="email" autoComplete="email" placeholder={t.email} aria-label={t.email} dir="ltr" className={`${skin.input} text-start`} />
       {mode === "email-phone" && <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder={t.phone} aria-label={t.phone} dir="ltr" className={`${skin.input} text-start`} />}
       {bad && <p role="alert" className="text-xs font-semibold text-[#e0564a]">{t.err}</p>}
-      <button type="submit" className={skin.btn}>{t.cta}</button>
+      <button type="submit" disabled={busy} className={`${skin.btn} disabled:opacity-60`}>{t.cta}</button>
       <button type="button" onClick={onClose} className={skin.ghost}>{t.no}</button>
       <p className={`text-center text-[11px] ${skin.sub}`}>{t.fine}</p>
     </form>
@@ -90,8 +109,8 @@ const closeBtn = (onClose: () => void, cls: string) => (
 );
 
 /** The popup itself. It fills its container (absolute, inset-0), so the lab can place it over a phone or a browser. */
-export default function SignupPopup({ design, lang, mode, image, productName = null, onClose }: { design: PopupDesign; lang: PopupLang; mode: PopupMode; image: string | null; /** The product page the visitor is on (shown on the picture). Null on other pages. */ productName?: string | null; onClose: () => void }) {
-  const t = T[lang];
+export default function SignupPopup({ design, lang, mode, image, productName = null, percent = 10, onSubmit, onClose }: { percent?: number; /** Real site: saves the email and returns the code. Omit for the demo (nothing is sent). */ onSubmit?: SubmitFn; design: PopupDesign; lang: PopupLang; mode: PopupMode; image: string | null; /** The product page the visitor is on (shown on the picture). Null on other pages. */ productName?: string | null; onClose: () => void }) {
+  const t = tFor(lang, percent);
   const dir = lang === "en" ? "ltr" : "rtl";
   const photo = image ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -118,7 +137,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
           {/* The product the visitor is looking at, whole, with its name and a 10% seal on the picture. */}
           <div className="relative overflow-hidden bg-[#eceae4] @3xl:aspect-[4/5]">
             <div className="h-full w-full" style={anim("po-ken", 150, 2600)}>{full}</div>
-            <span className="absolute start-3 top-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#0a0a0a] text-[15px] font-black tracking-tight text-[#f4f3ef] shadow-lg" dir="ltr" style={anim("pp-big", 600, 900)}>-10%</span>
+            <span className="absolute start-3 top-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#0a0a0a] text-[15px] font-black tracking-tight text-[#f4f3ef] shadow-lg" dir="ltr" style={anim("pp-big", 600, 900)}>-{percent}%</span>
             {productName && (
               <span className="absolute inset-x-3 bottom-3 truncate bg-[#f4f3ef]/92 px-3 py-2 text-[11px] font-bold tracking-[0.16em] uppercase backdrop-blur" style={anim("po-rise", 800, 700)}>{productName}</span>
             )}
@@ -134,7 +153,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
                 </li>
               ))}
             </ul>
-            <div style={anim("po-rise", 650, 700)}><Form lang={lang} mode={mode} skin={skin} onClose={onClose} /></div>
+            <div style={anim("po-rise", 650, 700)}><Form lang={lang} mode={mode} percent={percent} onSubmit={onSubmit} skin={skin} onClose={onClose} /></div>
           </div>
         </div>
       </div>
@@ -151,7 +170,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
             <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg">{photo}</div>
             <div><p className="text-[10px] font-semibold tracking-[0.2em] uppercase opacity-50">{t.eyebrow}</p><p className="mt-0.5 text-base leading-tight font-extrabold">{t.title}</p></div>
           </div>
-          <div className="mt-3"><Form lang={lang} mode={mode} skin={skin} onClose={onClose} /></div>
+          <div className="mt-3"><Form lang={lang} mode={mode} percent={percent} onSubmit={onSubmit} skin={skin} onClose={onClose} /></div>
         </div>
       </div>
     );
@@ -167,9 +186,9 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
         <div className="po-grain pointer-events-none absolute inset-0" />
         <div className="relative z-10 mx-auto flex min-h-full max-w-[560px] flex-col justify-center gap-6 px-8 py-12 text-center">
           <p className="text-[11px] tracking-[0.34em] uppercase text-white/60" style={anim("po-rise", 300, 700)}>{t.eyebrow}</p>
-          <p className="text-[clamp(6rem,38cqw,12rem)] leading-[0.8] font-black tracking-[-0.06em]" dir="ltr" style={anim("pp-big", 150, 1100)}>10%</p>
-          <p className="text-xl font-light tracking-wide" style={anim("po-rise", 700, 800)}>{t.title.replace(/^10%\s*/, "")}</p>
-          <div className="text-start" style={anim("po-rise", 900, 800)}><Form lang={lang} mode={mode} skin={skin} onClose={onClose} /></div>
+          <p className="text-[clamp(6rem,38cqw,12rem)] leading-[0.8] font-black tracking-[-0.06em]" dir="ltr" style={anim("pp-big", 150, 1100)}>{percent}%</p>
+          <p className="text-xl font-light tracking-wide" style={anim("po-rise", 700, 800)}>{t.title.replace(/^\d+%\s*/, "")}</p>
+          <div className="text-start" style={anim("po-rise", 900, 800)}><Form lang={lang} mode={mode} percent={percent} onSubmit={onSubmit} skin={skin} onClose={onClose} /></div>
         </div>
       </div>
     );
@@ -184,11 +203,11 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
           <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-white/25 @3xl:hidden" />
           {closeBtn(onClose, "hidden bg-white/10 text-white @3xl:flex")}
           <div className="mb-4 flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#8FC7EF] text-xl font-black text-[#0B1620]" dir="ltr">10%</div>
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#8FC7EF] text-xl font-black text-[#0B1620]" dir="ltr">{percent}%</div>
             <div><p className="text-[10px] font-semibold tracking-[0.22em] text-[#8FC7EF] uppercase">{t.eyebrow}</p><p className="mt-0.5 text-xl leading-tight font-extrabold">{t.titleShort}</p></div>
           </div>
           <p className="mb-4 text-sm leading-relaxed text-white/60">{t.body}</p>
-          <Form lang={lang} mode={mode} skin={skin} onClose={onClose} />
+          <Form lang={lang} mode={mode} percent={percent} onSubmit={onSubmit} skin={skin} onClose={onClose} />
         </div>
       </div>
     );
@@ -205,14 +224,14 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
           <p className="absolute start-5 bottom-12 text-[10px] tracking-[0.3em] text-white/55 uppercase">{t.eyebrow}</p>
-          <p className="absolute start-5 bottom-5 text-xl font-black tracking-wide" dir="ltr">10% {t.off}</p>
+          <p className="absolute start-5 bottom-5 text-xl font-black tracking-wide" dir="ltr">{percent}% {t.off}</p>
           <p className="absolute end-5 bottom-5 text-[10px] tracking-[0.2em] text-[#8FC7EF] uppercase">{t.member}</p>
         </div>
         <div className="relative rounded-2xl bg-[#f4f3ef] px-6 pt-14 pb-6 text-[#0B1620] shadow-2xl" style={anim("po-rise", 500, 800)}>
           {closeBtn(onClose, "text-[#0B1620]/50 hover:text-[#0B1620]")}
           <h2 className="text-center text-2xl leading-tight font-extrabold tracking-tight">{t.title}</h2>
           <p className="mt-2 mb-5 text-center text-sm leading-relaxed text-[#0B1620]/60">{t.body}</p>
-          <Form lang={lang} mode={mode} skin={skin} onClose={onClose} />
+          <Form lang={lang} mode={mode} percent={percent} onSubmit={onSubmit} skin={skin} onClose={onClose} />
         </div>
       </div>
     </div>

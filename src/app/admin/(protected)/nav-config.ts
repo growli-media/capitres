@@ -60,6 +60,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/collections", label: "Collections", icon: Stack, exact: false, permission: "collections", group: "catalog" },
   { href: "/admin/categories", label: "Categories", icon: Tag, exact: false, permission: "categories", group: "catalog" },
   { href: "/admin/promo-codes", label: "Promo codes", icon: Percent, exact: false, permission: "promo_codes", group: "catalog" },
+  { href: "/admin/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/pre-orders", label: "Pre-orders", icon: LinkSimple, exact: false, permission: null, group: "growth", tag: "Maintenance" },
   { href: "/admin/instagram", label: "Instagram hub", icon: InstagramLogo, exact: false, permission: null, group: "growth", tag: "Maintenance" },
   { href: "/admin/posts", label: "Journal", icon: Newspaper, exact: false, permission: "posts", group: "site" },
@@ -69,7 +70,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/developer/team", label: "Team overview", icon: IdentificationBadge, exact: false, permission: "developer", group: "developer", tag: "Dev" },
   { href: "/admin/developer/integrations", label: "APIs & links", icon: Plugs, exact: false, permission: "developer", group: "developer", tag: "Dev" },
   { href: "/admin/developer/tracking", label: "Database update", icon: Path, exact: false, permission: "developer", group: "developer", tag: "Dev" },
-  { href: "/admin/developer/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "developer", group: "developer", tag: "Dev" },
+  { href: "/admin/developer/popup", label: "Popup lab", icon: AppWindow, exact: false, permission: "developer", group: "developer", tag: "Dev" },
 ];
 
 export function canSeeItem(access: AccessLevel, permission: string | null) {
