@@ -69,3 +69,46 @@ export async function sendContactNotification(input: {
     console.error("Failed to send contact notification email:", error.message);
   }
 }
+
+const RESTOCK_COPY = {
+  en: { subject: (t: string) => `${t} is back in stock`, line: (t: string, size?: string) => `Good news — ${t}${size ? ` (size ${size})` : ""} is back in stock.`, cta: "Shop now", foot: "You asked us to let you know. This is a one-time email." },
+  ar: { subject: (t: string) => `${t} عاد إلى المخزون`, line: (t: string, size?: string) => `أخبار سارة — ${t}${size ? ` (المقاس ${size})` : ""} عاد إلى المخزون.`, cta: "تسوّق الآن", foot: "لقد طلبت أن نعلمك. هذه رسالة لمرة واحدة." },
+  ku: { subject: (t: string) => `${t} گەڕایەوە بۆ کۆگا`, line: (t: string, size?: string) => `هەواڵی خۆش — ${t}${size ? ` (قەبارەی ${size})` : ""} گەڕایەوە بۆ کۆگا.`, cta: "ئێستا بیکڕە", foot: "تۆ داوات کرد ئاگادارت بکەینەوە. ئەمە تەنها یەک ئیمەیڵە." },
+} as const;
+
+/** One-time "it's back" email for a back-in-stock request. Returns true
+ * when sent (or logged in mock mode), false on a send failure — a failure
+ * must never break the admin's product save. */
+export async function sendRestockEmail(input: {
+  to: string;
+  locale: string;
+  title: string;
+  size?: string;
+  url: string;
+}): Promise<boolean> {
+  const c = RESTOCK_COPY[(input.locale as "en" | "ar" | "ku") in RESTOCK_COPY ? (input.locale as "en" | "ar" | "ku") : "en"];
+  const rtl = input.locale === "ar" || input.locale === "ku";
+  if (isEmailMockMode()) {
+    console.log(`[email:mock] back in stock → ${input.to}: ${input.title} ${input.size ?? ""} ${input.url}`);
+    return true;
+  }
+  const font = rtl ? "'Noto Kufi Arabic',Tahoma,sans-serif" : "'SFT Schrifted Sans',Arial,sans-serif";
+  const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  const html = `<div dir="${rtl ? "rtl" : "ltr"}" style="font-family:${font};max-width:480px;margin:0 auto;padding:24px;color:#0a0a0a">
+<p style="font-size:13px;letter-spacing:.2em;font-weight:700">CAPITRES</p>
+<p style="font-size:16px;line-height:1.6">${esc(c.line(input.title, input.size))}</p>
+<p><a href="${esc(input.url)}" style="display:inline-block;background:#0a0a0a;color:#fff;padding:12px 22px;text-decoration:none;font-size:13px;font-weight:700">${esc(c.cta)}</a></p>
+<p style="font-size:12px;color:#777">${esc(c.foot)}</p></div>`;
+  const { error } = await client().emails.send({
+    from: process.env.RESEND_FROM_EMAIL || "CAPITRES <onboarding@resend.dev>",
+    to: input.to,
+    subject: c.subject(input.title),
+    html,
+    text: `${c.line(input.title, input.size)}\n${input.url}\n\n${c.foot}`,
+  });
+  if (error) {
+    console.error("Failed to send back-in-stock email:", error.message);
+    return false;
+  }
+  return true;
+}

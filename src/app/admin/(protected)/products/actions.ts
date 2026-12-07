@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin/products";
 import { requirePermission } from "@/lib/admin/permissions";
 import { logAdminActivity } from "@/lib/admin/activity";
+import { sendRestockAlerts } from "@/lib/restock";
 
 export interface FormState {
   error?: string;
@@ -312,6 +313,8 @@ export async function updateProductAction(
 
   await updateProduct(id, parsed);
   await logAdminActivity(`Updated product "${parsed.titleEn}"`);
+  const alerted = await sendRestockAlerts(currentSlug);
+  if (alerted > 0) await logAdminActivity(`Sent ${alerted} back-in-stock email(s) for "${parsed.titleEn}"`);
   revalidateStorefront();
   return {};
 }

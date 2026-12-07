@@ -14,6 +14,7 @@ import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
 import { cmToIn } from "@/lib/measurements";
 import type { SizeChartRow } from "@/lib/catalog/types";
+import NotifySize from "@/components/product/NotifySize";
 import SizeHelper from "@/components/product/SizeHelper";
 import { supportsSizeHelper } from "@/lib/size-helper";
 
@@ -345,6 +346,12 @@ export default function AddToCart({ product }: { product: Product }) {
               </Link>
             )}
           </div>
+          {!soldOut && product.variants.some((v) => v.stock <= 0) && (
+            <NotifySize
+              productSlug={product.slug}
+              sizes={product.variants.filter((v) => v.stock <= 0).map((v) => v.size)}
+            />
+          )}
         </fieldset>
       )}
 

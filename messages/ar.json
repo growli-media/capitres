@@ -169,7 +169,10 @@
     "heritage": "الحكاية",
     "approxUsd": "≈ {usd} دولار",
     "taxNote": "الأسعار بالدينار العراقي. يُحسب الشحن عند إتمام الطلب.",
-    "stars": "{count} من 5 نجوم"
+    "stars": "{count} من 5 نجوم",
+    "notifySizeLink": "المقاس غير متوفر؟ أعلمني",
+    "notifyPickSize": "أي مقاس؟",
+    "notifyClose": "إغلاق"
   },
   "cart": {
     "title": "سلة التسوق",
