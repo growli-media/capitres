@@ -15,11 +15,24 @@ import type { Currency, Money } from "@/lib/catalog/types";
  * ku  -> "65,000 د.ع"
  */
 
-/** Reference market rates — used for the "≈" hint and as a fallback when a
- * product has no admin-set explicit price for that currency. Not used for
- * anything Wayl settles (that's always IQD, from Money.amount directly). */
-export const IQD_PER_USD = 1310;
-export const IQD_PER_EUR = 1430;
+/** Exchange rates (IQD per 1 USD / 1 EUR). The defaults below are only the starting values: the dashboard's
+ * Exchange rates page saves the real ones, and the server and the browser load them into here (see src/lib/fx.ts
+ * and FxInit). Used for the "≈" hints, for products with no admin-set price in that currency, and for turning an
+ * international shipping price quoted in dollars into IQD at checkout. */
+export interface Rates { usd: number; eur: number }
+export const DEFAULT_RATES: Rates = { usd: 1310, eur: 1430 };
+let RATES: Rates = { ...DEFAULT_RATES };
+
+const sane = (n: unknown, min: number, max: number) => typeof n === "number" && Number.isFinite(n) && n >= min && n <= max;
+
+/** Sets the live rates. Anything outside a sane range is ignored, so a bad value can never break prices. */
+export function setRates(r: Partial<Rates> | null | undefined): void {
+  if (!r) return;
+  RATES = { usd: sane(r.usd, 500, 5000) ? (r.usd as number) : RATES.usd, eur: sane(r.eur, 500, 6000) ? (r.eur as number) : RATES.eur };
+}
+export const getRates = (): Rates => ({ ...RATES });
+export const iqdPerUsd = () => RATES.usd;
+export const iqdPerEur = () => RATES.eur;
 
 function group(n: number, separator: string): string {
   return Math.round(n)
@@ -39,7 +52,7 @@ export function formatMoney(money: Money, locale: string): string {
 }
 
 export function approxUsd(amount: number): string {
-  return `$${group(Math.round(amount / IQD_PER_USD), ",")}`;
+  return `$${group(Math.round(amount / RATES.usd), ",")}`;
 }
 
 /** Digits are always Western now (see the file-level note above) — this
@@ -55,7 +68,7 @@ export function localizeDigits(value: string | number, locale: string): string {
  * never for anything actually charged. */
 export function convertFromIqd(amountIqd: number, currency: Currency): number {
   if (currency === "IQD") return amountIqd;
-  const rate = currency === "USD" ? IQD_PER_USD : IQD_PER_EUR;
+  const rate = currency === "USD" ? RATES.usd : RATES.eur;
   return Math.round((amountIqd / rate) * 100);
 }
 

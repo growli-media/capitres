@@ -21,6 +21,7 @@ import type {
 import type { CatalogProvider } from "../index";
 import type { LocalizedString } from "@/lib/content";
 import { convertFromIqd } from "@/lib/money";
+import { loadRates } from "@/lib/fx";
 
 /* ---------------------------------------------------------------- */
 /* Row shapes (snake_case, jsonb columns typed loosely on the way in) */
@@ -325,12 +326,14 @@ const getCachedStorefrontCategories = unstable_cache(
 
 export const postgresProvider: CatalogProvider = {
   async getProducts(filter?: ProductFilter, sort?: ProductSort) {
+    await loadRates();
     const { rows, variants, reviews } = await getCachedAllProductRows();
     const products = rows.map((r) => toProduct(r, variants, reviews));
     return applySort(applyFilter(products, filter), sort);
   },
 
   async getProduct(slug: string) {
+    await loadRates();
     // The specific product row stays a fresh, uncached lookup (a single
     // product page benefits less from caching, and price/stock accuracy
     // matters more there) — only the variants/reviews it's joined against
@@ -351,6 +354,7 @@ export const postgresProvider: CatalogProvider = {
    * suggestions" listing, not a shared-link lookup that must keep
    * working regardless of archived status. */
   async getProductsBySlugs(slugs: string[]) {
+    await loadRates();
     if (slugs.length === 0) return [];
     const { rows, variants, reviews } = await getCachedAllProductRows();
     const bySlug = new Map(rows.map((r) => [r.slug, r]));

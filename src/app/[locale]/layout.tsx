@@ -22,6 +22,8 @@ import AnalyticsScripts from "@/components/analytics/AnalyticsScripts";
 import PageviewTracker from "@/components/analytics/PageviewTracker";
 import VisitTracker from "@/components/analytics/VisitTracker";
 import PopupHost from "@/components/popup/PopupHost";
+import FxInit from "@/components/currency/FxInit";
+import { loadRates } from "@/lib/fx";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -68,6 +70,7 @@ export default async function LocaleLayout({
   }
   setRequestLocale(locale);
 
+  const rates = await loadRates();
   const t = await getTranslations({ locale, namespace: "a11y" });
   const [collections, categories] = await Promise.all([
     catalog.getCollections(),
@@ -93,6 +96,7 @@ export default async function LocaleLayout({
       className={`storefront ${schrifted.variable} ${notoArabic.variable}`}
     >
       <body>
+        <FxInit rates={rates} />
         <AnalyticsScripts />
         <NextIntlClientProvider>
           <CurrencyProvider>

@@ -17,7 +17,7 @@ interface ActivityRow {
   created_at: string | Date;
 }
 
-async function currentActorName(): Promise<string> {
+export async function currentActorName(): Promise<string> {
   const session = await requireUserSession();
   if (!session) return "Admin";
   const user = await getUserById(session.id);

@@ -4,6 +4,7 @@ import { getUserById } from "@/lib/admin/users";
 import { getAbandonedCount } from "@/lib/admin/queries";
 import { getPendingReviewsCount } from "@/lib/admin/reviews";
 import { getAccessLevel } from "@/lib/admin/permissions";
+import { loadRates } from "@/lib/fx";
 import AdminShell from "./AdminShell";
 import { AdminToastProvider } from "./components/AdminToastProvider";
 
@@ -12,6 +13,7 @@ export default async function ProtectedAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  await loadRates();
   if (!(await isAuthenticated())) {
     // Signed in but the 30-day authenticator re-check is due: code only.
     if (await getSessionNeedingCode()) redirect("/admin/unlock");

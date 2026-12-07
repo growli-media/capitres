@@ -65,6 +65,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/pre-orders", label: "Pre-orders", icon: LinkSimple, exact: false, permission: null, group: "growth" },
   { href: "/admin/instagram", label: "Instagram hub", icon: InstagramLogo, exact: false, permission: null, group: "growth" },
   { href: "/admin/posts", label: "Journal", icon: Newspaper, exact: false, permission: "posts", group: "site" },
+  { href: "/admin/exchange-rates", label: "Exchange rates", icon: CurrencyCircleDollar, exact: false, permission: "products", group: "site" },
   { href: "/admin/legal", label: "Pages", icon: FileText, exact: false, permission: "legal_pages", group: "site" },
   { href: "/admin/notes", label: "Notes", icon: NotePencil, exact: false, permission: null, group: "site" },
   { href: "/admin/team", label: "Team", icon: UsersThree, exact: false, permission: null, group: "site" },

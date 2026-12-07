@@ -1,7 +1,7 @@
 /** Commerce rules shared by the cart, checkout and policy pages. */
 
 import type { Currency } from "@/lib/catalog/types";
-import { convertFromIqd, IQD_PER_USD } from "@/lib/money";
+import { convertFromIqd, iqdPerUsd } from "@/lib/money";
 
 /**
  * Gift cards are off for now — the feature stays fully built (catalog
@@ -22,10 +22,11 @@ export const SHIPPING_RATE_IQ = 5_000; // IQD — domestic
 /** International is a flat $30 regardless of order value or destination
  * country — converted to IQD since that's what Wayl actually settles. */
 export const SHIPPING_RATE_INTL_USD = 30;
-export const SHIPPING_RATE_INTL = Math.round(SHIPPING_RATE_INTL_USD * IQD_PER_USD);
+/** In IQD at the current dashboard exchange rate. */
+export const shippingRateIntl = () => Math.round(SHIPPING_RATE_INTL_USD * iqdPerUsd());
 
 function shippingRateFor(region: "IQ" | "INTL"): number {
-  return region === "INTL" ? SHIPPING_RATE_INTL : SHIPPING_RATE_IQ;
+  return region === "INTL" ? shippingRateIntl() : SHIPPING_RATE_IQ;
 }
 
 export const GIFT_CARD_DENOMINATIONS = [25_000, 50_000, 100_000, 250_000];

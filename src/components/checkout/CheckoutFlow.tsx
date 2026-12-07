@@ -22,7 +22,7 @@ import {
   type CartLine,
 } from "@/lib/cart/store";
 import { pick } from "@/lib/content";
-import { convertFromIqd, formatCurrency, formatIQD, IQD_PER_USD } from "@/lib/money";
+import { convertFromIqd, formatCurrency, formatIQD, iqdPerUsd } from "@/lib/money";
 import { isValidEmailClient, isValidPhone } from "@/lib/validate";
 import { trackInitiateCheckout } from "@/lib/analytics/track";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
@@ -45,7 +45,7 @@ const DELIVERY_ESTIMATE_KEY: Record<GesTierName, string> = {
   XLine: "deliveryEstimate.xline",
   EcoLine: "deliveryEstimate.ecoline",
 };
-import { SHIPPING_RATE_INTL, SHIPPING_RATE_INTL_USD } from "@/lib/commerce/config";
+import { shippingRateIntl, SHIPPING_RATE_INTL_USD } from "@/lib/commerce/config";
 
 const GOVERNORATES = [
   "baghdad",
@@ -204,7 +204,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
         ? rateQuote.tiers.find((tier) => tier.name === selectedTier)?.priceUsd
         : undefined;
   const shippingAmountIntl =
-    selectedPriceUsd !== undefined ? Math.round(selectedPriceUsd * IQD_PER_USD) : undefined;
+    selectedPriceUsd !== undefined ? Math.round(selectedPriceUsd * iqdPerUsd()) : undefined;
 
   // Shipping is region-dependent (5,000 IQD domestic, a real GES Express
   // quote once picked international) — defaults to domestic before a
@@ -725,7 +725,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
                             <span className="font-bold">{t("standardShipping")}</span>
                             <span className="price mt-1.5 text-base font-semibold">
                               {formatCurrency(
-                                convertFromIqd(SHIPPING_RATE_INTL, currency),
+                                convertFromIqd(shippingRateIntl(), currency),
                                 currency,
                                 locale,
                               )}
@@ -746,7 +746,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
                           .map((tier) => {
                             const active = selectedTier === tier.name;
                             const recommended = tier.name === "Rapid";
-                            const tierIqd = Math.round(tier.priceUsd * IQD_PER_USD);
+                            const tierIqd = Math.round(tier.priceUsd * iqdPerUsd());
                             return (
                               <button
                                 key={tier.name}

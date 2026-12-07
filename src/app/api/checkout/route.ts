@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidPhoneNumber } from "libphonenumber-js/min";
 import { catalog } from "@/lib/catalog";
-import { computeTotals, SHIPPING_RATE_INTL } from "@/lib/commerce/config";
+import { computeTotals, shippingRateIntl } from "@/lib/commerce/config";
+import { loadRates } from "@/lib/fx";
 import { computeBogoDiscount, type BogoLine } from "@/lib/commerce/bogo";
 import { validatePromoCode } from "@/lib/promo-codes";
 import {
@@ -12,7 +13,7 @@ import {
 import { getGesRates, getGesCountries, type GesRateQuote } from "@/lib/shipping/ges";
 import { FALLBACK_SHIPPING_METHOD } from "@/lib/shipping/constants";
 import { estimatePhysicalWeightKg } from "@/lib/shipping/weight";
-import { IQD_PER_USD } from "@/lib/money";
+import { iqdPerUsd } from "@/lib/money";
 import { newOrderRef, orderStore, type OrderLine } from "@/lib/orders/store";
 import { isValidEmail } from "@/lib/server/records";
 import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
@@ -81,6 +82,7 @@ interface CheckoutInput {
  * client's cart snapshot is never trusted for amounts.
  */
 export async function POST(request: NextRequest) {
+  await loadRates();
   let input: CheckoutInput;
   try {
     input = (await request.json()) as CheckoutInput;
@@ -261,7 +263,7 @@ export async function POST(request: NextRequest) {
       }
       const countries = await getGesCountries().catch(() => []);
       shippingCountryCode = countries.find((c) => c.countryName === input.shippingCountry)?.countryCode;
-      shippingAmountIntlIqd = SHIPPING_RATE_INTL;
+      shippingAmountIntlIqd = shippingRateIntl();
       confirmedShippingMethod = FALLBACK_SHIPPING_METHOD;
     } else {
       // GES does have service now — always price from its real tiers
@@ -273,7 +275,7 @@ export async function POST(request: NextRequest) {
       if (!tier) {
         return NextResponse.json({ error: "shipping-method-unavailable" }, { status: 409 });
       }
-      shippingAmountIntlIqd = Math.round(tier.priceUsd * IQD_PER_USD);
+      shippingAmountIntlIqd = Math.round(tier.priceUsd * iqdPerUsd());
       confirmedShippingMethod = tier.name;
       shippingCountryCode = quote.countryCode;
     }
