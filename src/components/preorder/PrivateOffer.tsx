@@ -398,32 +398,46 @@ function Offer({
     };
     return (
       <div key={replayKey} dir={rtl ? "rtl" : "ltr"} className="po-root @container relative min-h-full w-full overflow-hidden bg-[#0b3d2a] text-white">
-        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 800" fill="none" stroke="#fff" strokeWidth="2">
-          <rect x="20" y="20" width="360" height="760" />
-          <line x1="20" y1="400" x2="380" y2="400" />
-          <circle cx="200" cy="400" r="70" />
-          <rect x="110" y="20" width="180" height="90" />
-          <rect x="110" y="690" width="180" height="90" />
-        </svg>
-        <div className="relative z-10 mx-auto max-w-[960px] px-5 py-8 @3xl:px-10 @3xl:py-12">
-          <div className="flex items-center justify-between" style={anim("po-fade", 100, 700)}>
+        {/* Solid header: the logo and the access tag sit above the pitch, never on its lines. */}
+        <div className="relative z-20 border-b-2 border-white/25 bg-[#06281b]">
+          <div className="mx-auto flex max-w-[960px] items-center justify-between px-5 py-4 @3xl:px-10" style={anim("po-fade", 100, 700)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
             <span className="border-2 border-white/60 px-3 py-1 text-[10px] font-black tracking-[0.2em] uppercase">{t.access} · {t.no} {no}</span>
           </div>
-          <div className="mt-8 grid gap-8 @3xl:grid-cols-[1fr_1fr] @3xl:items-start">
+        </div>
+        {/* The pitch: mown stripes, floodlight glow and chalk markings, below the header. */}
+        <div className="relative">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "repeating-linear-gradient(180deg,#0e4d35 0 76px,#0b3d2a 76px 152px)" }} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 65% 38% at 12% 0%,rgba(255,255,255,.2),transparent 70%),radial-gradient(ellipse 65% 38% at 88% 0%,rgba(255,255,255,.14),transparent 70%),linear-gradient(180deg,transparent 60%,rgba(0,0,0,.28))" }} />
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.2]" preserveAspectRatio="xMidYMin slice" viewBox="0 0 400 800" fill="none" stroke="#fff" strokeWidth="2">
+            <rect x="20" y="20" width="360" height="760" />
+            <line x1="20" y1="400" x2="380" y2="400" />
+            <circle cx="200" cy="400" r="70" />
+            <circle cx="200" cy="400" r="3" fill="#fff" />
+            <rect x="110" y="20" width="180" height="90" />
+            <rect x="150" y="20" width="100" height="36" />
+            <rect x="110" y="690" width="180" height="90" />
+            <rect x="150" y="744" width="100" height="36" />
+            <path d="M20 40 A20 20 0 0 0 40 20 M380 40 A20 20 0 0 1 360 20 M20 760 A20 20 0 0 1 40 780 M380 760 A20 20 0 0 0 360 780" />
+          </svg>
+          <div className="relative z-10 mx-auto max-w-[960px] px-5 pt-10 pb-8 @3xl:px-10 @3xl:pt-14 @3xl:pb-12">
+          <div className="grid gap-8 @3xl:grid-cols-[1fr_1fr] @3xl:items-start">
             <div>
               <div className="relative mx-auto aspect-[4/5] w-full max-w-[400px]" style={anim("po-iris", 250, 1300)}>
-                <div className="absolute inset-0 overflow-hidden border-2 border-white/70">{photo}</div>
+                <div className="absolute inset-0 overflow-hidden border-2 border-white/80 shadow-[0_18px_40px_-12px_rgba(0,0,0,.55)]">{photo}</div>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-2 border border-white/35" />
                 <div className="absolute -start-3 -bottom-3 bg-[#f4f3ef] px-4 py-2 text-[11px] font-black tracking-[0.18em] text-[#0b3d2a] uppercase">{t.prepared} {who}</div>
               </div>
               <h1 className="mt-9 text-[clamp(2rem,9cqw,3.4rem)] leading-[0.95] font-black tracking-[-0.03em] uppercase" style={anim("po-rise", 800, 900)}>{title}</h1>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70" style={anim("po-rise", 950, 800)}>{t.body}</p>
+              <div className="mt-4 h-1 w-24 origin-left rounded-full bg-[#f4f3ef]" style={anim("po-line", 1000, 800)} />
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/70" style={anim("po-rise", 950, 800)}>{t.body}</p>
             </div>
             <div className="space-y-6 border-2 border-white/25 bg-[#0b3d2a]/80 p-6 backdrop-blur-sm" style={anim("po-rise", 600, 1000)}>
               {order(skin)}
               <div className="border-t border-white/15 pt-5"><p className="mb-2 text-[11px] tracking-[0.22em] uppercase opacity-60">{t.expires}</p>{clock("flex gap-5")}</div>
             </div>
+          </div>
           </div>
         </div>
       </div>
