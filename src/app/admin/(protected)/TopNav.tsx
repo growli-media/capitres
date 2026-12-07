@@ -131,7 +131,7 @@ export default function TopNav({
           {tabs()}
         </Blob>
 
-        <div ref={menuRef} className="pointer-events-auto relative">
+        <div ref={menuRef} className="pointer-events-auto relative z-50">
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
@@ -145,7 +145,7 @@ export default function TopNav({
           {menuOpen && (
             <div
               role="menu"
-              className={`absolute end-0 top-14 w-72 rounded-[28px] p-2 ${glass}`}
+              className="absolute end-0 top-14 z-50 w-[min(18rem,calc(100vw-1.5rem))] rounded-[28px] border border-[#1B3445]/10 bg-white p-2 shadow-[0_20px_60px_rgba(27,52,69,0.3)] md:w-72 dark:border-white/15 dark:bg-[#0c1824] dark:shadow-[0_20px_60px_rgba(0,0,0,0.7)]"
             >
               <div className="flex items-center gap-3 px-3 py-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2A4A61] to-[#1B3445] text-sm font-bold text-white dark:from-[#5A7387] dark:to-[#2A4A61]">

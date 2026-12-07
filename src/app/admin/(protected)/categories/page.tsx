@@ -25,7 +25,7 @@ export default async function AdminCategoriesPage({
     <div>
       <CreatedToast message="Category created" />
       <CreatedToast param="deleted" message="Category deleted" />
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Categories

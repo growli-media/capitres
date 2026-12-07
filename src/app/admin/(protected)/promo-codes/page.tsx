@@ -70,7 +70,7 @@ export default async function AdminPromoCodesPage() {
   return (
     <div>
       <CreatedToast param="deleted" message="Promo code deleted" />
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Promo codes</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
