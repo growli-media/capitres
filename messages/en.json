@@ -455,5 +455,22 @@
     "back": "Back",
     "or": "or",
     "home": "Home"
+  },
+  "sizeHelper": {
+    "title": "Find my size",
+    "height": "Height (cm)",
+    "weight": "Weight (kg)",
+    "fit": "How do you like it to fit?",
+    "snug": "Snug",
+    "regular": "Regular",
+    "relaxed": "Relaxed",
+    "find": "Suggest a size",
+    "invalid": "Please enter a height between 120–230 cm and a weight between 30–220 kg.",
+    "suggest": "We suggest size {size}",
+    "adjusted": "Your measurements point to {ideal}, but it isn't available — {size} is the closest size in stock.",
+    "select": "Select size {size}",
+    "selected": "Selected",
+    "none": "Sorry, no size is available right now.",
+    "note": "This is a guide based on general sizing. Check the size chart if you are between sizes."
   }
 }

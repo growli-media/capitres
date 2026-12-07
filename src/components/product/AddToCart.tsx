@@ -14,6 +14,8 @@ import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
 import { cmToIn } from "@/lib/measurements";
 import type { SizeChartRow } from "@/lib/catalog/types";
+import SizeHelper from "@/components/product/SizeHelper";
+import { supportsSizeHelper } from "@/lib/size-helper";
 
 const SIZE_CHART_FIELDS = ["chest", "length", "sleeve", "waist", "shoulder"] as const;
 type SizeChartField = (typeof SIZE_CHART_FIELDS)[number];
@@ -279,6 +281,12 @@ export default function AddToCart({ product }: { product: Product }) {
               );
             })}
           </div>
+          {supportsSizeHelper(product.variants.map((v) => v.size)) && (
+            <SizeHelper
+              variants={product.variants.map((v) => ({ size: v.size, inStock: v.stock > 0 }))}
+              onPick={setSize}
+            />
+          )}
           {/* A boxed, icon-led CTA instead of a small text link — this was
               easy to miss entirely on most products (see git history: it
               used to be a text-xs/60%-opacity link). Only one box shows at
