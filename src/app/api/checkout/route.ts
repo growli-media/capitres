@@ -13,7 +13,7 @@ import {
 import { getGesRates, getGesCountries, type GesRateQuote } from "@/lib/shipping/ges";
 import { FALLBACK_SHIPPING_METHOD } from "@/lib/shipping/constants";
 import { estimatePhysicalWeightKg } from "@/lib/shipping/weight";
-import { iqdPerUsd } from "@/lib/money";
+import { chargeIqd, iqdPerUsd } from "@/lib/money";
 import { newOrderRef, orderStore, type OrderLine } from "@/lib/orders/store";
 import { isValidEmail } from "@/lib/server/records";
 import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
@@ -40,6 +40,8 @@ interface CheckoutInput {
    * data collected on our side, Wayl's own page asks for it) or "cod"
    * (Cash on Delivery, Iraq-only, collected directly on our form). */
   paymentMethod?: "wayl" | "cod";
+  /** The currency the customer shopped in; USD/EUR prices are charged in IQD at the dashboard exchange rate. */
+  currency?: "IQD" | "USD" | "EUR";
   /** The region choice made at the top of checkout — drives the shipping
    * rate (5,000 IQD domestic; international is priced by GES Express,
    * see shippingCountry/shippingMethod below). Required for "wayl" (the
@@ -135,6 +137,7 @@ export async function POST(request: NextRequest) {
   }
 
   const orderLines: OrderLine[] = [];
+  const payCurrency: "IQD" | "USD" | "EUR" = input.currency === "USD" || input.currency === "EUR" ? input.currency : "IQD";
   const waylLineItems: WaylLineItem[] = [];
   // Parallel to orderLines, physical products only (gift cards have no
   // meaningful category and are excluded from both BOGO pools) — fed to
@@ -199,24 +202,26 @@ export async function POST(request: NextRequest) {
       ? product.colors.find((c) => c.key === line.colorKey)
       : undefined;
 
+    // Paying in USD/EUR: the IQD sent to Wayl is the displayed price x the dashboard exchange rate.
+    const unitIqd = chargeIqd(product.price.amount, product.priceByCurrency, payCurrency);
     orderLines.push({
       productSlug: product.slug,
       title: product.title.en,
       size: variant.size,
       color: color?.name.en,
       qty,
-      unitAmount: product.price.amount,
+      unitAmount: unitIqd,
     });
     waylLineItems.push({
       label: `${product.title.en}${color ? ` (${color.name.en})` : ""} ${variant.size} x${qty}`,
-      amount: product.price.amount * qty,
+      amount: unitIqd * qty,
       type: "increase",
     });
     bogoLines.push({
       productSlug: product.slug,
       category: product.category,
       qty,
-      unitAmount: product.price.amount,
+      unitAmount: unitIqd,
     });
   }
 

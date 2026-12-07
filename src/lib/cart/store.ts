@@ -6,6 +6,7 @@ import type { PromoCode } from "@/lib/commerce/config";
 import { computeDisplayTotals, computeTotals } from "@/lib/commerce/config";
 import type { LocalizedString } from "@/lib/content";
 import type { Currency, ProductImage } from "@/lib/catalog/types";
+import { chargeIqd } from "@/lib/money";
 
 /** Hits the same DB-backed validation checkout ultimately re-checks
  * (src/lib/promo-codes.ts) — a code is only ever "applied" once this
@@ -228,10 +229,15 @@ export function useCartTotals(
   region?: "IQ" | "INTL",
   promoOverride?: PromoCode | null,
   shippingAmountIntl?: number,
+  currency: Currency = "IQD",
 ) {
   const lines = useCart((s) => s.lines);
   const promo = resolvePromo(useCartPromo(), promoOverride);
-  const subtotal = lines.reduce((sum, l) => sum + l.unitAmount * l.qty, 0);
+  // Shopping in USD/EUR: the IQD charge follows the dashboard exchange rate (gift cards stay at their IQD value).
+  const subtotal = lines.reduce(
+    (sum, l) => sum + (l.giftCard ? l.unitAmount : chargeIqd(l.unitAmount, l.unitAmountByCurrency, currency)) * l.qty,
+    0,
+  );
   const physicalItems = lines.some((l) => !l.giftCard);
   return computeTotals(subtotal, promo, { physicalItems, region, shippingAmountIntl });
 }
@@ -250,7 +256,7 @@ export function useCartTotalsByCurrency(
   // the "charged as IQD" hint in CheckoutFlow.tsx) would silently still
   // reflect the flat rate while the displayed shipping line reflects the
   // real GES quote.
-  const totals = useCartTotals(region, promoOverride, shippingAmountIntl);
+  const totals = useCartTotals(region, promoOverride, shippingAmountIntl, currency);
   const displaySubtotal = lines.reduce(
     (sum, l) => sum + l.unitAmountByCurrency[currency] * l.qty,
     0,

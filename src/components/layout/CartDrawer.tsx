@@ -116,7 +116,7 @@ export default function CartDrawer() {
   const { currency } = useCurrency();
   const { lines, isOpen, close, applyPromo, removePromo } = useCart();
   const promo = useCartPromo();
-  const totals = useCartTotals();
+  const totals = useCartTotals(undefined, undefined, undefined, currency);
   const displayTotals = useCartTotalsByCurrency(currency);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [promoInput, setPromoInput] = useState("");

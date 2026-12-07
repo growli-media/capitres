@@ -210,7 +210,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
   // quote once picked international) — defaults to domestic before a
   // region is chosen, matching computeTotals' own default, then updates
   // once picked.
-  const totals = useCartTotals(region ?? "IQ", regionMismatch ? null : undefined, shippingAmountIntl);
+  const totals = useCartTotals(region ?? "IQ", regionMismatch ? null : undefined, shippingAmountIntl, currency);
   const displayTotals = useCartTotalsByCurrency(
     currency,
     region ?? "IQ",
@@ -368,6 +368,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
         body: JSON.stringify({
           locale,
           promoCode: effectivePromoCode,
+          currency,
           paymentMethod: "wayl",
           region: region ?? "IQ",
           // Name only — the server always re-fetches the authoritative
@@ -417,6 +418,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
         body: JSON.stringify({
           locale,
           promoCode: effectivePromoCode,
+          currency,
           paymentMethod: "cod",
           customer: {
             firstName: info.firstName,

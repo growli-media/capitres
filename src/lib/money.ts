@@ -30,6 +30,14 @@ export function setRates(r: Partial<Rates> | null | undefined): void {
   if (!r) return;
   RATES = { usd: sane(r.usd, 500, 5000) ? (r.usd as number) : RATES.usd, eur: sane(r.eur, 500, 6000) ? (r.eur as number) : RATES.eur };
 }
+/** What a customer is actually charged (whole IQD) for one unit when they shop in USD or EUR: the displayed price
+ * times the dashboard exchange rate, rounded to 250 IQD. Example: €50 at 2,000 IQD per € = 100,000 IQD. In IQD the
+ * normal IQD price is used. Server and browser both use this so the hint, the cart and the payment link agree. */
+export function chargeIqd(unitIqd: number, byCurrency: Record<Currency, number> | undefined, currency: Currency): number {
+  if (currency === "IQD" || !byCurrency || !(byCurrency[currency] > 0)) return unitIqd;
+  const rate = currency === "USD" ? RATES.usd : RATES.eur;
+  return Math.max(250, Math.round(((byCurrency[currency] / 100) * rate) / 250) * 250);
+}
 export const getRates = (): Rates => ({ ...RATES });
 export const iqdPerUsd = () => RATES.usd;
 export const iqdPerEur = () => RATES.eur;

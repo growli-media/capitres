@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import type { Product } from "@/lib/catalog/types";
 import { useCart } from "@/lib/cart/store";
 import { pick } from "@/lib/content";
-import { formatCurrency, formatIQD } from "@/lib/money";
+import { chargeIqd, formatCurrency, formatIQD } from "@/lib/money";
 import { trackAddToCart, trackViewContent } from "@/lib/analytics/track";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
@@ -196,7 +196,7 @@ export default function AddToCart({ product }: { product: Product }) {
             {currency !== "IQD" && (
               <p className="text-sm text-ink/60">
                 {tCurrency("chargedAsIqd", {
-                  iqd: formatIQD(product.price.amount, locale),
+                  iqd: formatIQD(chargeIqd(product.price.amount, product.priceByCurrency, currency), locale),
                 })}
               </p>
             )}
