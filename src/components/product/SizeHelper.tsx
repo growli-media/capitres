@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Ruler } from "@phosphor-icons/react";
+import { Ruler, X } from "@phosphor-icons/react";
 import { adviseSize, type Fit } from "@/lib/size-helper";
 
 /** "Find my size": height + weight + fit → suggested size (in stock only). */
@@ -14,6 +14,7 @@ export default function SizeHelper({
   onPick: (size: string) => void;
 }) {
   const t = useTranslations("sizeHelper");
+  const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
@@ -26,6 +27,17 @@ export default function SizeHelper({
     : null;
   const invalid = shown && !advice && variants.some((v) => v.inStock);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
   const input =
     "h-11 w-full border border-line bg-transparent px-3 text-sm outline-none focus:border-ink";
 
@@ -33,16 +45,37 @@ export default function SizeHelper({
     <div className="mt-3">
       <button
         type="button"
-        aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 w-fit cursor-pointer items-center gap-2 border border-ink px-4 text-xs font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper"
+        className="flex min-h-11 w-fit cursor-pointer items-center gap-2 bg-ink px-4 text-xs font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/85"
       >
         <Ruler size={16} aria-hidden="true" />
         {t("title")}
       </button>
 
       {open && (
-        <div className="mt-3 max-w-sm border border-line p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("title")}
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 md:items-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85dvh] w-full overflow-y-auto bg-paper p-6 pb-8 md:max-w-sm"
+          >
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-display text-xl">{t("title")}</h2>
+            <button
+              type="button"
+              aria-label={tA11y("closeMenu")}
+              onClick={() => setOpen(false)}
+              className="-me-2 flex h-10 w-10 cursor-pointer items-center justify-center transition-opacity hover:opacity-60"
+            >
+              <X size={20} />
+            </button>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-ink/70">
               {t("height")}
@@ -129,6 +162,7 @@ export default function SizeHelper({
             {advice && !advice.suggested && <p>{t("none")}</p>}
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-ink/55">{t("note")}</p>
+          </div>
         </div>
       )}
     </div>
