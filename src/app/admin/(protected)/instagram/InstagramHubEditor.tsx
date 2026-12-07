@@ -2,18 +2,18 @@
 
 import PhoneFrame from "../components/PhoneFrame";
 import { BrowserFrame, DeviceToggle, type Device } from "../components/DeviceFrame";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ArrowSquareOut, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import { glassButtonSecondary, glassCard, glassInput } from "../../glass";
 import {
   HUB_ICONS,
   HUB_LANGS,
   HUB_LANG_LABEL,
-  HUB_LINKS,
-  HUB_TAGLINE,
   type HubLang,
   type HubLink,
 } from "@/lib/ig/hub";
+import { MAX_HUB_LINKS, MAX_ICON_BYTES, safeHref, type HubConfig } from "@/lib/ig/config";
+import { saveHub } from "./actions";
 
 const LANG_NAME: Record<HubLang, string> = { en: "English", ar: "العربية", ku: "کوردی" };
 const ICON_KEYS = Object.keys(HUB_ICONS) as (keyof typeof HUB_ICONS)[];
@@ -41,19 +41,31 @@ function Symbol({ link, size = 22 }: { link: Pick<HubLink, "icon" | "customImage
 const field = `h-10 w-full px-3 ${glassInput}`;
 
 /** Instagram link-page editor: same page as the public /ig, with a live phone preview (language switch on top,
- * real logo, site-style footer). Edits live in this browser only; Save switches on when the hub goes live. */
-export default function InstagramHubEditor() {
-  const [verified, setVerified] = useState(true);
+ * real logo, site-style footer). Save publishes to the live page. */
+export default function InstagramHubEditor({ initial }: { initial: HubConfig }) {
+  const [verified, setVerified] = useState(initial.verified);
+  const [saved, setSaved] = useState<string>(() => JSON.stringify(initial));
+  const [pending, startSave] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [device, setDevice] = useState<Device>("mobile");
-  const [tagline, setTagline] = useState<Record<HubLang, string>>({ ...HUB_TAGLINE });
-  const [links, setLinks] = useState<HubLink[]>(HUB_LINKS.map((l) => ({ ...l })));
+  const [tagline, setTagline] = useState<Record<HubLang, string>>({ ...initial.tagline });
+  const [links, setLinks] = useState<HubLink[]>(initial.links.map((l) => ({ ...l })));
   const [lang, setLang] = useState<HubLang>("en");
-  const [open, setOpen] = useState<string | null>("shop");
+  const [open, setOpen] = useState<string | null>(initial.links[0]?.id ?? null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadFor = useRef<string | null>(null);
 
-  const patch = (id: string, p: Partial<HubLink>) => setLinks((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l)));
+  const current: HubConfig = { verified, tagline, links };
+  const dirty = JSON.stringify(current) !== saved;
+  const bad = links.find((l) => !l.hidden && l.href.trim() !== safeHref(l.href));
+  const save = () =>
+    startSave(async () => {
+      const r = await saveHub(current);
+      if (r.ok) { setSaved(JSON.stringify(current)); setMsg({ ok: true, text: "Saved. The live page updates within a minute." }); }
+      else setMsg({ ok: false, text: r.error ?? "Could not save." });
+    });
+  const patch = (id: string, p: Partial<HubLink>) => { setMsg(null); setLinks((ls) => ls.map((l) => (l.id === id ? { ...l, ...p } : l))); };
   const move = (i: number, d: number) =>
     setLinks((ls) => {
       const j = i + d;
@@ -71,8 +83,8 @@ export default function InstagramHubEditor() {
   const onFile = (file: File | undefined) => {
     const id = uploadFor.current;
     if (!file || !id) return;
-    if (!/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type) || file.size > 400_000) {
-      setNotice("Use a PNG, JPG, WebP or SVG under 400 KB.");
+    if (!/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type) || file.size > MAX_ICON_BYTES) {
+      setNotice("Use a PNG, JPG, WebP or SVG under 150 KB.");
       return;
     }
     setNotice(null);
@@ -142,21 +154,21 @@ export default function InstagramHubEditor() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Profile</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">The round picture is the Capitres logo, and tapping it opens your Instagram.</p>
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-            <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+            <input type="checkbox" checked={verified} onChange={(e) => { setVerified(e.target.checked); setMsg(null); }} />
             Show the verified check <Verified className="h-4 w-4" />
           </label>
           {HUB_LANGS.map((l) => (
             <label key={l} className="block text-sm">
               <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Tagline ({LANG_NAME[l]})</span>
-              <input value={tagline[l]} dir={l === "en" ? "ltr" : "rtl"} maxLength={90} onChange={(e) => setTagline((t) => ({ ...t, [l]: e.target.value }))} className={field} />
+              <input value={tagline[l]} dir={l === "en" ? "ltr" : "rtl"} maxLength={90} onChange={(e) => { setMsg(null); setTagline((t) => ({ ...t, [l]: e.target.value })); }} className={field} />
             </label>
           ))}
         </section>
 
         <section className={`${glassCard} p-5`}>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Buttons <span className="ms-1 text-xs font-normal text-slate-500">{links.length}/12</span></h2>
-            <button type="button" onClick={add} disabled={links.length >= 12} className={`flex h-9 cursor-pointer items-center gap-1.5 px-4 text-sm font-medium text-slate-700 disabled:opacity-50 dark:text-slate-200 ${glassButtonSecondary}`}>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Buttons <span className="ms-1 text-xs font-normal text-slate-500">{links.length}/{MAX_HUB_LINKS}</span></h2>
+            <button type="button" onClick={add} disabled={links.length >= MAX_HUB_LINKS} className={`flex h-9 cursor-pointer items-center gap-1.5 px-4 text-sm font-medium text-slate-700 disabled:opacity-50 dark:text-slate-200 ${glassButtonSecondary}`}>
               <Plus size={14} /> Add button
             </button>
           </div>
@@ -222,11 +234,13 @@ export default function InstagramHubEditor() {
             })}
           </ul>
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-300/40 pt-4 dark:border-white/10">
-            <button type="button" disabled className="h-10 cursor-not-allowed rounded-full bg-[#1B3445]/60 px-6 text-sm font-semibold text-white">Save</button>
+            <button type="button" onClick={save} disabled={!dirty || pending || !!bad} className="h-10 cursor-pointer rounded-full bg-[#1B3445] px-6 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Saving..." : "Save"}</button>
             <a href="/en/ig" target="_blank" rel="noopener noreferrer" className={`flex h-10 items-center gap-2 px-5 text-sm font-medium text-slate-700 dark:text-slate-200 ${glassButtonSecondary}`}>
               <ArrowSquareOut size={15} /> Open the live page
             </a>
-            <span className="text-xs text-slate-500 dark:text-slate-400">The live page shows the default buttons. Saving your edits switches on when this goes live.</span>
+            {bad && <span role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">&ldquo;{bad.title.en || bad.href}&rdquo;: the address must start with / or https://</span>}
+            {msg && <span role="status" className={`text-xs font-medium ${msg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>{msg.text}</span>}
+            {dirty && !msg && !bad && <span className="text-xs text-slate-500 dark:text-slate-400">You have changes that are not saved yet.</span>}
           </div>
         </section>
       </div>

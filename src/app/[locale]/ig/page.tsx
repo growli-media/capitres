@@ -6,7 +6,11 @@ import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import Footer from "@/components/layout/Footer";
 import { SOCIAL } from "@/lib/site";
-import { HUB_ICONS, HUB_LANGS, HUB_LANG_LABEL, HUB_LINKS, HUB_TAGLINE, type HubLang } from "@/lib/ig/hub";
+import { HUB_ICONS, HUB_LANGS, HUB_LANG_LABEL, type HubLang } from "@/lib/ig/hub";
+import { getHubConfig } from "@/lib/ig/store";
+
+/** Rebuilt at most once a minute; saving in the dashboard refreshes it right away. */
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Capitres — links",
@@ -20,6 +24,7 @@ export default async function InstagramHubPage({ params }: { params: Promise<{ l
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const lang = locale as HubLang;
+  const hub = await getHubConfig();
   const rtl = lang !== "en";
   const href = (h: string) => (h.startsWith("http") ? h : `/${locale}${h === "/" ? "" : h}`);
 
@@ -57,16 +62,16 @@ export default async function InstagramHubPage({ params }: { params: Promise<{ l
           </a>
           <p className="mt-5 inline-flex items-center gap-1.5 text-lg font-bold">
             capitres
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-label="Verified">
+            {hub.verified && <svg viewBox="0 0 24 24" className="h-5 w-5" aria-label="Verified">
               <path fill="#3897f0" d="M12 1.6l2.6 1.8 3.2-.1 1.1 3 2.6 1.9-.9 3.1.9 3.1-2.6 1.9-1.1 3-3.2-.1L12 22.4l-2.6-1.8-3.2.1-1.1-3L2.5 15.8l.9-3.1-.9-3.1 2.6-1.9 1.1-3 3.2.1z" />
               <path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.4l2.9 2.8 5.6-5.8" />
-            </svg>
+            </svg>}
           </p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-white/60">{HUB_TAGLINE[lang]}</p>
+          <p className="mx-auto mt-1 max-w-xs text-sm text-white/60">{hub.tagline[lang] || hub.tagline.en}</p>
         </header>
 
         <ul className="mt-8 space-y-3 pb-14">
-          {HUB_LINKS.filter((l) => !l.hidden && l.title[lang]).map((l) => {
+          {hub.links.filter((l) => !l.hidden && l.title[lang]).map((l) => {
             const Icon = l.icon === "brand" || l.icon === "custom" ? null : HUB_ICONS[l.icon];
             return (
               <li key={l.id}>
@@ -77,7 +82,10 @@ export default async function InstagramHubPage({ params }: { params: Promise<{ l
                   }`}
                 >
                   <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${l.primary ? "bg-[#0b0a09] text-white" : "bg-white/10"}`}>
-                    {Icon ? <Icon size={22} /> : <Image src="/brand/capitres-c-mark.svg" alt="" width={603} height={472} className="h-auto w-6" />}
+                    {l.icon === "custom" && l.customImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={l.customImage} alt="" className="h-[22px] w-[22px] rounded-md object-cover" />
+                    ) : Icon ? <Icon size={22} /> : <Image src="/brand/capitres-c-mark.svg" alt="" width={603} height={472} className="h-auto w-6" />}
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[15px] leading-tight font-semibold">{l.title[lang]}</span>

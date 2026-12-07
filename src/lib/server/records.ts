@@ -10,7 +10,7 @@ import { sql, jsonb } from "@/lib/db/client";
  * why file writes don't survive on Vercel).
  */
 
-export type RecordKind = "newsletter" | "contact" | "restock-notify" | "popup-settings";
+export type RecordKind = "newsletter" | "contact" | "restock-notify" | "popup-settings" | "ig-hub";
 
 export async function appendRecord(
   kind: RecordKind,
