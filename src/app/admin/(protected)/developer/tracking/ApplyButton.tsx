@@ -14,7 +14,7 @@ export default function ApplyButton() {
         onClick={() => start(async () => setRes(await applyTrackingUpdate()))}
         className="h-10 cursor-pointer rounded-full bg-[#1B3445] px-5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-[#8FC7EF] dark:text-[#0B1620]"
       >
-        {pending ? "Applying…" : "Apply the tracking update"}
+        {pending ? "Applying…" : "Apply the database update"}
       </button>
       {res && <p className={`text-sm ${res.ok ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-300"}`}>{res.message}</p>}
     </div>

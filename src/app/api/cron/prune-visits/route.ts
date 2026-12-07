@@ -32,9 +32,10 @@ export async function GET(request: NextRequest) {
   // Abandoned server-side cart backups (see /api/cart) — 30 idle days.
   const cartCutoff = new Date();
   cartCutoff.setDate(cartCutoff.getDate() - 30);
+  // The carts table is added by an additive update; until it exists this step is skipped instead of failing the cron.
   const carts = await sql<{ visitor_id: string }[]>`
     delete from carts where updated_at < ${cartCutoff} returning visitor_id
-  `;
+  `.catch(() => []);
 
   return NextResponse.json({ deleted: deleted.length, cartsDeleted: carts.length });
 }
