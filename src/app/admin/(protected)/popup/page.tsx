@@ -3,14 +3,21 @@ import { requirePermission } from "@/lib/admin/permissions";
 import { catalog } from "@/lib/catalog";
 import { toOfferProduct } from "@/components/preorder/offer-product";
 import { getPopupSettings } from "@/lib/popup/settings";
+import { getPopupResults } from "@/lib/popup/results";
 import PopupSettingsForm from "./PopupSettingsForm";
+import PopupResultsCard from "./PopupResultsCard";
 
 export const metadata: Metadata = { title: "Signup popup" };
 export const dynamic = "force-dynamic";
 
-export default async function PopupAdminPage() {
+export default async function PopupAdminPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   await requirePermission("promo_codes");
-  const settings = await getPopupSettings();
+  const { range: rawRange } = await searchParams;
+  const range = ["7", "30", "90", "all"].includes(rawRange ?? "") ? (rawRange as string) : "30";
+  const [settings, results] = await Promise.all([
+    getPopupSettings(),
+    getPopupResults(range === "all" ? null : Number(range)).catch(() => null),
+  ]);
   const all = await catalog.getProducts().catch(() => []);
   const sample = all.find((p) => !p.giftCard && p.variants.some((v) => v.stock > 0));
   const o = sample ? toOfferProduct(sample) : null;
@@ -22,6 +29,7 @@ export default async function PopupAdminPage() {
           A discount for an email. It shows once per visit on a product page (never on the home page) with that product&apos;s photo.
         </p>
       </div>
+      {results && <PopupResultsCard r={results} range={range} />}
       <PopupSettingsForm initial={settings} sample={o ? { name: o.title.en, image: o.image } : null} />
     </div>
   );
