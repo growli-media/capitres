@@ -137,7 +137,7 @@ export default function SignupPopup({ design, lang, mode, image, productName = n
           {/* The product the visitor is looking at, whole, with its name and a 10% seal on the picture. */}
           <div className="relative overflow-hidden bg-[#eceae4] @3xl:aspect-[4/5]">
             <div className="h-full w-full" style={anim("po-ken", 150, 2600)}>{full}</div>
-            <span className="absolute start-3 top-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#0a0a0a] text-[15px] font-black tracking-tight text-[#f4f3ef] shadow-lg" dir="ltr" style={anim("pp-big", 600, 900)}>-{percent}%</span>
+            <span className="absolute start-3 top-3 flex h-10 items-center justify-center bg-[#0a0a0a] px-4 text-[15px] font-black tracking-tight text-[#f4f3ef] shadow-lg" dir="ltr" style={anim("pp-big", 600, 900)}>-{percent}%</span>
             {productName && (
               <span className="absolute inset-x-3 bottom-3 truncate bg-[#f4f3ef]/92 px-3 py-2 text-[11px] font-bold tracking-[0.16em] uppercase backdrop-blur" style={anim("po-rise", 800, 700)}>{productName}</span>
             )}
