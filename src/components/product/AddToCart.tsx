@@ -281,95 +281,70 @@ export default function AddToCart({ product }: { product: Product }) {
               );
             })}
           </div>
-          {supportsSizeHelper(product.variants.map((v) => v.size)) && (
-            <SizeHelper
-              variants={product.variants.map((v) => ({ size: v.size, inStock: v.stock > 0 }))}
-              onPick={setSize}
-            />
-          )}
-          {/* A boxed, icon-led CTA instead of a small text link — this was
-              easy to miss entirely on most products (see git history: it
-              used to be a text-xs/60%-opacity link). Only one box shows at
-              a time: the inline per-product chart when there's real
-              measurement data for it, otherwise the general size-guide
-              page — never both competing for attention. On desktop the
-              chart expands in place (a "mini table" is fine with the
-              extra width); on phone the same box opens a popup instead,
-              since an inline table there forces the whole buy box to
-              scroll awkwardly. */}
-          {product.sizeChart && activeSizeChartFields(product.sizeChart).length > 0 ? (
-            <>
-              <details className="group mt-4 hidden md:block">
-                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 bg-ink px-4 text-xs font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/85">
+          {/* Two minimal side-by-side buttons: Find my size + size chart
+              (or the general size-guide page when the product has no chart).
+              Both open as popups so the buy box stays clean. */}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {supportsSizeHelper(product.variants.map((v) => v.size)) && (
+              <SizeHelper
+                variants={product.variants.map((v) => ({ size: v.size, inStock: v.stock > 0 }))}
+                onPick={setSize}
+              />
+            )}
+            {product.sizeChart && activeSizeChartFields(product.sizeChart).length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setChartModalOpen(true)}
+                  className="flex min-h-10 w-fit cursor-pointer items-center gap-2 border border-ink/25 px-3.5 text-[11px] font-semibold tracking-wide text-ink uppercase transition-colors hover:border-ink"
+                >
                   <Ruler size={16} aria-hidden="true" />
                   {t("sizeChartTitle")}
-                  <span
-                    aria-hidden="true"
-                    className="text-sm transition-transform duration-300 group-open:rotate-45"
-                  >
-                    +
-                  </span>
-                </summary>
-                <div className="mt-3">
-                  <SizeChartTable
-                    sizeChart={product.sizeChart}
-                    chartUnit={chartUnit}
-                    setChartUnit={setChartUnit}
-                  />
-                </div>
-              </details>
+                </button>
 
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => setChartModalOpen(true)}
-                className="mt-4 flex min-h-11 w-fit cursor-pointer items-center gap-2 bg-ink px-4 text-xs font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/85 md:hidden"
+                {chartModalOpen && (
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t("sizeChartTitle")}
+                    onClick={() => setChartModalOpen(false)}
+                    className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 md:items-center"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="relative max-h-[80dvh] w-full overflow-y-auto bg-paper p-6 pb-8 md:max-w-md"
+                    >
+                      <div className="mb-4 flex items-center justify-between">
+                        <h2 className="text-display text-xl">{t("sizeChartTitle")}</h2>
+                        <button
+                          type="button"
+                          aria-label={tA11y("closeMenu")}
+                          onClick={() => setChartModalOpen(false)}
+                          className="-me-2 flex h-10 w-10 cursor-pointer items-center justify-center transition-opacity hover:opacity-60"
+                        >
+                          <X size={20} />
+                        </button>
+                      </div>
+                      <SizeChartTable
+                        sizeChart={product.sizeChart}
+                        chartUnit={chartUnit}
+                        setChartUnit={setChartUnit}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <Link
+                href="/size-guide"
+                className="flex min-h-10 w-fit items-center gap-2 border border-ink/25 px-3.5 text-[11px] font-semibold tracking-wide text-ink uppercase transition-colors hover:border-ink"
               >
                 <Ruler size={16} aria-hidden="true" />
-                {t("sizeChartTitle")}
-              </button>
-
-              {chartModalOpen && (
-                <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label={t("sizeChartTitle")}
-                  onClick={() => setChartModalOpen(false)}
-                  className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 md:hidden"
-                >
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="relative max-h-[80dvh] w-full overflow-y-auto bg-paper p-6 pb-8"
-                  >
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-display text-xl">{t("sizeChartTitle")}</h2>
-                      <button
-                        type="button"
-                        aria-label={tA11y("closeMenu")}
-                        onClick={() => setChartModalOpen(false)}
-                        className="-me-2 flex h-10 w-10 cursor-pointer items-center justify-center transition-opacity hover:opacity-60"
-                      >
-                        <X size={20} />
-                      </button>
-                    </div>
-                    <SizeChartTable
-                      sizeChart={product.sizeChart}
-                      chartUnit={chartUnit}
-                      setChartUnit={setChartUnit}
-                    />
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <Link
-              href="/size-guide"
-              className="mt-4 flex min-h-11 w-fit items-center gap-2 bg-ink px-4 text-xs font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/85"
-            >
-              <Ruler size={16} aria-hidden="true" />
-              {t("sizeGuide")}
-            </Link>
-          )}
+                {t("sizeGuide")}
+              </Link>
+            )}
+          </div>
         </fieldset>
       )}
 

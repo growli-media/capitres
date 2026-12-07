@@ -42,12 +42,12 @@ export default function SizeHelper({
     "h-11 w-full border border-line bg-transparent px-3 text-sm outline-none focus:border-ink";
 
   return (
-    <div className="mt-3">
+    <div>
       <button
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 w-fit cursor-pointer items-center gap-2 bg-ink px-4 text-xs font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/85"
+        className="flex min-h-10 w-fit cursor-pointer items-center gap-2 border border-ink/25 px-3.5 text-[11px] font-semibold tracking-wide text-ink uppercase transition-colors hover:border-ink"
       >
         <Ruler size={16} aria-hidden="true" />
         {t("title")}
