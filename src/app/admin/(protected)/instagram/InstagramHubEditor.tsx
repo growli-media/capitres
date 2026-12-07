@@ -12,7 +12,7 @@ import {
   type HubLang,
   type HubLink,
 } from "@/lib/ig/hub";
-import { MAX_HUB_LINKS, MAX_ICON_BYTES, safeHref, type HubConfig } from "@/lib/ig/config";
+import { HUB_THEMES, MAX_HUB_LINKS, MAX_ICON_BYTES, safeHref, type HubConfig, type HubTheme } from "@/lib/ig/config";
 import { saveHub } from "./actions";
 
 const LANG_NAME: Record<HubLang, string> = { en: "English", ar: "العربية", ku: "کوردی" };
@@ -43,6 +43,8 @@ const field = `h-10 w-full px-3 ${glassInput}`;
 /** Instagram link-page editor: same page as the public /ig, with a live phone preview (language switch on top,
  * real logo, site-style footer). Save publishes to the live page. */
 export default function InstagramHubEditor({ initial }: { initial: HubConfig }) {
+  const [theme, setTheme] = useState<HubTheme>(initial.theme);
+  const th = HUB_THEMES[theme];
   const [verified, setVerified] = useState(initial.verified);
   const [saved, setSaved] = useState<string>(() => JSON.stringify(initial));
   const [pending, startSave] = useTransition();
@@ -56,7 +58,7 @@ export default function InstagramHubEditor({ initial }: { initial: HubConfig }) 
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadFor = useRef<string | null>(null);
 
-  const current: HubConfig = { verified, tagline, links };
+  const current: HubConfig = { theme, verified, tagline, links };
   const dirty = JSON.stringify(current) !== saved;
   const bad = links.find((l) => !l.hidden && l.href.trim() !== safeHref(l.href));
   const save = () =>
@@ -95,23 +97,23 @@ export default function InstagramHubEditor({ initial }: { initial: HubConfig }) 
 
   const rtl = lang !== "en";
   const hub = (
-        <div lang={lang} dir={rtl ? "rtl" : "ltr"} className="site-font bg-[#0b0a09] text-white">
+        <div lang={lang} dir={rtl ? "rtl" : "ltr"} className={`site-font ${th.page}`}>
           <div className="px-5 pt-5">
             <div className="flex items-center justify-between">
               <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Capitres on Instagram">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/logo-white.svg" alt="Capitres" className="h-3.5 w-auto" />
+                <img src={th.logo} alt="Capitres" className="h-3.5 w-auto" />
               </a>
-              <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-0.5">
+              <div className={`flex items-center gap-0.5 rounded-full border p-0.5 ${th.pill}`}>
                 {HUB_LANGS.map((l) => (
-                  <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${lang === l ? "bg-white text-[#0b0a09]" : "text-white/70"}`}>{HUB_LANG_LABEL[l]}</button>
+                  <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold ${lang === l ? th.langOn : th.langOff}`}>{HUB_LANG_LABEL[l]}</button>
                 ))}
               </div>
             </div>
             <div className="mt-7 text-center">
               <a href="https://www.instagram.com/capitres" target="_blank" rel="noopener noreferrer" aria-label="Open Capitres on Instagram" className="mx-auto block w-fit">
                 <span className="block rounded-full p-[3px] shadow-[0_20px_50px_-15px_rgba(225,48,108,0.55)]" style={{ background: "linear-gradient(45deg,#f9b233,#e1306c 45%,#833ab4)" }}>
-                  <span className="block rounded-full bg-[#0b0a09] p-[3px]">
+                  <span className="block rounded-full p-[3px]" style={{ background: th.bg }}>
                     <span className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-b from-[#1c1b1a] to-[#0b0a09]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src="/brand/capitres-c-mark.svg" alt="" className="h-auto w-14" />
@@ -120,15 +122,15 @@ export default function InstagramHubEditor({ initial }: { initial: HubConfig }) 
                 </span>
               </a>
               <p className="mt-4 inline-flex items-center gap-1.5 text-base font-bold">capitres {verified && <Verified className="h-[18px] w-[18px]" />}</p>
-              <p className="mx-auto mt-1 max-w-[16rem] text-xs text-white/60">{tagline[lang]}</p>
+              <p className={`mx-auto mt-1 max-w-[16rem] text-xs ${th.tag}`}>{tagline[lang]}</p>
             </div>
             <ul className="mt-6 space-y-2.5 pb-8">
               {links.filter((l) => !l.hidden && l.title[lang].trim() !== "").map((l) => (
-                <li key={l.id} className={`flex items-center gap-3.5 rounded-2xl border px-3.5 py-3 ${l.primary ? "border-white bg-white text-[#0b0a09]" : "border-white/15 bg-white/[0.06]"}`}>
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${l.primary ? "bg-[#0b0a09] text-white" : "bg-white/10"}`}><Symbol link={l} size={20} /></span>
+                <li key={l.id} className={`flex items-center gap-3.5 rounded-2xl border px-3.5 py-3 ${l.primary ? th.primary : th.card}`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${l.primary ? th.iconPrimary : th.icon}`}><Symbol link={l} size={20} /></span>
                   <span className="min-w-0">
                     <span className="block text-sm leading-tight font-semibold">{l.title[lang]}</span>
-                    {l.text[lang] && <span className={`block text-[11px] ${l.primary ? "text-[#0b0a09]/60" : "text-white/55"}`}>{l.text[lang]}</span>}
+                    {l.text[lang] && <span className={`block text-[11px] ${l.primary ? th.textPrimary : th.text}`}>{l.text[lang]}</span>}
                   </span>
                 </li>
               ))}
@@ -153,6 +155,14 @@ export default function InstagramHubEditor({ initial }: { initial: HubConfig }) 
         <section className={`${glassCard} space-y-4 p-5`}>
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Profile</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">The round picture is the Capitres logo, and tapping it opens your Instagram.</p>
+          <div>
+            <span className="mb-1.5 block text-xs text-slate-500 dark:text-slate-400">Page colours</span>
+            <div className="inline-flex gap-1 rounded-full bg-slate-200/70 p-1 dark:bg-slate-700/60" role="group" aria-label="Page colours">
+              {(["dark", "light"] as const).map((v) => (
+                <button key={v} type="button" aria-pressed={theme === v} onClick={() => { setTheme(v); setMsg(null); }} className={`h-9 cursor-pointer rounded-full px-5 text-sm font-semibold capitalize ${theme === v ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "text-slate-600 dark:text-slate-300"}`}>{v === "dark" ? "Dark" : "Light"}</button>
+              ))}
+            </div>
+          </div>
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
             <input type="checkbox" checked={verified} onChange={(e) => { setVerified(e.target.checked); setMsg(null); }} />
             Show the verified check <Verified className="h-4 w-4" />
@@ -248,8 +258,8 @@ export default function InstagramHubEditor({ initial }: { initial: HubConfig }) 
       {/* Live phone preview: mirrors the public /ig page */}
       <aside className={device === "mobile" ? "xl:sticky xl:top-28 xl:self-start" : ""}>
         <DeviceToggle value={device} onChange={setDevice} />
-        {device === "mobile" ? <PhoneFrame barBg="#0b0a09" rtl={rtl}>{hub}</PhoneFrame> : (
-          <BrowserFrame url={`capitres.com/${lang}/ig`} bg="#0b0a09" rtl={rtl}><div className="mx-auto max-w-[520px]">{hub}</div></BrowserFrame>
+        {device === "mobile" ? <PhoneFrame barBg={th.bg} tone={theme === "light" ? "dark" : "light"} rtl={rtl}>{hub}</PhoneFrame> : (
+          <BrowserFrame url={`capitres.com/${lang}/ig`} bg={th.bg} rtl={rtl}><div className="mx-auto max-w-[520px]">{hub}</div></BrowserFrame>
         )}
       </aside>
     </div>
