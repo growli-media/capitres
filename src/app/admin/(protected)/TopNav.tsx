@@ -51,6 +51,14 @@ export default function TopNav({
   const [supportOpen, setSupportOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mobileNav = useRef<HTMLDivElement>(null);
+
+  // Phones: keep the open section centred in the scrolling strip.
+  useEffect(() => {
+    const strip = mobileNav.current?.querySelector<HTMLElement>("nav");
+    const tab = strip?.querySelector<HTMLElement>('[data-blob-active="true"]');
+    if (strip && tab) strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.clientWidth) / 2, behavior: "smooth" });
+  }, [current]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -84,7 +92,7 @@ export default function TopNav({
           href={hrefFor(g.first!, demo)}
           aria-current={active ? "page" : undefined}
           data-blob-active={active ? "true" : undefined}
-          className={`relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors ${
+          className={`relative z-10 flex h-9 shrink-0 snap-center items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors md:gap-2 md:px-4 md:text-sm ${
             active
               ? "text-white dark:text-[#0B1620]"
               : "text-[#2A4A61] hover:text-[#1B3445] dark:text-[#ADBFD0] dark:hover:text-white"
@@ -101,7 +109,7 @@ export default function TopNav({
     });
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-3 z-30 px-3 print:hidden md:top-4 md:px-4">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 print:hidden max-md:pointer-events-auto max-md:border-b max-md:border-white/40 max-md:bg-white/60 max-md:pb-2.5 max-md:shadow-[0_8px_30px_rgba(27,52,69,0.12)] max-md:backdrop-blur-2xl max-md:backdrop-saturate-150 dark:max-md:border-white/10 dark:max-md:bg-[#0a1420]/85 dark:max-md:shadow-[0_8px_30px_rgba(0,0,0,0.45)] md:top-4 md:px-4 md:pt-0">
       <div className="relative flex items-center justify-between">
         <Link
           href="/admin"
@@ -210,16 +218,18 @@ export default function TopNav({
         </div>
       </div>
 
-      {/* Phones: the categories scroll under the bar. */}
-      <Blob
-        as="nav"
-        axis="x"
-        activeKey={`m-${current}`}
-        aria-label="Sections"
-        className={`pointer-events-auto relative mx-auto mt-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5 md:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${glass}`}
-      >
-        {tabs()}
-      </Blob>
+      {/* Phones: one full-width strip of categories, always scrolled so the open one is centred. */}
+      <div ref={mobileNav} className="pointer-events-auto mt-2 md:hidden">
+        <Blob
+          as="nav"
+          axis="x"
+          activeKey={`m-${current}`}
+          aria-label="Sections"
+          className="relative flex w-full snap-x items-center gap-0.5 overflow-x-auto rounded-full border border-white/50 bg-[#1B3445]/[0.07] p-1 [scrollbar-width:none] dark:border-white/10 dark:bg-white/[0.06] [&::-webkit-scrollbar]:hidden"
+        >
+          {tabs()}
+        </Blob>
+      </div>
 
       <SupportPanel open={supportOpen} onOpenChange={setSupportOpen} hideTrigger />
     </header>
