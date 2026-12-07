@@ -251,7 +251,7 @@ function Offer({
   );
 
   const order = (skin: Skin) => (
-    <OrderPanel lang={lang} product={product} price={price} discount={discount} depositPct={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} skin={skin} title={title} />
+    <OrderPanel lang={lang} product={product} price={price} discount={discount} depositPct={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} skin={skin} title={title} orderCode={href ? code : undefined} />
   );
 
   /* ----------------------------- CLASSIC ---------------------------- */

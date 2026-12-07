@@ -15,7 +15,7 @@ const clamp = (n: unknown, min: number, max: number, d: number) => {
 };
 
 /** Creates a private link: saved, expiring, with its own one-use discount code. Touches no existing customer or product data. */
-export async function createLink(input: { name: string; phone: string; slug: string; design: string; lang: string; discount: number; days: number; maxQty: number }): Promise<CreateResult> {
+export async function createLink(input: { name: string; phone: string; slug: string; design: string; lang: string; discount: number; days: number; maxQty: number; deposit: number }): Promise<CreateResult> {
   if (!(await getSession())) return { ok: false, error: "Please sign in again." };
   const product = (await catalog.getProduct(input.slug).catch(() => undefined));
   if (!product || product.giftCard) return { ok: false, error: "Choose a product first." };
@@ -31,6 +31,7 @@ export async function createLink(input: { name: string; phone: string; slug: str
       discount: clamp(input.discount, 0, 100000, 10000),
       days: clamp(input.days, 1, 30, 7),
       maxQty: clamp(input.maxQty, 1, 10, 3),
+      deposit: clamp(input.deposit, 0, 100, 0),
     });
     await logAdminActivity(`Created a private pre-order link for ${link.name || "a customer"} (${product.title.en})`).catch(() => {});
     revalidatePath("/admin/pre-orders");

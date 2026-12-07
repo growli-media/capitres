@@ -63,7 +63,7 @@ export default function PreOrderTool({ products, rows, defaultName = "" }: { pro
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
-  // Deposits switch on together with Wayl; until then every link is pay-on-delivery (deposit 0).
+  const [deposit, setDeposit] = useState("30");
 
   const [maxQty, setMaxQty] = useState("3");
   const [result, setResult] = useState<{ url: string; name: string; phone: string; days: string } | null>(null);
@@ -94,7 +94,7 @@ export default function PreOrderTool({ products, rows, defaultName = "" }: { pro
   const product = products.find((p) => p.slug === slug) ?? null;
   const d = Math.max(0, Math.min(100000, Number(discount) || 0));
   const nDays = Math.max(1, Math.min(30, Number(days) || 7));
-  const dep = 0;
+  const dep = deposit === "" ? 0 : Math.max(0, Math.min(100, Number(deposit) || 0));
   const nQty = Math.max(1, Math.min(10, Number(maxQty) || 3));
 
   const pickDesign = (v: OfferDesign) => {
@@ -108,7 +108,7 @@ export default function PreOrderTool({ products, rows, defaultName = "" }: { pro
     if (!product || pending) return;
     setErr(null);
     startCreate(async () => {
-      const r = await createLink({ name: name.trim(), phone, slug: product.slug, design, lang, discount: d, days: nDays, maxQty: nQty });
+      const r = await createLink({ name: name.trim(), phone, slug: product.slug, design, lang, discount: d, days: nDays, maxQty: nQty, deposit: dep });
       if (!r.ok) return setErr(r.error);
       setResult({ url: `${window.location.origin}${r.path}`, name: name.trim(), phone, days: String(nDays) });
       setCopied(false);
@@ -220,7 +220,7 @@ export default function PreOrderTool({ products, rows, defaultName = "" }: { pro
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+964 750 000 0000" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Link closes after (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
-            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit to pay now</span><input value="Pay on delivery for now" disabled readOnly className={`${field} opacity-60`} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit to pay now through Wayl (% of the total, 0 = pay on delivery)</span><input value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" className={field} /></label>
             <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Most pieces one person can order</span><input value={maxQty} onChange={(e) => setMaxQty(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" className={field} /></label>
             {err && <p role="alert" className="text-sm font-medium text-red-600 sm:col-span-2 dark:text-red-400">{err}</p>}
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

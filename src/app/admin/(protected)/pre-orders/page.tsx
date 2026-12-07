@@ -33,7 +33,7 @@ export default async function PreOrdersPage() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Pre-orders</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
         Private links for one customer each. A link is saved, closes by itself after the days you choose, and comes with
-        its own discount code that works once. Deposits through Wayl switch on later; for now these orders are pay on delivery.
+        its own discount code that works once. Six of the looks (Classic, Stadium, Poster, Pitch, Gazette, Vault) take the order right on the page: the deposit is paid through Wayl and the rest on delivery. Noir, Atelier and Matchday send the customer to the shop with the discount already applied instead.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">

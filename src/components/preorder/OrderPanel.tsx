@@ -2,6 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import type { OfferLang, OfferProduct } from "./types";
+import { quoteOffer, depositFor } from "@/lib/preorder/quote";
+
+export { depositFor };
 
 /** Class strings that let the same order flow wear each look. */
 export type Skin = {
@@ -32,6 +35,8 @@ const O: Record<OfferLang, Record<string, string>> = {
     summary: "Your order", pieces: "pieces", piece: "piece", iqd: "IQD",
     demo: "Demo page: nothing is sent or charged.", pickFirst: "Choose a size first",
     secure: "Pay securely with Wayl. Delivery across Iraq.",
+    delivery: "Delivery", free: "Free", sending: "One moment...",
+    errUsed: "This private offer has already been used.", errStock: "Sorry, that size just sold out.", errDetails: "Please check your details. Use an Iraqi phone number.", errClosed: "This offer has ended.", errGeneric: "Something went wrong. Please try again.",
   },
   ar: {
     size: "المقاس", pickSize: "اختر مقاسك", qty: "الكمية", max: "حتى {n} للشخص",
@@ -47,6 +52,8 @@ const O: Record<OfferLang, Record<string, string>> = {
     summary: "طلبك", pieces: "قطع", piece: "قطعة", iqd: "د.ع",
     demo: "صفحة تجريبية: لا يتم إرسال أو خصم أي شيء.", pickFirst: "اختر المقاس أولاً",
     secure: "ادفع بأمان عبر وايل. التوصيل داخل العراق.",
+    delivery: "التوصيل", free: "مجاني", sending: "لحظة...",
+    errUsed: "تم استخدام هذا العرض الخاص من قبل.", errStock: "عذراً، نفد هذا المقاس للتو.", errDetails: "يرجى التحقق من بياناتك. استخدم رقم هاتف عراقي.", errClosed: "انتهى هذا العرض.", errGeneric: "حدث خطأ ما. حاول مرة أخرى.",
   },
   ku: {
     size: "قەبارە", pickSize: "قەبارەکەت هەڵبژێرە", qty: "چەند دانە", max: "تا {n} بۆ هەر کەسێک",
@@ -62,16 +69,15 @@ const O: Record<OfferLang, Record<string, string>> = {
     summary: "داواکارییەکەت", pieces: "دانە", piece: "دانە", iqd: "د.ع",
     demo: "پەڕەی تاقیکردنەوە: هیچ نانێردرێت و هیچ وەرناگیرێت.", pickFirst: "سەرەتا قەبارە هەڵبژێرە",
     secure: "بە سەلامەتی لە ڕێگەی وایلەوە پارە بدە. گەیاندن لە سەرتاسەری عێراق.",
+    delivery: "گەیاندن", free: "بێبەرامبەر", sending: "یەک ساتێک...",
+    errUsed: "ئەم پێشنیارە تایبەتە پێشتر بەکارهاتووە.", errStock: "ببورە، ئەم قەبارەیە تازە تەواو بوو.", errDetails: "تکایە زانیارییەکانت بپشکنە. ژمارەی مۆبایلی عێراقی بەکاربهێنە.", errClosed: "ئەم پێشنیارە کۆتایی هات.", errGeneric: "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
-/** Deposits are rounded to the nearest 250 IQD so the number is easy to pay. */
-export const depositFor = (total: number, pct: number) => (pct <= 0 ? 0 : Math.min(total, Math.round((total * pct) / 100 / 250) * 250));
-
 export default function OrderPanel({
-  lang, product, price, discount, depositPct, maxQty, who, skin, title,
+  lang, product, price, discount, depositPct, maxQty, who, skin, title, orderCode,
 }: {
   lang: OfferLang;
   product: OfferProduct;
@@ -83,6 +89,8 @@ export default function OrderPanel({
   who: string;
   skin: Skin;
   title: string;
+  /** On a real private link: the link code. The order goes to the server. Without it the panel is a preview. */
+  orderCode?: string;
 }) {
   const t = O[lang];
   const [size, setSize] = useState<string | null>(null);
@@ -93,18 +101,41 @@ export default function OrderPanel({
   const [city, setCity] = useState("");
   const [addr, setAddr] = useState("");
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const needSize = product.sizes.length > 0;
-  const total = price * qty;
-  const dep = depositFor(total, depositPct);
-  const rest = total - dep;
+  const q = quoteOffer({ unit: product.price, qty, discount, depositPct });
+  const total = q.total;
+  const dep = q.deposit;
+  const rest = q.rest;
   const piecesWord = qty === 1 ? t.piece : t.pieces;
 
   const buy = () => {
     if (needSize && !size) { setTried(true); return; }
     setStep("form");
   };
-  const submit = (e: FormEvent) => { e.preventDefault(); setStep("done"); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!orderCode) return setStep("done");
+    if (busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch("/api/preorder/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: orderCode, size, qty, name: nameVal, phone, city, address: addr, locale: lang }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (res.ok && j.url) { window.location.href = j.url; return; }
+      const map: Record<string, string> = { used: t.errUsed, stock: t.errStock, details: t.errDetails, closed: t.errClosed };
+      setErr(map[j.error ?? ""] ?? t.errGeneric);
+    } catch {
+      setErr(t.errGeneric);
+    }
+    setBusy(false);
+  };
   const row = "flex items-baseline justify-between gap-4 py-2";
 
   if (step === "done")
@@ -134,12 +165,14 @@ export default function OrderPanel({
         <div className={`${skin.panel} px-4 py-2 text-sm`}>
           <p className="pt-2 text-[11px] font-semibold tracking-[0.22em] uppercase opacity-60">{t.summary}</p>
           <div className={row}><span className="min-w-0 truncate">{title}{size ? ` · ${size}` : ""}</span><span className="tabular-nums">× {qty}</span></div>
+          <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.delivery}</span><span className="tabular-nums">{q.shipping > 0 ? `${fmt(q.shipping)} ${t.iqd}` : t.free}</span></div>
           <div className={`${row} border-t ${skin.rule}`}><span>{t.total}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
           {dep > 0 && <div className={`${row} border-t ${skin.rule}`}><span>{t.depositNow}</span><span className="font-bold tabular-nums">{fmt(dep)} {t.iqd}</span></div>}
         </div>
-        <button type="submit" className={skin.primary}>{dep > 0 ? t.confirm : t.confirmFree}</button>
+        {err && <p role="alert" className="text-sm font-semibold text-[#c0392b]">{err}</p>}
+        <button type="submit" disabled={busy} className={`${skin.primary} disabled:opacity-60`}>{busy ? t.sending : dep > 0 ? t.confirm : t.confirmFree}</button>
         <button type="button" onClick={() => setStep("pick")} className={skin.ghost}>{t.back}</button>
-        <p className="text-center text-[11px] opacity-50">{t.demo}</p>
+        {!orderCode && <p className="text-center text-[11px] opacity-50">{t.demo}</p>}
       </form>
     );
 
@@ -173,6 +206,7 @@ export default function OrderPanel({
         <div className={row}><span className="opacity-65">{t.publicPrice}</span><span className="tabular-nums line-through opacity-55">{fmt(product.price)} {t.iqd}</span></div>
         <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.yourPrice} <span className="text-xs font-normal opacity-60">/ {t.perPiece}</span></span><span className={`text-lg font-black tabular-nums ${skin.strong}`}>{fmt(price)} {t.iqd}</span></div>
         {qty > 1 && <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.youSave}</span><span className="tabular-nums">{fmt(discount * qty)} {t.iqd}</span></div>}
+        <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.delivery}</span><span className="tabular-nums">{q.shipping > 0 ? `${fmt(q.shipping)} ${t.iqd}` : t.free}</span></div>
         <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.total} · {qty} {piecesWord}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
         {dep > 0 && (
           <>

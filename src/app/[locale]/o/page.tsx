@@ -61,7 +61,7 @@ export default async function PreOrderPage({
           name={live.name}
           discount={live.discount}
           days={live.days}
-          deposit={0}
+          deposit={live.deposit}
           maxQty={live.maxQty}
           code={live.code}
           lang={pageLang}

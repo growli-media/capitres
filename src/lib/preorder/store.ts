@@ -19,6 +19,8 @@ export interface PreorderLink {
   discount: number;
   days: number;
   maxQty: number;
+  /** Share of the total paid now through Wayl (0 = pay on delivery). Looks without an order form ignore it. */
+  deposit: number;
   createdAt: string;
   expiresAt: string;
 }
@@ -35,7 +37,7 @@ const rand = (alphabet: string, n: number) => Array.from(randomBytes(n), (b) => 
 
 export interface NewLinkInput {
   name: string; phone: string; productSlug: string; design: OfferDesign; lang: OfferLang;
-  discount: number; days: number; maxQty: number;
+  discount: number; days: number; maxQty: number; deposit: number;
 }
 
 export async function createPreorderLink(input: NewLinkInput): Promise<PreorderLink> {
@@ -55,7 +57,7 @@ export async function createPreorderLink(input: NewLinkInput): Promise<PreorderL
   }
   const link: PreorderLink = {
     code: rand(ALPHABET, 12), promo, name: input.name, phone: input.phone, productSlug: input.productSlug,
-    design: input.design, lang: input.lang, discount: input.discount, days: input.days, maxQty: input.maxQty,
+    design: input.design, lang: input.lang, discount: input.discount, days: input.days, maxQty: input.maxQty, deposit: input.deposit,
     createdAt: new Date(now).toISOString(), expiresAt: expiresAt.toISOString(),
   };
   await sql`insert into records (kind, payload) values ('preorder-link', ${jsonb(link as unknown as Record<string, unknown>)})`;
@@ -66,15 +68,21 @@ const isLink = (p: unknown): p is PreorderLink =>
   !!p && typeof p === "object" && typeof (p as PreorderLink).code === "string" && isOfferDesign((p as PreorderLink).design);
 
 /** One link by its code, with its current state. Null when there is no such link. */
-export async function getPreorderLink(code: string): Promise<{ link: PreorderLink; closed: boolean; opened: boolean } | null> {
+export async function getPreorderLink(code: string): Promise<{ link: PreorderLink; closed: boolean; opened: boolean; ordered: boolean } | null> {
   if (!/^[A-Za-z0-9]{12}$/.test(code)) return null;
   const rows = await sql<{ payload: unknown }[]>`
     select payload from records where kind = 'preorder-link' and payload->>'code' = ${code} limit 1`;
-  const link = rows[0]?.payload;
-  if (!isLink(link)) return null;
+  const raw = rows[0]?.payload;
+  if (!isLink(raw)) return null;
+  const link: PreorderLink = { ...raw, deposit: typeof raw.deposit === "number" ? raw.deposit : 0 };
   const ev = await sql<{ t: string }[]>`
     select payload->>'type' as t from records where kind = 'preorder-event' and payload->>'code' = ${code}`;
-  return { link, closed: ev.some((e) => e.t === "revoked"), opened: ev.some((e) => e.t === "opened") };
+  return { link, closed: ev.some((e) => e.t === "revoked"), opened: ev.some((e) => e.t === "opened"), ordered: ev.some((e) => e.t === "ordered") };
+}
+
+/** Marks a link as used. A link takes one order only. */
+export async function recordOrdered(code: string, orderRef: string): Promise<void> {
+  await sql`insert into records (kind, payload) values ('preorder-event', ${jsonb({ code, type: "ordered", orderRef })})`;
 }
 
 export async function recordOpened(code: string): Promise<void> {
@@ -111,9 +119,9 @@ export async function listPreorderLinks(): Promise<PreorderOverview> {
     const mine = events.filter((e) => e.code === l.code);
     const opened = mine.find((e) => e.t === "opened");
     const closed = mine.some((e) => e.t === "revoked");
-    const ordered = !!l.promo && (used[l.promo] ?? 0) > 0;
+    const ordered = mine.some((e) => e.t === "ordered") || (!!l.promo && (used[l.promo] ?? 0) > 0);
     const status: LinkStatus = ordered ? "Ordered" : closed ? "Closed" : new Date(l.expiresAt).getTime() < now ? "Expired" : opened ? "Opened" : "Sent";
-    rows.push({ ...l, status, openedAt: opened ? new Date(opened.at).toISOString() : null, daysLeft: Math.max(0, Math.ceil((new Date(l.expiresAt).getTime() - now) / 86_400_000)) });
+    rows.push({ ...l, deposit: typeof l.deposit === "number" ? l.deposit : 0, status, openedAt: opened ? new Date(opened.at).toISOString() : null, daysLeft: Math.max(0, Math.ceil((new Date(l.expiresAt).getTime() - now) / 86_400_000)) });
   }
   const promos = rows.map((r) => r.promo).filter((p): p is string => !!p);
   const rev = promos.length
