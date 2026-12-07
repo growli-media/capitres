@@ -110,6 +110,8 @@ export default function TopNav({
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 print:hidden max-md:pointer-events-auto max-md:border-b max-md:border-white/40 max-md:bg-white/60 max-md:pb-2.5 max-md:shadow-[0_8px_30px_rgba(27,52,69,0.12)] max-md:backdrop-blur-2xl max-md:backdrop-saturate-150 dark:max-md:border-white/10 dark:max-md:bg-[#0a1420]/85 dark:max-md:shadow-[0_8px_30px_rgba(0,0,0,0.45)] md:top-4 md:px-4 md:pt-0">
+      {/* Desktop: content fades out and blurs under the floating bar, so nothing shows through behind it. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-4 -z-10 hidden h-32 bg-gradient-to-b from-[#e6edf4] via-[#e6edf4]/95 to-transparent backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_70%,transparent)] md:block dark:from-[#04090f] dark:via-[#04090f]/95" />
       <div className="relative flex items-center justify-between">
         <Link
           href="/admin"
