@@ -8,7 +8,6 @@ import type { Product } from "@/lib/catalog/types";
 import { useCart } from "@/lib/cart/store";
 import { pick } from "@/lib/content";
 import { formatCurrency, formatIQD } from "@/lib/money";
-import { isValidEmailClient } from "@/lib/validate";
 import { trackAddToCart, trackViewContent } from "@/lib/analytics/track";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
@@ -417,14 +416,14 @@ function NotifyMe({ productSlug }: { productSlug: string }) {
   const t = useTranslations("product");
   const tNews = useTranslations("newsletter");
   const locale = useLocale();
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
     "idle",
   );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!isValidEmailClient(email)) {
+    if (phone.replace(/\D/g, "").length < 8) {
       setState("error");
       return;
     }
@@ -433,7 +432,7 @@ function NotifyMe({ productSlug }: { productSlug: string }) {
       const res = await fetch("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, productSlug, locale }),
+        body: JSON.stringify({ phone, productSlug, locale }),
       });
       setState(res.ok ? "done" : "error");
     } catch {
@@ -452,14 +451,15 @@ function NotifyMe({ productSlug }: { productSlug: string }) {
       <div className="flex gap-2">
         <input
           id="notify-email"
-          type="email"
-          value={email}
-          autoComplete="email"
+          type="tel"
+          inputMode="tel"
+          value={phone}
+          autoComplete="tel"
           onChange={(e) => {
-            setEmail(e.target.value);
+            setPhone(e.target.value);
             if (state === "error") setState("idle");
           }}
-          placeholder={t("notifyPlaceholder")}
+          placeholder={t("notifyPhonePlaceholder")}
           className="h-13 min-w-0 flex-1 border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink"
         />
         <button

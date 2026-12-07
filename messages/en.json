@@ -144,7 +144,7 @@
     "added": "Added to cart",
     "notifyMe": "Notify me when back",
     "notifyPlaceholder": "Your email",
-    "notifySuccess": "We'll email you the moment it returns.",
+    "notifySuccess": "We'll WhatsApp you the moment it returns.",
     "outOfStock": "Sold out",
     "inStock": "In stock",
     "lowStock": "Only {count} left in this size",
@@ -172,7 +172,9 @@
     "stars": "{count} out of 5 stars",
     "notifySizeLink": "Size sold out? Get notified",
     "notifyPickSize": "Which size?",
-    "notifyClose": "Close"
+    "notifyClose": "Close",
+    "notifyPhonePlaceholder": "WhatsApp number",
+    "notifyPhoneInvalid": "Please enter a valid WhatsApp number."
   },
   "cart": {
     "title": "Your Cart",

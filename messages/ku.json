@@ -144,7 +144,7 @@
     "added": "خرایە ناو سەبەتە",
     "notifyMe": "ئاگادارم بکەوە کە گەڕایەوە",
     "notifyPlaceholder": "ئیمەیڵەکەت",
-    "notifySuccess": "هەر کە گەڕایەوە ئیمەیڵت بۆ دەنێرین.",
+    "notifySuccess": "هەر کە گەڕایەوە لە واتساپ پێت دەڵێین.",
     "outOfStock": "نەماوە",
     "inStock": "بەردەستە",
     "lowStock": "تەنیا {count} لەم قەبارەیە ماوە",
@@ -172,7 +172,9 @@
     "stars": "{count} لە 5 ئەستێرە",
     "notifySizeLink": "قەبارە نەماوە؟ ئاگادارم بکەوە",
     "notifyPickSize": "کام قەبارە؟",
-    "notifyClose": "داخستن"
+    "notifyClose": "داخستن",
+    "notifyPhonePlaceholder": "ژمارەی واتساپ",
+    "notifyPhoneInvalid": "تکایە ژمارەی واتساپی دروست بنووسە."
   },
   "cart": {
     "title": "سەبەتەکەت",

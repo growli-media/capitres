@@ -1,14 +1,14 @@
 import "server-only";
 import { sql } from "@/lib/db/client";
 import { appendRecord } from "@/lib/server/records";
-import { sendRestockEmail } from "@/lib/email/resend";
+import { sendRestockWhatsApp } from "@/lib/manychat";
 
 const MAX_PER_RUN = 200;
 
-/** After a product's stock is saved: email everyone who asked to be told
- * when it (or one of its sizes) returned. Each request is emailed once —
+/** After a product's stock is saved: WhatsApp everyone who asked to be told
+ * when it (or one of its sizes) returned. Each request is messaged once —
  * a "restock-sent" record is written per email so re-saving never repeats.
- * Never throws: the admin's save must not fail because of email. */
+ * Never throws: the admin's save must not fail because of messaging. */
 export async function sendRestockAlerts(slug: string): Promise<number> {
   try {
     const prod = await sql<{ id: string; title_en: string; title_ar: string; title_ku: string }[]>`
@@ -20,31 +20,31 @@ export async function sendRestockAlerts(slug: string): Promise<number> {
     );
     if (inStock.size === 0) return 0;
 
-    const asked = await sql<{ payload: { email?: string; size?: string; locale?: string } }[]>`
+    const asked = await sql<{ payload: { phone?: string; size?: string; locale?: string } }[]>`
       select payload from records where kind = 'restock-notify' and payload->>'productSlug' = ${slug} order by created_at asc limit 2000
     `;
-    const sent = await sql<{ payload: { email?: string; size?: string | null } }[]>`
+    const sent = await sql<{ payload: { phone?: string; size?: string | null } }[]>`
       select payload from records where kind = 'restock-sent' and payload->>'productSlug' = ${slug} limit 5000
     `;
-    const key = (e?: string, s?: string | null) => `${(e ?? "").toLowerCase()}|${s ?? ""}`;
-    const done = new Set(sent.map((r) => key(r.payload.email, r.payload.size)));
+    const key = (e?: string, s?: string | null) => `${e ?? ""}|${s ?? ""}`;
+    const done = new Set(sent.map((r) => key(r.payload.phone, r.payload.size)));
 
     let count = 0;
     for (const { payload } of asked) {
       if (count >= MAX_PER_RUN) break;
-      const email = payload.email?.trim();
-      if (!email) continue;
+      const phone = payload.phone?.trim();
+      if (!phone) continue; // older email-only requests are skipped
       const size = payload.size || null;
-      const k = key(email, size);
+      const k = key(phone, size);
       if (done.has(k)) continue;
       if (size ? !inStock.has(size) : false) continue; // that size still sold out
       const loc = ["en", "ar", "ku"].includes(payload.locale ?? "") ? payload.locale! : "en";
       const title = loc === "ar" ? prod[0].title_ar : loc === "ku" ? prod[0].title_ku : prod[0].title_en;
       const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-      const ok = await sendRestockEmail({ to: email, locale: loc, title, size: size ?? undefined, url: `${base}/${loc}/products/${slug}` });
+      const ok = await sendRestockWhatsApp({ phone, title, size: size ?? undefined, url: `${base}/${loc}/products/${slug}` });
       if (ok) {
         done.add(k);
-        await appendRecord("restock-sent", { email, productSlug: slug, size });
+        await appendRecord("restock-sent", { phone, productSlug: slug, size });
         count++;
       }
     }

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Bell, X } from "@phosphor-icons/react";
-import { isValidEmailClient } from "@/lib/validate";
 
 /** Minimal "tell me when this sold-out size is back" popup. */
 export default function NotifySize({
@@ -18,7 +17,7 @@ export default function NotifySize({
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [size, setSize] = useState(sizes[0]);
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
 
   useEffect(() => {
@@ -34,13 +33,13 @@ export default function NotifySize({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!isValidEmailClient(email)) return setState("error");
+    if (phone.replace(/\D/g, "").length < 8) return setState("error");
     setState("sending");
     try {
       const res = await fetch("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, productSlug, locale, size }),
+        body: JSON.stringify({ phone, productSlug, locale, size }),
       });
       setState(res.ok ? "done" : "error");
     } catch {
@@ -102,14 +101,15 @@ export default function NotifySize({
               ))}
             </div>
             <input
-              type="email"
-              value={email}
-              autoComplete="email"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              autoComplete="tel"
               onChange={(e) => {
-                setEmail(e.target.value);
+                setPhone(e.target.value);
                 if (state === "error") setState("idle");
               }}
-              placeholder={t("notifyPlaceholder")}
+              placeholder={t("notifyPhonePlaceholder")}
               className="mt-4 h-11 w-full border border-line bg-white px-3 text-sm outline-none focus:border-ink"
             />
             <button
@@ -121,7 +121,7 @@ export default function NotifySize({
             </button>
             <div aria-live="polite" className="mt-2 min-h-5 text-sm">
               {state === "done" && <p className="font-semibold text-green">{t("notifySuccess")}</p>}
-              {state === "error" && <p className="text-danger">{t("notifyPlaceholder")}</p>}
+              {state === "error" && <p className="text-danger">{t("notifyPhoneInvalid")}</p>}
             </div>
           </form>
         </div>

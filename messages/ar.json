@@ -144,7 +144,7 @@
     "added": "أُضيف إلى السلة",
     "notifyMe": "أعلمني عند التوفر",
     "notifyPlaceholder": "بريدك الإلكتروني",
-    "notifySuccess": "سنراسلك لحظة عودته.",
+    "notifySuccess": "سنراسلك على واتساب لحظة عودته.",
     "outOfStock": "نفدت الكمية",
     "inStock": "متوفر",
     "lowStock": "بقي {count} فقط من هذا المقاس",
@@ -172,7 +172,9 @@
     "stars": "{count} من 5 نجوم",
     "notifySizeLink": "المقاس غير متوفر؟ أعلمني",
     "notifyPickSize": "أي مقاس؟",
-    "notifyClose": "إغلاق"
+    "notifyClose": "إغلاق",
+    "notifyPhonePlaceholder": "رقم واتساب",
+    "notifyPhoneInvalid": "يرجى إدخال رقم واتساب صحيح."
   },
   "cart": {
     "title": "سلة التسوق",
