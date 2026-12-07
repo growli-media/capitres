@@ -15,7 +15,9 @@ const T: Record<OfferLang, Record<string, string>> = {
     off: "off, only for you",
     size: "Size",
     cta: "Reserve yours",
-    expires: "Your link closes in",
+    expires: "Your private offer is held for",
+    held: "Private offer held for",
+    ended: "Time is up. Ask for a new link.",
     d: "days", h: "hrs", m: "min", s: "sec",
     note: "Pay securely with Wayl. Delivery across Iraq.",
     admit: "Admit one",
@@ -35,7 +37,9 @@ const T: Record<OfferLang, Record<string, string>> = {
     off: "خصم لك وحدك",
     size: "المقاس",
     cta: "احجز قطعتك",
-    expires: "ينتهي الرابط خلال",
+    expires: "عرضك الخاص محجوز لمدة",
+    held: "العرض الخاص محجوز لك لمدة",
+    ended: "انتهى الوقت. اطلب رابطاً جديداً.",
     d: "يوم", h: "ساعة", m: "دقيقة", s: "ثانية",
     note: "ادفع بأمان عبر وايل. التوصيل داخل العراق.",
     admit: "تذكرة واحدة",
@@ -55,7 +59,9 @@ const T: Record<OfferLang, Record<string, string>> = {
     off: "کەمکردنەوە تەنها بۆ تۆ",
     size: "قەبارە",
     cta: "داوای بکە",
-    expires: "لینکەکە دادەخرێت لە",
+    expires: "پێشکەشکردنە تایبەتەکەت پارێزراوە بۆ",
+    held: "پێشکەشکردنی تایبەت بۆت پارێزراوە بۆ",
+    ended: "کات تەواو بوو. لینکێکی نوێ داوا بکە.",
     d: "ڕۆژ", h: "کات", m: "خولەک", s: "چرکە",
     note: "بە سەلامەتی لە ڕێگەی وایلەوە پارە بدە. گەیاندن لە سەرتاسەری عێراق.",
     admit: "یەک تکیت",
@@ -74,13 +80,69 @@ const anim = (name: string, delay = 0, dur = 900): CSSProperties => ({
   animation: `${name} ${dur}ms cubic-bezier(.2,.7,.2,1) ${delay}ms both`,
 });
 
-function useCountdown(days: number) {
-  const [left, setLeft] = useState(days * 86400 - 3 * 3600 - 17 * 60);
+/** Length of one private session. */
+const SESSION_SECONDS = 2 * 60 * 60;
+
+/** Seconds left of the two-hour session. On a real customer link (`persist`) the deadline is saved in the browser, so a
+ * refresh keeps counting instead of starting over. In the admin preview it restarts every time you press Replay. */
+function useSessionTimer(code: string, persist: boolean, resetKey: number) {
+  const [left, setLeft] = useState(SESSION_SECONDS);
   useEffect(() => {
-    const id = setInterval(() => setLeft((v) => Math.max(0, v - 1)), 1000);
+    const key = `capitres-offer-${code}`;
+    let deadline = Date.now() + SESSION_SECONDS * 1000;
+    if (persist) {
+      try {
+        const saved = Number(localStorage.getItem(key));
+        if (saved > 0) deadline = saved;
+        else localStorage.setItem(key, String(deadline));
+      } catch {
+        // private mode: the timer still works for this visit
+      }
+    }
+    const tick = () => setLeft(Math.min(SESSION_SECONDS, Math.max(0, Math.round((deadline - Date.now()) / 1000))));
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, []);
-  return { d: Math.floor(left / 86400), h: Math.floor((left % 86400) / 3600), m: Math.floor((left % 3600) / 60), s: left % 60 };
+  }, [code, persist, resetKey]);
+  return left;
+}
+
+/** Bar colours for each look, so the timer belongs to the page it sits on. */
+const BAR_THEME: Record<OfferDesign, { bg: string; fg: string; accent: string }> = {
+  classic: { bg: "#0a0a0a", fg: "#f4f3ef", accent: "#f4f3ef" },
+  noir: { bg: "#000000", fg: "#ffffff", accent: "#ffffff" },
+  atelier: { bg: "#1b1713", fg: "#ece6dc", accent: "#d8b98a" },
+  matchday: { bg: "#12202b", fg: "#ffffff", accent: "#8FC7EF" },
+  stadium: { bg: "#050c13", fg: "#ffffff", accent: "#8FC7EF" },
+  poster: { bg: "#0B1620", fg: "#ffffff", accent: "#8FC7EF" },
+  pitch: { bg: "#062217", fg: "#f3f0e0", accent: "#c9e86b" },
+  gazette: { bg: "#1a1a1a", fg: "#efe9db", accent: "#efe9db" },
+  vault: { bg: "#0a0a0a", fg: "#f3ead6", accent: "#c8a45c" },
+};
+
+function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; left: number; label: string; ended: string; top: number }) {
+  const th = BAR_THEME[design];
+  const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+  const urgent = left > 0 && left <= 600;
+  const over = left === 0;
+  return (
+    <div
+      role="timer"
+      aria-live="off"
+      className="sticky z-30 flex shrink-0 items-center justify-center gap-3 px-4 py-2.5"
+      style={{ top, background: over ? "#7a1f1f" : th.bg, color: th.fg, borderBottom: `1px solid ${th.accent}33` }}
+    >
+      {over ? (
+        <span className="text-xs font-semibold tracking-wide">{ended}</span>
+      ) : (
+        <>
+          <span className="text-[10px] font-semibold tracking-[0.2em] uppercase opacity-70">{label}</span>
+          <span dir="ltr" className={`text-lg leading-none font-bold tabular-nums ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent }}>
+            {pad(h)}:{pad(m)}:{pad(s)}
+          </span>
+        </>
+      )}
+    </div>
+  );
 }
 
 const accessNo = (code: string) => {
@@ -105,24 +167,23 @@ function Barcode({ code, tone, delay }: { code: string; tone: string; delay: num
   );
 }
 
-export default function PrivateOffer({
+function Offer({
   design,
   product,
   name,
   discount,
-  days,
   code = "PREVIEW0000",
   lang = "en",
   href,
   replayKey = 0,
   deposit = 30,
   maxQty = 3,
+  timeLeft,
 }: {
   design: OfferDesign;
   product: OfferProduct;
   name: string;
   discount: number;
-  days: number;
   code?: string;
   lang?: OfferLang;
   /** Where "Reserve" goes (a plain path, so it can come from a server page); the preview passes nothing. */
@@ -133,11 +194,13 @@ export default function PrivateOffer({
   deposit?: number;
   /** Most pieces one person can order. */
   maxQty?: number;
+  /** Seconds left of the two-hour session (shown in the page's own clock). */
+  timeLeft: number;
 }) {
   const t = T[lang];
   const rtl = lang !== "en";
   const [size, setSize] = useState<string | null>(null);
-  const cd = useCountdown(days);
+  const cd = { h: Math.floor(timeLeft / 3600), m: Math.floor((timeLeft % 3600) / 60), s: timeLeft % 60 };
   const who = name.trim() || t.friend;
   const price = Math.max(0, product.price - discount);
   const title = product.title[lang] || product.title.en;
@@ -160,7 +223,7 @@ export default function PrivateOffer({
 
   const clock = (cls: string) => (
     <div className={cls} dir="ltr">
-      {([["d", cd.d], ["h", cd.h], ["m", cd.m], ["s", cd.s]] as const).map(([k, v]) => (
+      {([["h", cd.h], ["m", cd.m], ["s", cd.s]] as const).map(([k, v]) => (
         <div key={k} className="text-center">
           <p className="text-2xl leading-none font-bold tabular-nums @3xl:text-3xl">{pad(v)}</p>
           <p className="mt-1 text-[10px] tracking-[0.18em] uppercase opacity-55">{t[k]}</p>
@@ -577,6 +640,21 @@ export default function PrivateOffer({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The private customer page: the chosen look, with a two-hour timer pinned at the top that is visible from the first
+ * moment. `stickyTop` keeps it clear of the phone preview's status bar. */
+export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Offer>, "timeLeft"> & { days?: number; stickyTop?: number }) {
+  const { days: _days, stickyTop = 0, ...rest } = props;
+  void _days; // the link's own validity (days) is a separate setting; the page timer is always two hours
+  const t = T[rest.lang ?? "en"];
+  const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0);
+  return (
+    <div className="flex min-h-full flex-col [&>.po-root]:flex-1">
+      <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />
+      <Offer {...rest} timeLeft={left} />
     </div>
   );
 }

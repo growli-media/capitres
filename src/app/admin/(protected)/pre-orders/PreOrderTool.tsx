@@ -294,7 +294,7 @@ export default function PreOrderTool({ products }: { products: OfferProduct[] })
         {device === "mobile" ? (
           <PhoneFrame barBg={BAR[design].bg} tone={BAR[design].tone} rtl={lang !== "en"}>
           {product ? (
-            <PrivateOffer design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
+            <PrivateOffer stickyTop={50} design={design} product={product} name={name} discount={d} days={nDays} deposit={dep} maxQty={nQty} code={result?.url.split("c=")[1]?.slice(0, 12) ?? "PREVIEW0000"} lang={lang} replayKey={replay} />
           ) : (
             <div className="flex h-[640px] items-center justify-center bg-gradient-to-b from-[#0f1a24] to-[#06101a] px-10 text-center text-sm text-white/55">Choose a product and the customer page appears here, exactly as they will see it.</div>
           )}
