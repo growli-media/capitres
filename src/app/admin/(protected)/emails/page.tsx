@@ -17,11 +17,13 @@ export default async function EmailsPage() {
   // records come newest first; walk oldest first so the first signup wins
   for (const r of [...records].reverse()) {
     const email = str(r.payload.email).trim().toLowerCase();
-    if (!email) continue;
+    const wa = str(r.payload.phone).trim();
+    if (!email && !wa) continue;
+    const id = email || `wa:${wa}`; // signups that left only a WhatsApp number are kept too
     const popup = str(r.payload.source) === "popup";
-    const cur = byEmail.get(email);
+    const cur = byEmail.get(id);
     if (!cur) {
-      byEmail.set(email, {
+      byEmail.set(id, {
         email,
         date: r.createdAt,
         sources: [popup ? "popup" : "form"],

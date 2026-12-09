@@ -28,7 +28,7 @@ export default function EmailsView({ rows }: { rows: EmailRow[] }) {
   // eslint-disable-next-line react-hooks/purity
   const weekAgo = useMemo(() => Date.now() - 7 * 86_400_000, []);
   const shown = useMemo(
-    () => rows.filter((r) => (filter === "all" || r.sources.includes(filter)) && (!q || r.email.includes(q.trim().toLowerCase()))),
+    () => rows.filter((r) => (filter === "all" || r.sources.includes(filter)) && (!q || r.email.includes(q.trim().toLowerCase()) || r.phone.includes(q.trim()))),
     [rows, q, filter],
   );
   const stats = [
@@ -47,7 +47,7 @@ export default function EmailsView({ rows }: { rows: EmailRow[] }) {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Emails</h1>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Everyone who left an email. One row per person. This is your list for email marketing and the members program later.</p>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Everyone who left an email or a WhatsApp number. One row per person. This is your list for email marketing and the members program later.</p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
@@ -59,7 +59,7 @@ export default function EmailsView({ rows }: { rows: EmailRow[] }) {
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email" aria-label="Search email" className={`h-10 min-w-0 flex-1 basis-48 px-3 ${glassInput}`} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search email or WhatsApp" aria-label="Search email or WhatsApp" className={`h-10 min-w-0 flex-1 basis-48 px-3 ${glassInput}`} />
         <div className="flex gap-1.5">
           {([["all", "All"], ["popup", "Popup"], ["form", "Footer form"]] as const).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setFilter(id)} className={`h-10 cursor-pointer rounded-full px-4 text-sm font-medium ${filter === id ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-slate-200/70 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200"}`}>{label}</button>
@@ -79,8 +79,8 @@ export default function EmailsView({ rows }: { rows: EmailRow[] }) {
         <>
           <div className="mt-4 space-y-2 md:hidden">
             {shown.slice(0, 500).map((r) => (
-              <div key={r.email} className={`${glassCard} p-3`}>
-                <p className="truncate font-medium text-slate-900 dark:text-slate-100">{r.email}</p>
+              <div key={r.email || r.phone} className={`${glassCard} p-3`}>
+                <p className="truncate font-medium text-slate-900 dark:text-slate-100">{r.email || "WhatsApp only"}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span>{fmt(r.date)}</span>
                   {r.sources.map((s) => <span key={s} className={`rounded-full px-2 py-0.5 ${s === "popup" ? glassTone.info : glassTone.neutral}`}>{srcLabel(s)}</span>)}
@@ -98,8 +98,8 @@ export default function EmailsView({ rows }: { rows: EmailRow[] }) {
               </thead>
               <tbody>
                 {shown.slice(0, 500).map((r) => (
-                  <tr key={r.email} className="border-t border-slate-200/60 dark:border-slate-700/50">
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{r.email}</td>
+                  <tr key={r.email || r.phone} className="border-t border-slate-200/60 dark:border-slate-700/50">
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{r.email || "WhatsApp only"}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">{fmt(r.date)}</td>
                     <td className="px-4 py-3"><div className="flex flex-wrap gap-1.5">{r.sources.map((s) => <span key={s} className={`rounded-full px-2 py-0.5 text-xs ${s === "popup" ? glassTone.info : glassTone.neutral}`}>{srcLabel(s)}</span>)}</div></td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">{r.code || "—"}</td>

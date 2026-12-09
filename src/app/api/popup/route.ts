@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     }
   }
   return NextResponse.json(
-    { enabled: true, design: s.design, delaySeconds: s.delaySeconds, percent: s.percent, askPhone: s.askPhone, shopPages: s.shopPages, productName, image },
+    { enabled: true, design: s.design, delaySeconds: s.delaySeconds, percent: s.percent, emailMode: s.emailMode, phoneMode: s.phoneMode, shopPages: s.shopPages, productName, image },
     { headers },
   );
 }

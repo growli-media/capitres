@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import SignupPopup, { POPUP_DESIGNS, type PopupLang } from "@/components/popup/SignupPopup";
-import type { PopupSettings } from "@/lib/popup/types";
+import SignupPopup, { POPUP_DESIGNS, type FieldMode, type PopupLang } from "@/components/popup/SignupPopup";
+import { cleanFieldModes, type PopupSettings } from "@/lib/popup/types";
 import { glassCard, glassInput, glassButtonPrimary, glassButtonSecondary } from "../../glass";
 import { savePopup } from "./actions";
 
@@ -26,6 +26,17 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
+function Seg({ value, onChange, label }: { value: FieldMode; onChange: (v: FieldMode) => void; label: string }) {
+  const opts: { id: FieldMode; text: string }[] = [{ id: "off", text: "Off" }, { id: "optional", text: "Optional" }, { id: "required", text: "Required" }];
+  return (
+    <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-full border border-slate-300/70 dark:border-slate-600/70">
+      {opts.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)} className={`h-9 cursor-pointer px-3.5 text-xs font-semibold transition-colors ${value === o.id ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "text-slate-600 hover:bg-white/50 dark:text-slate-300 dark:hover:bg-white/10"}`}>{o.text}</button>
+      ))}
+    </div>
+  );
+}
+
 export default function PopupSettingsForm({ initial, sample }: { initial: PopupSettings; sample: { name: string; image: string | null } | null }) {
   const [s, setS] = useState<PopupSettings>(initial);
   const [saved, setSaved] = useState<PopupSettings>(initial);
@@ -36,6 +47,13 @@ export default function PopupSettingsForm({ initial, sample }: { initial: PopupS
   const dirty = JSON.stringify(s) !== JSON.stringify(saved);
   const up = <K extends keyof PopupSettings>(k: K, v: PopupSettings[K]) => { setS((p) => ({ ...p, [k]: v })); setMsg(null); };
   const num = "h-10 w-24 px-3 text-center " + glassInput;
+  /** Picks a mode for one field. Two fields can never both be off, and a lone field has to be required: the popup adjusts the other one. */
+  const setField = (k: "emailMode" | "phoneMode", v: FieldMode) => {
+    const wanted = { ...s, [k]: v };
+    const fixed = cleanFieldModes(wanted);
+    setS({ ...wanted, ...fixed });
+    setMsg(null);
+  };
 
   const save = (next: PopupSettings) => {
     start(async () => {
@@ -65,9 +83,15 @@ export default function PopupSettingsForm({ initial, sample }: { initial: PopupS
           <Row title="Code valid for" note="After this the code stops working.">
             <div className="flex items-center gap-2"><input type="number" min={1} max={365} value={s.validDays} onChange={(e) => up("validDays", Number(e.target.value))} className={num} /><span className="text-sm text-slate-500">days</span></div>
           </Row>
-          <Row title="Ask for WhatsApp number" note="Optional for the visitor.">
-            <Switch on={s.askPhone} onChange={(v) => up("askPhone", v)} label="Ask for WhatsApp" />
+          <Row title="Email" note="Off, optional or required.">
+            <Seg value={s.emailMode} onChange={(v) => setField("emailMode", v)} label="Email field" />
           </Row>
+          <Row title="WhatsApp number" note="Off, optional or required.">
+            <Seg value={s.phoneMode} onChange={(v) => setField("phoneMode", v)} label="WhatsApp field" />
+          </Row>
+          <p className="py-3 text-xs text-slate-500 dark:text-slate-400">
+            {s.emailMode === "optional" && s.phoneMode === "optional" ? "Both optional: the visitor must fill in at least one." : "At least one field is always asked. If only one field is on, it is required."}
+          </p>
           <Row title="Also on shop pages" note="Off: product pages only. The home page never shows it.">
             <Switch on={s.shopPages} onChange={(v) => up("shopPages", v)} label="Also on shop pages" />
           </Row>
@@ -103,7 +127,7 @@ export default function PopupSettingsForm({ initial, sample }: { initial: PopupS
           </div>
         </div>
         <div className="relative h-[46rem] overflow-hidden rounded-xl bg-[#e9e7e0] dark:bg-slate-900">
-          <SignupPopup key={`${previewKey}-${s.design}-${lang}-${s.askPhone}-${s.percent}`} design={s.design} lang={lang} mode={s.askPhone ? "email-phone" : "email"} percent={s.percent} image={sample?.image ?? null} productName={sample?.name ?? null} onClose={() => setPreviewKey((k) => k + 1)} />
+          <SignupPopup key={`${previewKey}-${s.design}-${lang}-${s.emailMode}-${s.phoneMode}-${s.percent}`} design={s.design} lang={lang} mode={{ email: s.emailMode, phone: s.phoneMode }} percent={s.percent} image={sample?.image ?? null} productName={sample?.name ?? null} onClose={() => setPreviewKey((k) => k + 1)} />
         </div>
       </div>
     </div>

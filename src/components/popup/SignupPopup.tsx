@@ -4,7 +4,9 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from "re
 
 export type PopupDesign = "classic" | "corner" | "noir" | "sheet" | "card";
 export type PopupLang = "en" | "ar" | "ku";
-export type PopupMode = "email" | "email-phone";
+export type FieldMode = "off" | "optional" | "required";
+/** Which fields the form asks for. At least one is on; if both are optional the visitor must fill one. */
+export type PopupMode = { email: FieldMode; phone: FieldMode };
 
 export const POPUP_DESIGNS: { id: PopupDesign; name: string; note: string }[] = [
   { id: "classic", name: "Classic", note: "Website style. The whole product on one side, the form on the other. Chosen." },
@@ -17,7 +19,8 @@ export const POPUP_DESIGNS: { id: PopupDesign; name: string; note: string }[] = 
 const T: Record<PopupLang, Record<string, string>> = {
   en: {
     eyebrow: "Capitres Club", title: "10% off your first order", titleShort: "Get 10% off",
-    body: "Join the club and get 10% off, plus first access to private drops.", email: "Your email", phone: "WhatsApp number (optional)",
+    body: "Join the club and get 10% off, plus first access to private drops.", email: "Your email", emailOpt: "Your email (optional)", phone: "WhatsApp number (optional)", phoneReq: "WhatsApp number",
+    errPhone: "Enter a valid WhatsApp number", errOne: "Enter your email or WhatsApp number", doneBodyNoEmail: "Here is your code. Save it, it works once.",
     cta: "Get my 10%", no: "No thanks", fine: "One use only. Unsubscribe any time.", err: "Enter a valid email",
     doneTitle: "You are in", doneBody: "Here is your code. We also sent it to your email.", code: "Your code", copy: "Copy", copied: "Copied", shop: "Start shopping",
     off: "off", member: "Member", since: "Since",
@@ -25,7 +28,8 @@ const T: Record<PopupLang, Record<string, string>> = {
   },
   ar: {
     eyebrow: "نادي كابتريس", title: "خصم 10% على طلبك الأول", titleShort: "احصل على خصم 10%",
-    body: "انضم إلى النادي واحصل على خصم 10% مع أولوية الوصول إلى الإصدارات الخاصة.", email: "بريدك الإلكتروني", phone: "رقم واتساب (اختياري)",
+    body: "انضم إلى النادي واحصل على خصم 10% مع أولوية الوصول إلى الإصدارات الخاصة.", email: "بريدك الإلكتروني", emailOpt: "بريدك الإلكتروني (اختياري)", phone: "رقم واتساب (اختياري)", phoneReq: "رقم واتساب",
+    errPhone: "أدخل رقم واتساب صحيحاً", errOne: "أدخل بريدك أو رقم واتساب", doneBodyNoEmail: "هذا هو كودك. احتفظ به، يعمل مرة واحدة.",
     cta: "احصل على خصمي", no: "لا شكراً", fine: "للاستخدام مرة واحدة. يمكنك إلغاء الاشتراك في أي وقت.", err: "أدخل بريداً صحيحاً",
     doneTitle: "تم تسجيلك", doneBody: "هذا هو كودك. أرسلناه أيضاً إلى بريدك.", code: "كودك", copy: "نسخ", copied: "تم النسخ", shop: "ابدأ التسوق",
     off: "خصم", member: "عضو", since: "منذ",
@@ -33,7 +37,8 @@ const T: Record<PopupLang, Record<string, string>> = {
   },
   ku: {
     eyebrow: "کلوبی کاپیترێس", title: "10% داشکاندن لە یەکەم داواکاریتدا", titleShort: "10% داشکاندن وەربگرە",
-    body: "بەشداری کلوبەکە بکە و 10% داشکاندن و دەستپێگەیشتنی یەکەم بۆ دەرچوونە تایبەتەکان وەربگرە.", email: "ئیمەیڵەکەت", phone: "ژمارەی واتساپ (ئارەزوومەندانە)",
+    body: "بەشداری کلوبەکە بکە و 10% داشکاندن و دەستپێگەیشتنی یەکەم بۆ دەرچوونە تایبەتەکان وەربگرە.", email: "ئیمەیڵەکەت", emailOpt: "ئیمەیڵەکەت (ئارەزوومەندانە)", phone: "ژمارەی واتساپ (ئارەزوومەندانە)", phoneReq: "ژمارەی واتساپ",
+    errPhone: "ژمارەیەکی واتساپی دروست بنووسە", errOne: "ئیمەیڵ یان ژمارەی واتساپ بنووسە", doneBodyNoEmail: "ئەمە کۆدەکەتە. هەڵیبگرە، تەنها یەک جار کار دەکات.",
     cta: "داشکاندنەکەم وەربگرە", no: "نەخێر سوپاس", fine: "تەنها یەک جار. هەر کاتێک دەتوانیت بەشداری هەڵبوەشێنیتەوە.", err: "ئیمەیڵێکی دروست بنووسە",
     doneTitle: "بەشدار بوویت", doneBody: "ئەمە کۆدەکەتە. بۆ ئیمەیڵەکەشت نێردرا.", code: "کۆدەکەت", copy: "کۆپی", copied: "کۆپی کرا", shop: "دەست بە کڕین بکە",
     off: "داشکاندن", member: "ئەندام", since: "لە",
@@ -60,22 +65,26 @@ function Form({ lang, mode, percent, onSubmit, skin, onClose, extra }: { percent
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState<"err" | "errPhone" | "errOne" | null>(null);
   const [done, setDone] = useState(false);
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setBad(true);
+    const em = mode.email === "off" ? "" : email.trim();
+    const ph = mode.phone === "off" ? "" : phone.trim();
+    if (em ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) : mode.email === "required") return setBad("err");
+    if (ph ? !/^\+?[\d\s\-()]{7,20}$/.test(ph) || ph.replace(/\D/g, "").length < 7 : mode.phone === "required") return setBad("errPhone");
+    if (!em && !ph) return setBad("errOne");
     if (!onSubmit) {
       setCode("CLUB" + percent + "-" + Math.random().toString(36).slice(2, 6).toUpperCase());
       return setDone(true);
     }
     setBusy(true);
-    const got = await onSubmit(email.trim(), phone.trim());
+    const got = await onSubmit(em, ph);
     setBusy(false);
-    if (!got) return setBad(true);
+    if (!got) return setBad("err");
     setCode(got);
     setDone(true);
   };
@@ -83,7 +92,7 @@ function Form({ lang, mode, percent, onSubmit, skin, onClose, extra }: { percent
     return (
       <div role="status" className="space-y-4" style={anim("po-rise", 0, 500)}>
         <p className={`text-2xl font-black tracking-tight ${skin.text}`}>{t.doneTitle}</p>
-        <p className={`text-sm leading-relaxed ${skin.sub}`}>{t.doneBody}</p>
+        <p className={`text-sm leading-relaxed ${skin.sub}`}>{mode.email !== "off" && email.trim() ? t.doneBody : t.doneBodyNoEmail}</p>
         <div className={`flex items-center justify-between gap-3 border-2 border-dashed px-4 py-3 ${skin.ring}`}>
           <div><p className={`text-[10px] tracking-[0.2em] uppercase ${skin.sub}`}>{t.code}</p><p className={`text-lg font-bold tabular-nums ${skin.text}`} dir="ltr">{code}</p></div>
           <button type="button" onClick={() => { navigator.clipboard?.writeText(code).catch(() => {}); setCopied(true); }} className={`cursor-pointer text-xs font-bold tracking-wider uppercase ${skin.text}`}>{copied ? t.copied : t.copy}</button>
@@ -94,9 +103,9 @@ function Form({ lang, mode, percent, onSubmit, skin, onClose, extra }: { percent
     );
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
-      <input value={email} onChange={(e) => { setEmail(e.target.value); setBad(false); }} type="email" inputMode="email" autoComplete="email" placeholder={t.email} aria-label={t.email} dir="ltr" className={`${skin.input} text-start`} />
-      {mode === "email-phone" && <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder={t.phone} aria-label={t.phone} dir="ltr" className={`${skin.input} text-start`} />}
-      {bad && <p role="alert" className="text-xs font-semibold text-[#e0564a]">{t.err}</p>}
+      {mode.email !== "off" && <input value={email} onChange={(e) => { setEmail(e.target.value); setBad(null); }} type="email" inputMode="email" autoComplete="email" placeholder={mode.email === "optional" ? t.emailOpt : t.email} aria-label={mode.email === "optional" ? t.emailOpt : t.email} dir="ltr" className={`${skin.input} text-start`} />}
+      {mode.phone !== "off" && <input value={phone} onChange={(e) => { setPhone(e.target.value); setBad(null); }} type="tel" inputMode="tel" autoComplete="tel" placeholder={mode.phone === "optional" ? t.phone : t.phoneReq} aria-label={mode.phone === "optional" ? t.phone : t.phoneReq} dir="ltr" className={`${skin.input} text-start`} />}
+      {bad && <p role="alert" className="text-xs font-semibold text-[#e0564a]">{t[bad]}</p>}
       <button type="submit" disabled={busy} className={`${skin.btn} disabled:opacity-60`}>{t.cta}</button>
       <button type="button" onClick={onClose} className={skin.ghost}>{t.no}</button>
       <p className={`text-center text-[11px] ${skin.sub}`}>{t.fine}</p>

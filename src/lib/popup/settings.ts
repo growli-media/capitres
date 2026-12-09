@@ -35,9 +35,12 @@ export async function signupForPopup(input: {
   email: string; phone: string; locale: string; productSlug: string | null; settings: PopupSettings;
 }): Promise<{ code: string; existing: boolean }> {
   const email = input.email.trim().toLowerCase();
+  const phone = input.phone.trim();
+  // The same email (or the same WhatsApp number) always gets the same code back: no stacking by re-entering.
   const prior = await sql<{ code: string }[]>`
     select payload->>'code' as code from records
-    where kind = 'newsletter' and payload->>'email' = ${email} and payload->>'code' is not null
+    where kind = 'newsletter' and payload->>'code' is not null
+      and ((${email} <> '' and payload->>'email' = ${email}) or (${phone} <> '' and payload->>'phone' = ${phone}))
     order by id asc limit 1
   `;
   if (prior[0]?.code) return { code: prior[0].code, existing: true };
@@ -57,7 +60,7 @@ export async function signupForPopup(input: {
   if (!code) throw new Error("code-generation-failed");
 
   await sql`insert into records (kind, payload) values ('newsletter', ${jsonb({
-    email, phone: input.phone || undefined, locale: input.locale, source: "popup",
+    email: email || undefined, phone: phone || undefined, locale: input.locale, source: "popup",
     productSlug: input.productSlug, percent: input.settings.percent, code,
   })})`;
   return { code, existing: false };

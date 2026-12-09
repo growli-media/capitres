@@ -78,7 +78,7 @@ export default function PopupLab({ products }: { products: Prod[] }) {
   const [design, setDesign] = useState<PopupDesign>("classic");
   const [device, setDevice] = useState<Device>("mobile");
   const [lang, setLang] = useState<PopupLang>("en");
-  const [mode, setMode] = useState<PopupMode>("email");
+  const [mode, setMode] = useState<PopupMode>({ email: "required", phone: "off" });
   const [delay, setDelay] = useState(3);
   const [where, setWhere] = useState<Where>("product");
   const [pick, setPick] = useState(0);
@@ -115,10 +115,11 @@ export default function PopupLab({ products }: { products: Prod[] }) {
 
       <section className={`${glassCard} space-y-3 p-5`}>
         <div className={row}><span className={label}>Language</span>{(["en", "ar", "ku"] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => { setLang(l); bump(); }} className={chip(lang === l)}>{l === "en" ? "EN" : l === "ar" ? "عربي" : "کوردی"}</button>)}</div>
-        <div className={row}><span className={label}>Asks for</span>
-          <button type="button" aria-pressed={mode === "email"} onClick={() => { setMode("email"); bump(); }} className={chip(mode === "email")}>Email only</button>
-          <button type="button" aria-pressed={mode === "email-phone"} onClick={() => { setMode("email-phone"); bump(); }} className={chip(mode === "email-phone")}>Email + WhatsApp</button>
-        </div>
+        {([["Email", "email"], ["WhatsApp", "phone"]] as const).map(([name, k]) => (
+          <div key={k} className={row}><span className={label}>{name}</span>
+            {(["off", "optional", "required"] as const).map((m) => <button key={m} type="button" aria-pressed={mode[k] === m} onClick={() => { setMode((cur) => { const n = { ...cur, [k]: m }; if (n.email === "off" && n.phone === "off") n[k === "email" ? "phone" : "email"] = "required"; return n; }); bump(); }} className={chip(mode[k] === m)}>{m[0].toUpperCase() + m.slice(1)}</button>)}
+          </div>
+        ))}
         <div className={row}><span className={label}>Visitor starts on</span>
           {WHERE.map((x) => <button key={x.id} type="button" aria-pressed={where === x.id} onClick={() => { setWhere(x.id); bump(); }} className={chip(where === x.id)}>{x.label}</button>)}
         </div>

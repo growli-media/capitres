@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import SignupPopup, { type PopupDesign, type PopupLang } from "./SignupPopup";
+import SignupPopup, { type FieldMode, type PopupDesign, type PopupLang } from "./SignupPopup";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useCart } from "@/lib/cart/store";
 
@@ -11,7 +11,8 @@ interface Config {
   design: PopupDesign;
   delaySeconds: number;
   percent: number;
-  askPhone: boolean;
+  emailMode: FieldMode;
+  phoneMode: FieldMode;
   shopPages: boolean;
   productName: Record<string, string> | null;
   image: string | null;
@@ -95,7 +96,7 @@ export default function PopupHost() {
 
   return (
     <div className="fixed inset-0 z-[90]">
-      <SignupPopup design={cfg.design} lang={lang} mode={cfg.askPhone ? "email-phone" : "email"} percent={cfg.percent} image={cfg.image} productName={name} onSubmit={submit} onClose={close} />
+      <SignupPopup design={cfg.design} lang={lang} mode={{ email: cfg.emailMode ?? "required", phone: cfg.phoneMode ?? "off" }} percent={cfg.percent} image={cfg.image} productName={name} onSubmit={submit} onClose={close} />
     </div>
   );
 }
