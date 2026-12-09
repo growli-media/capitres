@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
+import Iraq90 from "./Iraq90";
+import { IRAQ90_SESSION_SECONDS, IRAQ90_SPOTS } from "./iraq90-config";
 import type { OfferDesign, OfferLang, OfferProduct } from "./types";
 
 const T: Record<OfferLang, Record<string, string>> = {
@@ -85,11 +87,11 @@ const SESSION_SECONDS = 2 * 60 * 60;
 
 /** Seconds left of the two-hour session. On a real customer link (`persist`) the deadline is saved in the browser, so a
  * refresh keeps counting instead of starting over. In the admin preview it restarts every time you press Replay. */
-function useSessionTimer(code: string, persist: boolean, resetKey: number) {
-  const [left, setLeft] = useState(SESSION_SECONDS);
+function useSessionTimer(code: string, persist: boolean, resetKey: number, seconds: number = SESSION_SECONDS) {
+  const [left, setLeft] = useState(seconds);
   useEffect(() => {
     const key = `capitres-offer-${code}`;
-    let deadline = Date.now() + SESSION_SECONDS * 1000;
+    let deadline = Date.now() + seconds * 1000;
     if (persist) {
       try {
         const saved = Number(localStorage.getItem(key));
@@ -99,10 +101,10 @@ function useSessionTimer(code: string, persist: boolean, resetKey: number) {
         // private mode: the timer still works for this visit
       }
     }
-    const tick = () => setLeft(Math.min(SESSION_SECONDS, Math.max(0, Math.round((deadline - Date.now()) / 1000))));
+    const tick = () => setLeft(Math.min(seconds, Math.max(0, Math.round((deadline - Date.now()) / 1000))));
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [code, persist, resetKey]);
+  }, [code, persist, resetKey, seconds]);
   return left;
 }
 
@@ -117,6 +119,7 @@ const BAR_THEME: Record<OfferDesign, { bg: string; fg: string; accent: string }>
   pitch: { bg: "#062217", fg: "#f3f0e0", accent: "#c9e86b" },
   gazette: { bg: "#1a1a1a", fg: "#efe9db", accent: "#efe9db" },
   vault: { bg: "#0a0a0a", fg: "#f3ead6", accent: "#c8a45c" },
+  iraq90: { bg: "#111111", fg: "#ffffff", accent: "#b5121b" },
 };
 
 function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; left: number; label: string; ended: string; top: number }) {
@@ -179,6 +182,7 @@ function Offer({
   deposit = 30,
   maxQty = 3,
   timeLeft,
+  remaining = IRAQ90_SPOTS,
 }: {
   design: OfferDesign;
   product: OfferProduct;
@@ -196,6 +200,8 @@ function Offer({
   maxQty?: number;
   /** Seconds left of the two-hour session (shown in the page's own clock). */
   timeLeft: number;
+  /** Iraq '90 drop only: invite spots still open. */
+  remaining?: number;
 }) {
   const t = T[lang];
   const rtl = lang !== "en";
@@ -253,6 +259,9 @@ function Offer({
   const order = (skin: Skin) => (
     <OrderPanel lang={lang} product={product} price={price} discount={discount} depositPct={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} skin={skin} title={title} orderCode={href ? code : undefined} />
   );
+
+  if (design === "iraq90")
+    return <Iraq90 lang={lang} product={product} price={price} discount={discount} deposit={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} code={code} href={href} timeLeft={timeLeft} remaining={remaining} replayKey={replayKey} />;
 
   /* ----------------------------- CLASSIC ---------------------------- */
   if (design === "classic") {
@@ -664,10 +673,11 @@ export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Off
   const { days: _days, stickyTop = 0, ...rest } = props;
   void _days; // the link's own validity (days) is a separate setting; the page timer is always two hours
   const t = T[rest.lang ?? "en"];
-  const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0);
+  const own = rest.design === "iraq90";
+  const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0, own ? IRAQ90_SESSION_SECONDS : SESSION_SECONDS);
   return (
     <div lang={rest.lang ?? "en"} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">
-      <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />
+      {!own && <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />}
       <Offer {...rest} timeLeft={left} />
     </div>
   );

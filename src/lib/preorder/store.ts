@@ -137,3 +137,13 @@ export async function listPreorderLinks(): Promise<PreorderOverview> {
     revenue: Number(rev[0]?.revenue ?? 0),
   };
 }
+
+/** How many private links for this product have already placed an order (used for "spots left" on drop pages). */
+export async function countOrderedFor(productSlug: string): Promise<number> {
+  const r = await sql<{ n: string }[]>`
+    select count(distinct e.payload->>'code')::text as n
+    from records e
+    join records l on l.kind = 'preorder-link' and l.payload->>'code' = e.payload->>'code'
+    where e.kind = 'preorder-event' and e.payload->>'type' = 'ordered' and l.payload->>'productSlug' = ${productSlug}`;
+  return Number(r[0]?.n ?? 0);
+}

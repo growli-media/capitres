@@ -77,7 +77,7 @@ const O: Record<OfferLang, Record<string, string>> = {
 const fmt = (n: number) => n.toLocaleString("en-US");
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 export default function OrderPanel({
-  lang, product, price, discount, depositPct, maxQty, who, skin, title, orderCode,
+  lang, product, price, discount, depositPct, maxQty, who, skin, title, orderCode, initialSize,
 }: {
   lang: OfferLang;
   product: OfferProduct;
@@ -91,9 +91,11 @@ export default function OrderPanel({
   title: string;
   /** On a real private link: the link code. The order goes to the server. Without it the panel is a preview. */
   orderCode?: string;
+  /** Size to start with (for pages that already asked for one). */
+  initialSize?: string | null;
 }) {
   const t = O[lang];
-  const [size, setSize] = useState<string | null>(null);
+  const [size, setSize] = useState<string | null>(initialSize && product.sizes.includes(initialSize) ? initialSize : null);
   const [qty, setQty] = useState(1);
   const [step, setStep] = useState<"pick" | "form" | "done">("pick");
   const [nameVal, setNameVal] = useState(who === "friend" ? "" : who);

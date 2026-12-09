@@ -1,5 +1,5 @@
 export type OfferLang = "en" | "ar" | "ku";
-export type OfferDesign = "classic" | "noir" | "atelier" | "matchday" | "stadium" | "poster" | "pitch" | "gazette" | "vault";
+export type OfferDesign = "classic" | "noir" | "atelier" | "matchday" | "stadium" | "poster" | "pitch" | "gazette" | "vault" | "iraq90";
 
 export const OFFER_DESIGNS: { id: OfferDesign; name: string; note: string }[] = [
   { id: "classic", name: "Classic", note: "Like the website. Easiest to order: size, quantity, deposit, buy now." },
@@ -10,6 +10,7 @@ export const OFFER_DESIGNS: { id: OfferDesign; name: string; note: string }[] = 
   { id: "poster", name: "Poster", note: "Matchday-poster blue, giant name, tilted photo, full order flow." },
   { id: "pitch", name: "Pitch", note: "Deep pitch green with chalk markings. Starting eleven energy." },
   { id: "gazette", name: "Gazette", note: "Newsprint front page, big headline, black and white photo." },
+  { id: "iraq90", name: "Iraq '90 drop", note: "Editorial drop page for the Iraq '90 V2 jacket: slides, close-ups, size guide, one-hour timer." },
   { id: "vault", name: "Vault", note: "Black with a thin gold frame. Quiet, numbered, very exclusive." },
 ];
 

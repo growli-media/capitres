@@ -24,7 +24,7 @@ const LAST_PRODUCT = "capitres-preorder-last-product";
 const BAR: Record<OfferDesign, { bg: string; tone: "light" | "dark" }> = {
   classic: { bg: "#f4f3ef", tone: "dark" }, noir: { bg: "#0a0a0a", tone: "light" }, atelier: { bg: "#ece6dc", tone: "dark" },
   matchday: { bg: "#0B1620", tone: "light" }, stadium: { bg: "#050c13", tone: "light" }, poster: { bg: "#8FC7EF", tone: "dark" },
-  pitch: { bg: "#0b3d2a", tone: "light" }, gazette: { bg: "#efe9db", tone: "dark" }, vault: { bg: "#0a0a0a", tone: "light" },
+  pitch: { bg: "#0b3d2a", tone: "light" }, gazette: { bg: "#efe9db", tone: "dark" }, vault: { bg: "#0a0a0a", tone: "light" }, iraq90: { bg: "#f3f3f1", tone: "dark" },
 };
 const LAST_DESIGN = "capitres-preorder-last-design";
 

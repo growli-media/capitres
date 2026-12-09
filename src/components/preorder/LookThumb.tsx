@@ -88,6 +88,15 @@ export default function LookThumb({ design, image, big = false }: { design: Offe
           </div>
         </div>
       );
+    case "iraq90":
+      return (
+        <div className={`${box} bg-[#f3f3f1]`}>
+          <span className="absolute inset-x-0 top-[18%] text-center text-[34px] leading-none font-black tracking-tighter text-black/[0.08]" dir="ltr">IRAQ &apos;90</span>
+          <div className="absolute start-1/2 bottom-0 top-[10%] aspect-[3/4] -translate-x-1/2 rtl:translate-x-1/2 mix-blend-multiply">{ph}</div>
+          <span className="absolute end-[6%] top-[6%] bg-[#b5121b] px-1.5 py-0.5 text-[6px] font-bold text-white">PRIVATE</span>
+          <span className="absolute inset-x-[6%] bottom-[6%] h-[10%] bg-[#111]" />
+        </div>
+      );
     case "vault":
       return (
         <div className={`${box} bg-[#0a0a0a]`}>
