@@ -26,7 +26,7 @@ export default async function PopupAdminPage({ searchParams }: { searchParams: P
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Signup popup</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          A discount for an email. It shows once per visit on a product page (never on the home page) with that product&apos;s photo.
+          A discount for an email. It shows on product pages (never on the home page) with that product&apos;s photo. Closing it keeps it away from that page; it comes back on the next product, or on the next visit, until the person signs up.
         </p>
       </div>
       {results && <PopupResultsCard r={results} range={range} />}

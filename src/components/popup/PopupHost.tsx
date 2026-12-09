@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import SignupPopup, { type PopupDesign, type PopupLang } from "./SignupPopup";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
@@ -17,7 +17,7 @@ interface Config {
   image: string | null;
 }
 
-const SEEN = "capitres_popup_seen"; // this visit only
+const SEEN = "capitres_popup_seen"; // the page it last showed on, this visit only (so closing it keeps it away from that page)
 const DONE = "capitres_popup_done"; // signed up: never again on this device
 
 /** Which kind of page: the popup only ever shows on product pages (and shop pages if the dashboard allows). Never home. */
@@ -36,15 +36,15 @@ export default function PopupHost() {
   const path = usePathname() ?? "";
   const applyPromo = useCart((s) => s.applyPromo);
   const [cfg, setCfg] = useState<Config | null>(null);
-  const shown = useRef(false);
   const lang = ((path.match(/^\/(en|ar|ku)/)?.[1]) ?? "en") as PopupLang;
   const where = pageKind(path);
   const slug = where?.kind === "product" ? where.slug : null;
   const key = where ? `${where.kind}:${slug ?? ""}` : "";
 
   useEffect(() => {
-    if (!where || shown.current) return;
-    if (get(sessionStorage, SEEN) || get(localStorage, DONE)) return;
+    // Keeps coming back until the visitor signs up (DONE), but never twice on the same page: closing it keeps it away from
+    // that page. Another product, or a later visit, brings it back.
+    if (!where || get(localStorage, DONE) || get(sessionStorage, SEEN) === key) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     fetch(`/api/popup${slug ? `?slug=${encodeURIComponent(slug)}` : ""}`)
@@ -53,10 +53,8 @@ export default function PopupHost() {
         if (cancelled || !c || !c.enabled) return;
         if (where.kind === "shop" && !c.shopPages) return;
         timer = setTimeout(() => {
-          if (cancelled || shown.current) return;
-          if (get(sessionStorage, SEEN) || get(localStorage, DONE)) return;
-          shown.current = true;
-          set(sessionStorage, SEEN, "1");
+          if (cancelled || get(localStorage, DONE) || get(sessionStorage, SEEN) === key) return;
+          set(sessionStorage, SEEN, key);
           setCfg(c);
           trackVisitEvent("popup_shown", { path, productSlug: slug ?? undefined });
         }, Math.max(0, c.delaySeconds) * 1000);

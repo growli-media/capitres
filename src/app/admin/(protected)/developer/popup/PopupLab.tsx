@@ -21,7 +21,7 @@ const chip = (on: boolean) => `h-8 cursor-pointer rounded-full px-3.5 text-xs fo
 
 type Page = { id: Where; label: string; path: string; product: Prod | null };
 
-/** One simulated visit. Rules being tested: never on the home page, once per session, and on a product page it
+/** One simulated visit. Rules being tested: never on the home page, closed means gone from that page only, and on a product page it
  * shows THAT product. It is remounted (via `key`) for every setting change or "New session". */
 function Stage({ device, design, lang, mode, delay, pages, fallback }: { device: Device; design: PopupDesign; lang: PopupLang; mode: PopupMode; delay: number; pages: Page[]; fallback: Prod | null }) {
   const [s, setS] = useState({ at: 0, ms: 0, shownAt: null as number | null, closed: false });
@@ -40,7 +40,7 @@ function Stage({ device, design, lang, mode, delay, pages, fallback }: { device:
   const cur = pages[s.at];
   const open = s.shownAt === s.at && !s.closed;
   const left = Math.max(0, Math.ceil((delay * 1000 - s.ms) / 1000));
-  const next = () => setS((v) => ({ at: (v.at + 1) % pages.length, ms: 0, shownAt: v.shownAt, closed: true }));
+  const next = () => setS((v) => ({ at: (v.at + 1) % pages.length, ms: 0, shownAt: null, closed: false }));
   const shownPage = s.shownAt !== null ? pages[s.shownAt] : null;
   const src = `/${lang}${cur.path}`;
   const photo = cur.product?.image ?? fallback?.image ?? null;
@@ -48,7 +48,7 @@ function Stage({ device, design, lang, mode, delay, pages, fallback }: { device:
   const status =
     cur.id === "home" && s.shownAt === null ? "Home page: the popup stays away here. Go to the next page."
     : open ? "Popup is showing."
-    : shownPage ? `Already shown this session (on ${shownPage.label.replace(" (never shows)", "")}). It will not show again.`
+    : shownPage ? `Closed on ${shownPage.label.replace(" (never shows)", "")}. It stays away from this page. Go to the next page.`
     : `Page opened. Popup arrives in ${left}s…`;
 
   const view = (h: number) => (
@@ -131,7 +131,7 @@ export default function PopupLab({ products }: { products: Prod[] }) {
         <ul className="list-disc space-y-0.5 ps-5 text-xs text-slate-500 dark:text-slate-400">
           <li>Never on the home page.</li>
           <li>On a product page it shows that product, whole, with its name.</li>
-          <li>Once per session: after it has shown, &ldquo;Go to the next page&rdquo; proves it stays away. &ldquo;New session&rdquo; starts again.</li>
+          <li>If you close it, it does not come back on that page. On the next product it appears again after the delay, until the person signs up. &ldquo;New session&rdquo; starts again.</li>
         </ul>
       </section>
 
