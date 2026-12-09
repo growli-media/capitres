@@ -17,6 +17,7 @@ type Copy = {
   colours: string; reserveShort: string; ended: string; held: string; of: string; iqd: string; panelTitle: string; closeBtn: string;
 };
 
+const SLOGAN_AR = "احنا هيچي، احنا العراق"; // exactly as printed on the label
 const C: Record<OfferLang, Copy> = {
   ar: {
     tag: "دعوة خاصة", first: "لأول ٥٠ حجز", heroSub: "الحجز المسبق مفتوح لساعة وحدة.",
@@ -225,7 +226,7 @@ export default function Iraq90({
     <div className="border-s-2 ps-5" style={{ borderColor: RED }}>
       <h2 className="text-[clamp(1.6rem,5.5cqw,2.4rem)] leading-tight font-black">{t.storyTitle}</h2>
       <p className="mt-3 max-w-md text-sm leading-[1.9] opacity-75">{t.storyBody}</p>
-      <p className="mt-4 text-lg font-bold opacity-25">{t.slogan}</p>
+      <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-noto-ar), system-ui, sans-serif" }} className="mt-4 text-lg font-bold opacity-25">{SLOGAN_AR}</p>
     </div>
   );
 
@@ -341,7 +342,7 @@ export default function Iraq90({
 
       {/* signature */}
       <section className="relative px-5 pt-20 pb-40 text-center @3xl:pt-28">
-        <p className="text-3xl font-black @3xl:text-4xl">{t.slogan}</p>
+        <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-noto-ar), system-ui, sans-serif" }} className="text-3xl font-black @3xl:text-4xl">{SLOGAN_AR}</p>
         <p className="mt-3 text-xs opacity-55">{t.sloganSub}</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-black.svg" alt="Capitres" className="mx-auto mt-8 h-3.5 w-auto" />
