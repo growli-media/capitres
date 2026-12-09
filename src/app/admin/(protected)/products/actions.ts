@@ -19,6 +19,8 @@ import {
 import { requirePermission } from "@/lib/admin/permissions";
 import { logAdminActivity } from "@/lib/admin/activity";
 import { sendRestockAlerts } from "@/lib/restock";
+import { setProductMode } from "@/lib/product-mode";
+import { PRODUCT_MODES, isProductMode } from "@/lib/product-mode-shared";
 
 export interface FormState {
   error?: string;
@@ -368,4 +370,19 @@ export async function bulkDeleteProductsAction(ids: string[]): Promise<void> {
   await Promise.all(ids.map((id) => deleteProductPermanently(id)));
   await logAdminActivity(`Deleted ${ids.length} product${ids.length === 1 ? "" : "s"}`);
   revalidateStorefront();
+}
+
+/** Changes how a product is sold (live, public/private pre-order, hidden, archived). Changes nothing else about it. */
+export async function setProductModeAction(id: string, slug: string, mode: string): Promise<{ ok: boolean; message: string }> {
+  await requirePermission("products");
+  if (!isProductMode(mode)) return { ok: false, message: "Choose a status." };
+  try {
+    await setProductMode(id, slug, mode);
+  } catch {
+    return { ok: false, message: "Could not change it. Nothing was changed." };
+  }
+  await logAdminActivity(`Set product "${slug}" to ${PRODUCT_MODES.find((m) => m.id === mode)?.label ?? mode}`).catch(() => {});
+  revalidateStorefront();
+  revalidatePath("/admin/products");
+  return { ok: true, message: "Saved." };
 }

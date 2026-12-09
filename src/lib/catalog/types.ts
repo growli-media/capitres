@@ -107,6 +107,8 @@ export interface Product {
    * doesn't need every entry touched. */
   relatedProductSlugs?: string[];
   isNew?: boolean;
+  /** Public pre-order: shown in the shop, sold as a pre-order. */
+  preorder?: boolean;
   featured?: boolean;
   releaseDate: string;
   reviews: Review[];

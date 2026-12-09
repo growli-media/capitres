@@ -5,6 +5,9 @@ import { CaretLeft, Check } from "@phosphor-icons/react/dist/ssr";
 import { catalog } from "@/lib/catalog";
 import { getAdminProduct, listAdminProducts } from "@/lib/admin/products";
 import ProductForm from "../../ProductForm";
+import ProductStatusCard from "../../ProductStatusCard";
+import { readRecordedModes } from "@/lib/product-mode";
+import { effectiveMode } from "@/lib/product-mode-shared";
 import { CreatedToast } from "../../../components/CreatedToast";
 import { glassTone } from "../../../../glass";
 import { requirePermission } from "@/lib/admin/permissions";
@@ -53,6 +56,11 @@ export default async function EditProductPage({
       <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
         Edit product
       </h1>
+      <ProductStatusCard
+        id={result.product.id}
+        slug={result.product.slug}
+        initial={effectiveMode(result.product.archived, (await readRecordedModes()).get(result.product.slug))}
+      />
       <ProductForm
         mode="edit"
         product={result.product}

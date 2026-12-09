@@ -206,14 +206,14 @@ export async function POST(request: NextRequest) {
     const unitIqd = chargeIqd(product.price.amount, product.priceByCurrency, payCurrency);
     orderLines.push({
       productSlug: product.slug,
-      title: product.title.en,
+      title: product.preorder ? `${product.title.en} (PRE-ORDER)` : product.title.en,
       size: variant.size,
       color: color?.name.en,
       qty,
       unitAmount: unitIqd,
     });
     waylLineItems.push({
-      label: `${product.title.en}${color ? ` (${color.name.en})` : ""} ${variant.size} x${qty}`,
+      label: `${product.title.en}${product.preorder ? " (PRE-ORDER)" : ""}${color ? ` (${color.name.en})` : ""} ${variant.size} x${qty}`,
       amount: unitIqd * qty,
       type: "increase",
     });

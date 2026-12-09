@@ -119,6 +119,7 @@
     "unisex": "Unisex"
   },
   "badges": {
+    "preorder": "Pre-order",
     "new": "New",
     "sale": "Sale",
     "soldOut": "Sold out",
@@ -126,6 +127,7 @@
     "lowStock": "Only {count} left"
   },
   "product": {
+    "preOrder": "Pre-order",
     "size": "Size",
     "sizeGuide": "Size guide",
     "sizeChartTitle": "Size chart",

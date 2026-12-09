@@ -81,6 +81,7 @@ export default async function ProductPage({
   // Same set/order as ProductCard's corner stack, kept in sync via the
   // shared BADGE_CLASSES map — PDP and card should never disagree.
   const badges: { label: string; tone: BadgeTone }[] = [
+    ...(product.preorder && isInStock(product) ? [{ label: tBadges("preorder"), tone: "new" as const }] : []),
     ...(product.isNew ? [{ label: tBadges("new"), tone: "new" as const }] : []),
     ...(!isInStock(product) ? [{ label: tBadges("soldOut"), tone: "soldOut" as const }] : []),
     ...(isOnSale(product) ? [{ label: tBadges("sale"), tone: "sale" as const }] : []),

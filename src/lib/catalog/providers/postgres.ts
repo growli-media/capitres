@@ -178,8 +178,10 @@ function toProduct(
   row: ProductRow,
   variants: VariantRow[],
   reviews: ReviewRow[],
+  preorderSlugs: string[] = [],
 ): Product {
   return {
+    preorder: preorderSlugs.includes(row.slug) || undefined,
     id: row.id,
     slug: row.slug,
     title: loc(row.title_en, row.title_ar, row.title_ku),
@@ -301,12 +303,17 @@ const CATALOG_REVALIDATE_SECONDS = 60;
 
 const getCachedAllProductRows = unstable_cache(
   async () => {
-    const [rows, variants, reviews] = await Promise.all([
+    const [rows, variants, reviews, modes] = await Promise.all([
       sql<ProductRow[]>`select * from products where archived = false`,
       fetchAllVariants(),
       fetchApprovedReviews(),
+      // Public pre-order flag: the latest "product-mode" record per product (no schema change needed).
+      sql<{ slug: string; mode: string }[]>`
+        select distinct on (payload->>'slug') payload->>'slug' as slug, payload->>'mode' as mode
+        from records where kind = 'product-mode' order by payload->>'slug', id desc`.catch(() => []),
     ]);
-    return { rows, variants, reviews };
+    const preorderSlugs = modes.filter((m) => m.mode === "preorder").map((m) => m.slug);
+    return { rows, variants, reviews, preorderSlugs };
   },
   ["catalog:products:all"],
   { revalidate: CATALOG_REVALIDATE_SECONDS },
@@ -327,8 +334,8 @@ const getCachedStorefrontCategories = unstable_cache(
 export const postgresProvider: CatalogProvider = {
   async getProducts(filter?: ProductFilter, sort?: ProductSort) {
     await loadRates();
-    const { rows, variants, reviews } = await getCachedAllProductRows();
-    const products = rows.map((r) => toProduct(r, variants, reviews));
+    const { rows, variants, reviews, preorderSlugs } = await getCachedAllProductRows();
+    const products = rows.map((r) => toProduct(r, variants, reviews, preorderSlugs));
     return applySort(applyFilter(products, filter), sort);
   },
 
@@ -338,12 +345,12 @@ export const postgresProvider: CatalogProvider = {
     // product page benefits less from caching, and price/stock accuracy
     // matters more there) — only the variants/reviews it's joined against
     // reuse the cached full-catalog fetch above.
-    const [rows, { variants, reviews }] = await Promise.all([
+    const [rows, { variants, reviews, preorderSlugs }] = await Promise.all([
       sql<ProductRow[]>`select * from products where slug = ${slug} limit 1`,
       getCachedAllProductRows(),
     ]);
     const row = rows[0];
-    return row ? toProduct(row, variants, reviews) : undefined;
+    return row ? toProduct(row, variants, reviews, preorderSlugs) : undefined;
   },
 
   /** Resolves admin-picked "frequently bought together" slugs into full
@@ -356,12 +363,12 @@ export const postgresProvider: CatalogProvider = {
   async getProductsBySlugs(slugs: string[]) {
     await loadRates();
     if (slugs.length === 0) return [];
-    const { rows, variants, reviews } = await getCachedAllProductRows();
+    const { rows, variants, reviews, preorderSlugs } = await getCachedAllProductRows();
     const bySlug = new Map(rows.map((r) => [r.slug, r]));
     return slugs
       .map((s) => bySlug.get(s))
       .filter((r): r is ProductRow => !!r)
-      .map((r) => toProduct(r, variants, reviews));
+      .map((r) => toProduct(r, variants, reviews, preorderSlugs));
   },
 
   async getCollections() {

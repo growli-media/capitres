@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Trash, X } from "@phosphor-icons/react";
 import type { AdminProductRow } from "@/lib/admin/products";
 import { formatIQD } from "@/lib/money";
+import { PRODUCT_MODES } from "@/lib/product-mode-shared";
 import ProductRowActions from "./ProductRowActions";
 import ProductQuickView from "./ProductQuickView";
 import { bulkArchiveProductsAction, bulkDeleteProductsAction, updateProductPriceAction } from "./actions";
@@ -251,11 +252,9 @@ export default function ProductsTable({ products }: { products: AdminProductRow[
                 <StockBadge isGiftCard={p.category === "gift-cards"} totalStock={p.totalStock} />
               </td>
               <td className={`px-4 py-3 whitespace-nowrap ${p.archived ? "opacity-50" : ""}`}>
-                {p.archived ? (
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${glassTone.neutral}`}>Archived</span>
-                ) : (
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${glassTone.info}`}>Live</span>
-                )}
+                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${p.mode === "preorder" || p.mode === "private" ? glassTone.warning : p.archived ? glassTone.neutral : glassTone.info}`}>
+                  {PRODUCT_MODES.find((m) => m.id === p.mode)?.label ?? (p.archived ? "Archived" : "Live")}
+                </span>
               </td>
               <td className="px-4 py-3 whitespace-nowrap">
                 <ProductRowActions id={p.id} archived={p.archived} />

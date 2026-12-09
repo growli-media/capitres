@@ -402,6 +402,8 @@ export default function AddToCart({ product }: { product: Product }) {
                 <Check size={18} aria-hidden="true" />
                 {t("added")}
               </>
+            ) : product.preorder ? (
+              t("preOrder")
             ) : (
               t("addToCart")
             )}

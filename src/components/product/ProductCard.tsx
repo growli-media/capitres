@@ -69,6 +69,11 @@ export default function ProductCard({
               {t("new")}
             </span>
           )}
+          {product.preorder && inStock && (
+            <span className={`text-eyebrow px-1.5 py-1 text-[9px] sm:px-2.5 sm:py-1.5 sm:text-[11px] ${BADGE_CLASSES.new}`}>
+              {t("preorder")}
+            </span>
+          )}
           {!inStock && (
             <span className={`text-eyebrow px-1.5 py-1 text-[9px] sm:px-2.5 sm:py-1.5 sm:text-[11px] ${BADGE_CLASSES.soldOut}`}>
               {t("soldOut")}

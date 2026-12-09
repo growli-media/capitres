@@ -119,6 +119,7 @@
     "unisex": "للجميع"
   },
   "badges": {
+    "preorder": "حجز مسبق",
     "new": "جديد",
     "sale": "تخفيض",
     "soldOut": "نفدت الكمية",
@@ -126,6 +127,7 @@
     "lowStock": "بقي {count} فقط"
   },
   "product": {
+    "preOrder": "احجز مسبقاً",
     "size": "المقاس",
     "sizeGuide": "دليل المقاسات",
     "sizeChartTitle": "جدول المقاسات",

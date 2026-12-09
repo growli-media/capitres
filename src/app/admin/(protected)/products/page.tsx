@@ -10,8 +10,16 @@ import ExportProductsButton from "./ExportProductsButton";
 import { CreatedToast } from "../components/CreatedToast";
 import { glassCard, glassButtonPrimary, glassTone } from "../../glass";
 import { requirePermission } from "@/lib/admin/permissions";
+import { PRODUCT_MODES, type ProductMode } from "@/lib/product-mode-shared";
 
 export const metadata: Metadata = { title: "Products" };
+
+function StatusChip({ mode }: { mode?: ProductMode }) {
+  const label = PRODUCT_MODES.find((m) => m.id === mode)?.label ?? "Live";
+  const tone = mode === "preorder" || mode === "private" ? glassTone.warning : mode === "hidden" || mode === "archived" ? glassTone.neutral : glassTone.info;
+  return <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone}`}>{label}</span>;
+}
+
 
 function StockBadge({
   isGiftCard,
@@ -133,15 +141,7 @@ export default async function AdminProductsPage() {
                     isGiftCard={p.category === "gift-cards"}
                     totalStock={p.totalStock}
                   />
-                  {p.archived ? (
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${glassTone.neutral}`}>
-                      Archived
-                    </span>
-                  ) : (
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${glassTone.info}`}>
-                      Live
-                    </span>
-                  )}
+                  <StatusChip mode={p.mode} />
                 </div>
               </div>
             ))}

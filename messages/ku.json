@@ -119,6 +119,7 @@
     "unisex": "بۆ هەمووان"
   },
   "badges": {
+    "preorder": "پێشحەجز",
     "new": "نوێ",
     "sale": "داشکاندن",
     "soldOut": "نەماوە",
@@ -126,6 +127,7 @@
     "lowStock": "تەنیا {count} ماوە"
   },
   "product": {
+    "preOrder": "پێشحەجز بکە",
     "size": "قەبارە",
     "sizeGuide": "ڕێبەری قەبارە",
     "sizeChartTitle": "خشتەی قەبارە",

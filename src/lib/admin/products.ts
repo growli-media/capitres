@@ -2,6 +2,7 @@ import "server-only";
 import { sql, jsonb } from "@/lib/db/client";
 import type { Category, Gender, SizeChartRow } from "@/lib/catalog/types";
 import { compareSizes } from "@/lib/commerce/filters";
+import { effectiveMode, isProductMode, type ProductMode } from "@/lib/product-mode-shared";
 
 /** Flat, admin-facing view of a product row — no locale picking, no
  * variant/review joins beyond what the list/edit screens need. */
@@ -35,6 +36,8 @@ export interface AdminProductRow {
   isNew: boolean;
   featured: boolean;
   archived: boolean;
+  /** How it is sold (live, public/private pre-order, hidden, archived). */
+  mode?: ProductMode;
   releaseDate: string;
   giftcardDenominations: number[] | null;
   totalStock: number;
@@ -86,6 +89,10 @@ export async function listAdminProducts(): Promise<AdminProductRow[]> {
     group by p.id
     order by p.created_at desc
   `;
+  const modeRows = await sql<{ slug: string; mode: string }[]>`
+    select distinct on (payload->>'slug') payload->>'slug' as slug, payload->>'mode' as mode
+    from records where kind = 'product-mode' order by payload->>'slug', id desc`.catch(() => []);
+  const recorded = new Map(modeRows.filter((m) => isProductMode(m.mode)).map((m) => [m.slug, m.mode as ProductMode]));
   return rows.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -112,6 +119,7 @@ export async function listAdminProducts(): Promise<AdminProductRow[]> {
     isNew: r.is_new,
     featured: r.featured,
     archived: r.archived,
+    mode: effectiveMode(r.archived, recorded.get(r.slug)),
     releaseDate: dateOnly(r.release_date),
     giftcardDenominations: r.giftcard_denominations,
     totalStock: Number(r.total_stock ?? 0),
