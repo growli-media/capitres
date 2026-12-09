@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import Iraq90 from "./Iraq90";
-import { IRAQ90_SESSION_SECONDS, IRAQ90_SPOTS } from "./iraq90-config";
+import { IRAQ90_SESSION_SECONDS } from "./iraq90-config";
 import type { OfferDesign, OfferLang, OfferProduct } from "./types";
 
 const T: Record<OfferLang, Record<string, string>> = {
@@ -182,7 +182,6 @@ function Offer({
   deposit = 30,
   maxQty = 3,
   timeLeft,
-  remaining = IRAQ90_SPOTS,
 }: {
   design: OfferDesign;
   product: OfferProduct;
@@ -200,8 +199,6 @@ function Offer({
   maxQty?: number;
   /** Seconds left of the two-hour session (shown in the page's own clock). */
   timeLeft: number;
-  /** Iraq '90 drop only: invite spots still open. */
-  remaining?: number;
 }) {
   const t = T[lang];
   const rtl = lang !== "en";
@@ -261,7 +258,7 @@ function Offer({
   );
 
   if (design === "iraq90")
-    return <Iraq90 lang={lang} product={product} price={price} discount={discount} deposit={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} code={code} href={href} timeLeft={timeLeft} remaining={remaining} replayKey={replayKey} />;
+    return <Iraq90 lang={lang} product={product} price={price} discount={discount} deposit={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} code={code} href={href} timeLeft={timeLeft} replayKey={replayKey} />;
 
   /* ----------------------------- CLASSIC ---------------------------- */
   if (design === "classic") {

@@ -5,8 +5,7 @@ import PrivateOffer from "@/components/preorder/PrivateOffer";
 import ApplyOfferCode from "@/components/preorder/ApplyOfferCode";
 import { toOfferProduct } from "@/components/preorder/offer-product";
 import type { OfferLang } from "@/components/preorder/types";
-import { IRAQ90_SPOTS } from "@/components/preorder/iraq90-config";
-import { countOrderedFor, getPreorderLink, isLinkOpen, recordOpened } from "@/lib/preorder/store";
+import { getPreorderLink, isLinkOpen, recordOpened } from "@/lib/preorder/store";
 
 export const metadata: Metadata = { title: "Capitres", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -50,7 +49,6 @@ export default async function PreOrderPage({
   }
 
   if (!got?.opened) await recordOpened(live.code).catch(() => {});
-  const remaining = live.design === "iraq90" ? Math.max(0, IRAQ90_SPOTS - (await countOrderedFor(live.productSlug).catch(() => 0))) : undefined;
   const pageLang = (["en", "ar", "ku"].includes(locale) ? locale : live.lang) as OfferLang;
 
   return (
@@ -66,7 +64,6 @@ export default async function PreOrderPage({
           deposit={live.deposit}
           maxQty={live.maxQty}
           code={live.code}
-          remaining={remaining}
           lang={pageLang}
           href={`/${pageLang}/products/${product.slug}`}
         />

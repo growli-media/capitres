@@ -30,7 +30,7 @@ const C: Record<OfferLang, Copy> = {
       ["الظهر", "IRAQ بحروف Twill مخيطة ومطرّزة الحواف."],
       ["الكم والحاشية", "أساور مكشكشة بثلاث صفوف مطاط، وحبل بقفل أسود بالحاشية."],
     ],
-    price: "سعر الدعوة", was: "بدل", spots: "سعر الدعوة لأول ٥٠ حجز · المتبقي", size: "القياس", pieceDetails: "تفاصيل القطعة",
+    price: "سعر الدعوة", was: "بدل", spots: "سعر الدعوة لأول ٥٠ حجز · المتبقي أقل من ٥", size: "القياس", pieceDetails: "تفاصيل القطعة",
     reserve: "احجز قطعتك · قياس", reserveNote: "أصحاب الحجز يستلمون أول دفعة.",
     close: "من قريب", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
@@ -57,7 +57,7 @@ const C: Record<OfferLang, Copy> = {
       ["Back", "IRAQ in sewn twill letters with embroidered edges."],
       ["Cuffs & hem", "Gathered cuffs with three rows of elastic, and a black cord lock at the hem."],
     ],
-    price: "Invite price", was: "was", spots: "Invite price for the first 50 bookings · left", size: "Size", pieceDetails: "Piece details",
+    price: "Invite price", was: "was", spots: "Invite price for the first 50 bookings · fewer than 5 left", size: "Size", pieceDetails: "Piece details",
     reserve: "Reserve yours · size", reserveNote: "Reservations get the first batch.",
     close: "Close-up", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
@@ -84,7 +84,7 @@ const C: Record<OfferLang, Copy> = {
       ["پشت", "IRAQ بە پیتی Twill دروو و لێوارەکانی نەخشێنراون."],
       ["قۆڵ و کەنار", "قۆڵی چرچاو بە سێ ڕیزی لاستیک، و پەتێک بە قفڵی ڕەش لە کەنار."],
     ],
-    price: "نرخی بانگهێشت", was: "لە جیاتی", spots: "نرخی بانگهێشت بۆ یەکەمین ٥٠ حەجز · ماوە", size: "قەبارە", pieceDetails: "وردەکاری پارچەکە",
+    price: "نرخی بانگهێشت", was: "لە جیاتی", spots: "نرخی بانگهێشت بۆ یەکەمین ٥٠ حەجز · کەمتر لە ٥ ماوە", size: "قەبارە", pieceDetails: "وردەکاری پارچەکە",
     reserve: "پارچەکەت حەجز بکە · قەبارە", reserveNote: "خاوەن حەجزەکان یەکەم گروپ وەردەگرن.",
     close: "لە نزیکەوە", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
@@ -134,7 +134,7 @@ function Crop({ name, show, className, img, children }: { name: string; show: bo
 }
 
 export default function Iraq90({
-  lang, product, price, discount, deposit, maxQty, who, code, href, timeLeft, remaining, replayKey,
+  lang, product, price, discount, deposit, maxQty, who, code, href, timeLeft, replayKey,
 }: {
   lang: OfferLang;
   product: OfferProduct;
@@ -146,7 +146,6 @@ export default function Iraq90({
   code: string;
   href?: string;
   timeLeft: number;
-  remaining: number;
   replayKey?: number;
 }) {
   const t = C[lang];
@@ -187,7 +186,7 @@ export default function Iraq90({
           <p className="mt-1 text-xs opacity-60">{t.was} <s className="tabular-nums">{fmt(product.price)}</s> {t.iqd}</p>
         </div>
       </div>
-      <p className="mt-4 text-sm opacity-75">{t.spots} <b className="tabular-nums">{remaining}</b></p>
+      <p className="mt-4 text-sm opacity-75">{t.spots}</p>
       {sizes.length > 0 && (
         <>
           <p className="mt-5 mb-2 text-xs opacity-60">{t.size}</p>
