@@ -7,6 +7,8 @@ import { toOfferProduct } from "@/components/preorder/offer-product";
 import { getSession } from "@/lib/admin/auth";
 import { getUserById } from "@/lib/admin/users";
 import { listPreorderLinks } from "@/lib/preorder/store";
+import { sql } from "@/lib/db/client";
+import AddDropProduct from "./AddDropProduct";
 
 export const metadata: Metadata = { title: "Pre-orders" };
 export const dynamic = "force-dynamic";
@@ -21,7 +23,11 @@ export default async function PreOrdersPage() {
   ];
   // Read-only: the live catalogue, so the preview and the product picker use your real products.
   const catalogue = await catalog.getProducts().catch(() => []);
-  const products = catalogue.filter((p) => !p.giftCard).map(toOfferProduct);
+  // Hidden (unpublished) products can still be sold through a private link, so they are offered here too, marked as hidden.
+  const hiddenRows = await sql<{ slug: string }[]>`select slug from products where archived = true`.catch(() => []);
+  const hidden = (await Promise.all(hiddenRows.map((r) => catalog.getProduct(r.slug).catch(() => undefined)))).filter((p): p is NonNullable<typeof p> => !!p && !p.giftCard);
+  const products = [...catalogue.filter((p) => !p.giftCard).map(toOfferProduct), ...hidden.map((p) => ({ ...toOfferProduct(p), hidden: true }))];
+  const hasDrop = products.some((p) => p.slug === "iraq-90-v2-jacket");
 
   // The name field starts with whoever is signed in (first name only); they can change it to preview any customer.
   const session = await getSession().catch(() => null);
@@ -65,6 +71,18 @@ export default async function PreOrdersPage() {
           <UploadSimple size={16} /> Upload Excel sheet
         </button>
       </section>
+
+      {!hasDrop && (
+        <section className={`${glassCard} mt-6 flex flex-wrap items-center gap-5 p-5`}>
+          <div className="min-w-[14rem] flex-1">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Iraq &apos;90 V2 jacket</h2>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+              Adds the jacket as a hidden product: it is not in the shop and cannot be found, it can only be sold through a private pre-order link. Price 75,000 IQD, sizes S to XL, 20 of each (change it in Products). Nothing that already exists is touched.
+            </p>
+          </div>
+          <AddDropProduct />
+        </section>
+      )}
 
       <div className="mt-6">
         <PreOrderTool products={products} rows={overview.rows} defaultName={defaultName} />

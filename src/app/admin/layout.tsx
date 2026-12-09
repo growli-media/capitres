@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { schrifted, notoArabic } from "@/lib/fonts";
+import { schrifted, notoArabic, arefRuqaa } from "@/lib/fonts";
 import "../globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -23,7 +23,7 @@ export default function AdminRootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${schrifted.variable} ${notoArabic.variable}`}>
+    <html lang="en" dir="ltr" className={`${inter.variable} ${schrifted.variable} ${notoArabic.variable} ${arefRuqaa.variable}`}>
       <body className="admin-font-inter bg-slate-50 text-slate-900 antialiased">
         {children}
       </body>

@@ -120,6 +120,7 @@ const BAR_THEME: Record<OfferDesign, { bg: string; fg: string; accent: string }>
   gazette: { bg: "#1a1a1a", fg: "#efe9db", accent: "#efe9db" },
   vault: { bg: "#0a0a0a", fg: "#f3ead6", accent: "#c8a45c" },
   iraq90: { bg: "#111111", fg: "#ffffff", accent: "#b5121b" },
+  iraq90swipe: { bg: "#111111", fg: "#ffffff", accent: "#b5121b" },
 };
 
 function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; left: number; label: string; ended: string; top: number }) {
@@ -257,8 +258,8 @@ function Offer({
     <OrderPanel lang={lang} product={product} price={price} discount={discount} depositPct={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} skin={skin} title={title} orderCode={href ? code : undefined} />
   );
 
-  if (design === "iraq90")
-    return <Iraq90 lang={lang} product={product} price={price} discount={discount} deposit={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} code={code} href={href} timeLeft={timeLeft} replayKey={replayKey} />;
+  if (design === "iraq90" || design === "iraq90swipe")
+    return <Iraq90 swipe={design === "iraq90swipe"} lang={lang} product={product} price={price} discount={discount} deposit={deposit} maxQty={maxQty} who={who === t.friend ? "friend" : who} code={code} href={href} timeLeft={timeLeft} replayKey={replayKey} />;
 
   /* ----------------------------- CLASSIC ---------------------------- */
   if (design === "classic") {
@@ -670,7 +671,7 @@ export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Off
   const { days: _days, stickyTop = 0, ...rest } = props;
   void _days; // the link's own validity (days) is a separate setting; the page timer is always two hours
   const t = T[rest.lang ?? "en"];
-  const own = rest.design === "iraq90";
+  const own = rest.design === "iraq90" || rest.design === "iraq90swipe";
   const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0, own ? IRAQ90_SESSION_SECONDS : SESSION_SECONDS);
   return (
     <div lang={rest.lang ?? "en"} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">

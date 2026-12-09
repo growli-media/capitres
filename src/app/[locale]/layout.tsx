@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { schrifted, notoArabic } from "@/lib/fonts";
+import { schrifted, notoArabic, arefRuqaa } from "@/lib/fonts";
 import { routing, isRtl } from "@/i18n/routing";
 import { catalog } from "@/lib/catalog";
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
@@ -93,7 +93,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={isRtl(locale) ? "rtl" : "ltr"}
-      className={`storefront ${schrifted.variable} ${notoArabic.variable}`}
+      className={`storefront ${schrifted.variable} ${notoArabic.variable} ${arefRuqaa.variable}`}
     >
       <body>
         <FxInit rates={rates} />

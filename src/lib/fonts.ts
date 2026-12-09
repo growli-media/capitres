@@ -46,3 +46,14 @@ export const notoArabic = localFont({
   display: "swap",
 });
 
+
+/**
+ * Aref Ruqaa Bold (SIL OFL): the hand-lettered Ruqaa face the client's label
+ * uses for "احنا هيچي، احنا العراق". Used ONLY for that slogan on the Iraq '90
+ * drop page so it reads exactly as printed on the inside label.
+ */
+export const arefRuqaa = localFont({
+  src: [{ path: "../fonts/aref-ruqaa/Bold.woff2", weight: "700", style: "normal" }],
+  variable: "--font-aref-ruqaa",
+  display: "swap",
+});

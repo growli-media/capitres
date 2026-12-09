@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import type { OfferLang, OfferProduct } from "./types";
 
@@ -118,24 +118,29 @@ const SKIN: Skin = {
   strong: "text-[#b5121b]",
 };
 
-/** Photo with a white studio background: multiply lets the page colour show through. */
-function Ph({ name, className = "", style, show = true, eager = false }: { name: string; className?: string; style?: React.CSSProperties; show?: boolean; eager?: boolean }) {
+/** Photo with a white studio background: multiply lets the panel colour show through. */
+function Ph({ src, className = "", style, eager = false }: { src: string; className?: string; style?: React.CSSProperties; eager?: boolean }) {
+  if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`${IMG}/${name}.webp`} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none mix-blend-multiply transition-opacity duration-700 ${className}`} style={{ ...style, opacity: show ? 1 : 0 }} />;
+  return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none mix-blend-multiply ${className}`} style={style} />;
 }
 
 /** A hard-edged crop of a big photo, like the cut-off panels in the design. */
-function Crop({ name, show, className, img, children }: { name: string; show: boolean; className: string; img: string; children?: React.ReactNode }) {
+function Crop({ src, className, img }: { src: string; className: string; img: string }) {
   return (
     <div className={`absolute overflow-hidden ${className}`}>
-      <Ph eager show={show} name={name} className={`absolute max-w-none ${img}`} />
-      {children}
+      <Ph eager src={src} className={`absolute max-w-none ${img}`} />
     </div>
   );
 }
 
+const IRAQ_RE = /iraq\W*['\u2019]?\s*90/i;
+const GEN: Record<string, number> = { front: 0, back: 1, model: 2, side: 3, shoulder: 1, chest: 2, iraq: 3, logo: 0, panel: 1, tag: 2, cuffs: 3, hem: 0, collar: 1, zip: 2 };
+const SLIDE_MS = 650;
+const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+
 export default function Iraq90({
-  lang, product, price, discount, deposit, maxQty, who, code, href, timeLeft, replayKey,
+  lang, product, price, discount, deposit, maxQty, who, code, href, timeLeft, replayKey, swipe = false,
 }: {
   lang: OfferLang;
   product: OfferProduct;
@@ -148,8 +153,20 @@ export default function Iraq90({
   href?: string;
   timeLeft: number;
   replayKey?: number;
+  /** Pages swipe up one by one (like the homepage) instead of arrows + auto-advance. */
+  swipe?: boolean;
 }) {
-  const t = C[lang];
+  const jacket = IRAQ_RE.test(product.title.en);
+  const gal = product.images?.length ? product.images : product.image ? [product.image] : [];
+  const ph = (n: string) => (jacket ? `${IMG}/${n}.webp` : gal.length ? gal[(GEN[n] ?? 0) % gal.length] : "");
+  const base = C[lang];
+  const t: Copy = jacket ? base : {
+    ...base,
+    storyTitle: product.title[lang],
+    storyBody: product.description?.[lang] ?? "",
+    details: (product.details ?? []).map((d) => ["", d[lang]] as [string, string]).filter((r) => r[1]),
+  };
+  const ghost = jacket ? "IRAQ '90 — V2" : product.title.en.toUpperCase();
   const rtl = lang !== "en";
   const [slide, setSlide] = useState(0);
   const [open, setOpen] = useState(false);
@@ -158,12 +175,75 @@ export default function Iraq90({
   const over = timeLeft === 0;
   const h = Math.floor(timeLeft / 3600), m = Math.floor((timeLeft % 3600) / 60), s = timeLeft % 60;
   const N = 4;
+  const secRef = useRef<HTMLElement>(null);
+  const slideRef = useRef(0);
+  useEffect(() => { slideRef.current = slide; }, [slide]);
 
   useEffect(() => {
-    if (open) return;
+    if (open || swipe) return;
     const id = setInterval(() => setSlide((i) => (i + 1) % N), 7000);
     return () => clearInterval(id);
-  }, [open, slide]);
+  }, [open, slide, swipe]);
+  /** Swipe-up mode: wheel, touch and arrow keys move one page at a time while the slides are in view;
+   * at the first/last page the gesture falls through to normal scrolling. */
+  useEffect(() => {
+    if (!swipe || open) return;
+    const el = secRef.current;
+    if (!el) return;
+    let busy = false;
+    const lock = () => { busy = true; window.setTimeout(() => { busy = false; }, SLIDE_MS + 250); };
+    const scroller = () => {
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        const o = getComputedStyle(n).overflowY;
+        if (o === "auto" || o === "scroll") return n;
+      }
+      return null;
+    };
+    const atTop = () => {
+      if (el.offsetParent === null) return false; // hidden (mobile layout)
+      const sc = scroller();
+      const top = sc ? sc.getBoundingClientRect().top : 0;
+      return Math.abs(el.getBoundingClientRect().top - top) < 4;
+    };
+    const can = (d: number) => (d > 0 ? slideRef.current < N - 1 : slideRef.current > 0);
+    const step = (d: number) => { lock(); setSlide((i) => Math.min(N - 1, Math.max(0, i + d))); };
+    const onWheel = (e: WheelEvent) => {
+      if (!atTop()) return;
+      if (busy) { e.preventDefault(); return; }
+      const d = e.deltaY > 0 ? 1 : -1;
+      if (!can(d)) return;
+      e.preventDefault();
+      if (Math.abs(e.deltaY) >= 6) step(d);
+    };
+    let y0 = 0, done = false;
+    const onStart = (e: TouchEvent) => { y0 = e.touches[0].clientY; done = false; };
+    const onMove = (e: TouchEvent) => {
+      if (!atTop()) return;
+      const dy = y0 - e.touches[0].clientY;
+      const d = dy > 0 ? 1 : -1;
+      if (Math.abs(dy) < 4 || !can(d)) return;
+      e.preventDefault();
+      if (!done && !busy && Math.abs(dy) > 50) { done = true; step(d); }
+    };
+    const onKeyNav = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
+      const d = e.key === "ArrowDown" || e.key === "PageDown" ? 1 : e.key === "ArrowUp" || e.key === "PageUp" ? -1 : 0;
+      if (!d || !atTop() || !can(d)) return;
+      e.preventDefault();
+      if (!busy) step(d);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    document.addEventListener("keydown", onKeyNav);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      document.removeEventListener("keydown", onKeyNav);
+    };
+  }, [swipe, open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -171,16 +251,34 @@ export default function Iraq90({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  /** Slide wrappers must not use opacity themselves (that would stop the photos blending into the page). */
-  const vis = (i: number): React.CSSProperties => (slide === i ? { visibility: "visible" } : { visibility: "hidden", transitionProperty: "visibility", transitionDelay: "700ms" });
+  /** Each page is an opaque panel that lands on top of the previous one (like the homepage album): nothing ever overlaps.
+   * The panel owns its background, so the multiply-blended photos still melt into it. */
+  const panel = (i: number, children: React.ReactNode) => (
+    <div
+      key={i}
+      inert={i > slide}
+      className="absolute inset-0 overflow-hidden bg-[#f3f3f1]"
+      style={{ transform: i <= slide ? "translate3d(0,0,0)" : swipe ? "translate3d(0,100%,0)" : `translate3d(${rtl ? -100 : 100}%,0,0)`, transition: `transform ${SLIDE_MS}ms ${EASE}`, willChange: "transform" }}
+    >
+      <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase">{ghost}</p>
+      {children}
+    </div>
+  );
   const go = (d: number) => setSlide((i) => (i + d + N) % N);
-  const title = "IRAQ '90 V2 JACKET";
+  const title = jacket ? "IRAQ '90 V2 JACKET" : product.title[lang];
+
+  const pieces = jacket ? ["logo", "panel", "tag", "iraq"].map(ph) : gal.slice(0, 4);
+  const closeUps = jacket ? ["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map(ph) : gal.slice(0, 8);
 
   const priceCard = (
     <div>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[clamp(1.8rem,7cqw,2.6rem)] leading-[0.95] font-black tracking-tight uppercase" dir="ltr">IRAQ &apos;90<br />V2 JACKET</p>
+          {jacket ? (
+            <p className="text-[clamp(1.8rem,7cqw,2.6rem)] leading-[0.95] font-black tracking-tight uppercase" dir="ltr">IRAQ &apos;90<br />V2 JACKET</p>
+          ) : (
+            <p className="text-[clamp(1.4rem,5.5cqw,2.2rem)] leading-[1.05] font-black tracking-tight">{product.title[lang]}</p>
+          )}
         </div>
         <div className="text-end">
           <p className="text-[clamp(1.6rem,6cqw,2.2rem)] leading-none font-black tabular-nums" style={{ color: RED }}>{fmt(price)}</p>
@@ -200,8 +298,8 @@ export default function Iraq90({
       )}
       <p className="mt-5 mb-2 text-xs opacity-60">{t.pieceDetails}</p>
       <div className="grid grid-cols-4 gap-2">
-        {["logo", "panel", "tag", "iraq"].map((n) => (
-          <div key={n} className="aspect-[4/3] overflow-hidden bg-white"><Ph name={n} className="h-full w-full object-cover" /></div>
+        {pieces.map((u, i) => (
+          <div key={i} className="aspect-[4/3] overflow-hidden bg-white"><Ph src={u} className="h-full w-full object-cover" /></div>
         ))}
       </div>
       <button type="button" disabled={over} onClick={() => setOpen(true)} className="mt-5 flex h-13 w-full cursor-pointer items-center justify-center gap-2 bg-[#0d0d0d] text-base font-bold text-white transition-colors hover:bg-black disabled:opacity-50">
@@ -211,12 +309,12 @@ export default function Iraq90({
     </div>
   );
 
-  const detailList = (
+  const detailList = t.details.length === 0 ? null : (
     <div className="border-s-2 ps-5" style={{ borderColor: RED }}>
       <h2 className="text-2xl font-black">{t.detailsTitle}</h2>
       <dl className="mt-3 space-y-3">
         {t.details.map(([k, v]) => (
-          <div key={k}><dt className="text-[15px] font-bold">{k}</dt><dd className="text-[13px] leading-relaxed opacity-70">{v}</dd></div>
+          <div key={k + v}>{k && <dt className="text-[15px] font-bold">{k}</dt>}<dd className="text-[13px] leading-relaxed opacity-70">{v}</dd></div>
         ))}
       </dl>
     </div>
@@ -226,7 +324,7 @@ export default function Iraq90({
     <div className="border-s-2 ps-5" style={{ borderColor: RED }}>
       <h2 className="text-[clamp(1.6rem,5.5cqw,2.4rem)] leading-tight font-black">{t.storyTitle}</h2>
       <p className="mt-3 max-w-md text-sm leading-[1.9] opacity-75">{t.storyBody}</p>
-      <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-noto-ar), system-ui, sans-serif" }} className="mt-4 text-lg font-bold opacity-25">{SLOGAN_AR}</p>
+      {jacket && <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-aref-ruqaa), var(--font-noto-ar), serif" }} className="mt-4 text-2xl leading-snug opacity-30">{SLOGAN_AR}</p>}
     </div>
   );
 
@@ -243,60 +341,69 @@ export default function Iraq90({
       </div>
 
       {/* ghost title */}
-      <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-20 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase @3xl:top-16">
-        IRAQ &apos;90 — V2
+      <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-20 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase @3xl:hidden">
+        {ghost}
       </p>
 
       {/* DESKTOP: slideshow */}
-      <section className="relative hidden h-[44rem] overflow-hidden @3xl:block" style={{ height: "max(44rem, 100dvh)" }}>
+      <section ref={secRef} className="relative hidden h-[44rem] overflow-hidden @3xl:block" style={{ height: "max(44rem, 100dvh)" }}>
         <div className="absolute inset-0">
           {/* 1 hero */}
-          <div className="absolute inset-0" style={vis(0)}>
-            <Ph eager show={slide === 0} name="front" className="absolute bottom-0 end-[6%] h-[118%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
-            <Ph eager show={slide === 0} name="back" className="absolute bottom-0 end-[42%] h-[88%] w-auto max-w-none" style={{ transform: "translateY(18%)" }} />
-            <Crop name="side" show={slide === 0} className="start-0 top-0 h-full w-[24%]" img="start-[-62%] top-[-38%] h-[190%] w-auto" />
+          {panel(0, <>
+            <Ph eager src={ph("front")} className="absolute bottom-0 end-[6%] h-[118%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
+            <Ph eager src={ph("back")} className="absolute bottom-0 end-[42%] h-[88%] w-auto max-w-none" style={{ transform: "translateY(18%)" }} />
+            <Crop src={ph("side")} className="start-0 top-0 h-full w-[24%]" img="start-[-62%] top-[-38%] h-[190%] w-auto" />
             <div className="absolute bottom-40 end-10">
-              <p className="text-[clamp(2.2rem,5cqw,4rem)] leading-none font-black text-black/25 uppercase" dir="ltr">IRAQ &apos;90 — V2</p>
+              <p className="text-[clamp(2.2rem,5cqw,4rem)] leading-none font-black text-black/25 uppercase" dir="ltr">{ghost}</p>
               <p className="mt-2 text-base opacity-70">{t.heroSub}</p>
             </div>
-          </div>
+          </>)}
           {/* 2 story */}
-          <div className="absolute inset-0" style={vis(1)}>
-            <Ph eager show={slide === 1} name="model" className="absolute bottom-0 end-[22%] h-[80%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
-            <Ph eager show={slide === 1} name="back" className="absolute bottom-0 start-[-6%] h-[82%] w-auto max-w-none" style={{ transform: "translateY(14%)" }} />
-            <Crop name="shoulder" show={slide === 1} className="end-0 top-0 h-full w-[36%]" img="end-[-10%] top-[-6%] h-[140%] w-auto" />
+          {panel(1, <>
+            <Ph eager src={ph("model")} className="absolute bottom-0 end-[22%] h-[80%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
+            <Ph eager src={ph("back")} className="absolute bottom-0 start-[-6%] h-[82%] w-auto max-w-none" style={{ transform: "translateY(14%)" }} />
+            <Crop src={ph("shoulder")} className="end-0 top-0 h-full w-[36%]" img="end-[-10%] top-[-6%] h-[140%] w-auto" />
             <div className="absolute start-[27%] top-[28%] w-[24%] min-w-[19rem]">{story}</div>
-          </div>
+          </>)}
           {/* 3 details */}
-          <div className="absolute inset-0" style={vis(2)}>
-            <Crop name="chest" show={slide === 2} className="end-0 top-0 h-full w-[38%]" img="end-[-8%] top-[-4%] h-[130%] w-auto" />
-            <Ph eager show={slide === 2} name="front" className="absolute start-[0%] bottom-0 h-[104%] w-auto max-w-none" style={{ transform: "translateY(8%)" }} />
+          {panel(2, <>
+            <Crop src={ph("chest")} className="end-0 top-0 h-full w-[38%]" img="end-[-8%] top-[-4%] h-[130%] w-auto" />
+            <Ph eager src={ph("front")} className="absolute start-[0%] bottom-0 h-[104%] w-auto max-w-none" style={{ transform: "translateY(8%)" }} />
             <div className="absolute start-[26%] top-[16%] w-[40%] min-w-[22rem]">{detailList}</div>
-          </div>
+          </>)}
           {/* 4 product */}
-          <div className="absolute inset-0" style={vis(3)}>
-            <Crop name="iraq" show={slide === 3} className="end-0 top-0 h-full w-[40%]" img="end-[-20%] top-[-5%] h-[125%] w-auto" />
-            <Ph eager show={slide === 3} name="model" className="absolute bottom-0 end-[26%] h-[96%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
+          {panel(3, <>
+            <Crop src={ph("iraq")} className="end-0 top-0 h-full w-[40%]" img="end-[-20%] top-[-5%] h-[125%] w-auto" />
+            <Ph eager src={ph("model")} className="absolute bottom-0 end-[26%] h-[96%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
             <div className="absolute start-[7%] top-[12%] w-[31%] min-w-[19rem]">{priceCard}</div>
-          </div>
+          </>)}
         </div>
         <div className="absolute start-10 bottom-10 z-20 flex gap-3" dir="ltr">
-          <button type="button" aria-label="‹" onClick={() => go(rtl ? 1 : -1)} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-md">‹</button>
-          <button type="button" aria-label="›" onClick={() => go(rtl ? -1 : 1)} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-md">›</button>
+          {swipe ? (
+            <>
+              <button type="button" aria-label="↑" onClick={() => go(-1)} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-md">↑</button>
+              <button type="button" aria-label="↓" onClick={() => go(1)} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-md">↓</button>
+            </>
+          ) : (
+            <>
+              <button type="button" aria-label="‹" onClick={() => go(rtl ? 1 : -1)} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-md">‹</button>
+              <button type="button" aria-label="›" onClick={() => go(rtl ? -1 : 1)} className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-white text-lg shadow-md">›</button>
+            </>
+          )}
         </div>
       </section>
 
       {/* MOBILE: stacked */}
       <section className="relative pt-16 @3xl:hidden">
         <div className="relative mx-auto h-[30rem] overflow-hidden">
-          <Ph eager name="front" className="absolute start-1/2 top-[-4%] h-[118%] w-auto max-w-none -translate-x-1/2 rtl:translate-x-1/2" />
+          <Ph eager src={ph("front")} className="absolute start-1/2 top-[-4%] h-[118%] w-auto max-w-none -translate-x-1/2 rtl:translate-x-1/2" />
         </div>
         <div className="px-5">
-          <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr">IRAQ &apos;90 — V2</p>
+          <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr">{ghost}</p>
           <p className="mt-2 text-sm opacity-70">{t.heroSub}</p>
         </div>
         <div className="mt-10 px-5">{story}</div>
-        <div className="mx-auto mt-6 h-80 overflow-hidden"><Ph name="shoulder" className="mx-auto h-[130%] w-auto max-w-none" /></div>
+        <div className="mx-auto mt-6 h-80 overflow-hidden"><Ph src={ph("shoulder")} className="mx-auto h-[130%] w-auto max-w-none" /></div>
         <div className="mt-8 px-5">{detailList}</div>
         <div className="mt-10 px-5">{priceCard}</div>
       </section>
@@ -308,14 +415,14 @@ export default function Iraq90({
           <h2 className="text-3xl font-black">{t.close}</h2>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2 @3xl:grid-cols-4">
-          {["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map((n) => (
-            <div key={n} className="aspect-[3/4] overflow-hidden bg-white"><Ph name={n} className="h-full w-full object-cover" /></div>
+          {closeUps.map((u, i) => (
+            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph src={u} className="h-full w-full object-cover" /></div>
           ))}
         </div>
       </section>
 
       {/* team sheet + size guide */}
-      <section className="relative grid gap-12 px-5 pt-16 @3xl:grid-cols-[1.6fr_1fr] @3xl:gap-14 @3xl:px-10 @3xl:pt-24">
+      {jacket && <section className="relative grid gap-12 px-5 pt-16 @3xl:grid-cols-[1.6fr_1fr] @3xl:gap-14 @3xl:px-10 @3xl:pt-24">
         <div>
           <p className="mb-3 text-[10px] tracking-[0.3em] opacity-50" dir="ltr">— {t.team}</p>
           <dl className="border-t border-black/15">
@@ -338,19 +445,23 @@ export default function Iraq90({
           </table>
           <p className="mt-3 text-xs opacity-60">{t.guideNote}</p>
         </div>
-      </section>
+      </section>}
 
       {/* signature */}
       <section className="relative px-5 pt-20 pb-40 text-center @3xl:pt-28">
-        <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-noto-ar), system-ui, sans-serif" }} className="text-3xl font-black @3xl:text-4xl">{SLOGAN_AR}</p>
-        <p className="mt-3 text-xs opacity-55">{t.sloganSub}</p>
+        {jacket && (
+          <>
+            <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-aref-ruqaa), var(--font-noto-ar), serif" }} className="text-5xl leading-snug @3xl:text-6xl">{SLOGAN_AR}</p>
+            <p className="mt-3 text-xs opacity-55">{t.sloganSub}</p>
+          </>
+        )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-black.svg" alt="Capitres" className="mx-auto mt-8 h-3.5 w-auto" />
       </section>
 
       {/* bottom bar */}
       <div role="timer" aria-live="off" className="sticky bottom-3 z-30 mx-3 mb-3 flex items-center gap-4 bg-[#111] px-5 py-3 text-white shadow-2xl @3xl:mx-10 @3xl:ms-auto @3xl:w-[36rem]" dir="ltr">
-        <span className="hidden min-w-0 flex-1 truncate text-xs opacity-70 @3xl:block" dir={rtl ? "rtl" : "ltr"}>{t.colours}</span>
+        <span className="hidden min-w-0 flex-1 truncate text-xs opacity-70 @3xl:block" dir={rtl ? "rtl" : "ltr"}>{jacket ? t.colours : ""}</span>
         <span className="hidden h-px w-24 bg-white/25 @3xl:block"><span className="block h-px bg-[#b5121b] transition-all duration-700" style={{ width: `${((slide + 1) / N) * 100}%` }} /></span>
         <span dir="ltr" className="hidden gap-1 text-xs tabular-nums opacity-60 @3xl:flex"><span>{pad(slide + 1)}</span><span>/</span><span>{pad(N)}</span></span>
         <span className="ms-auto text-xl leading-none font-black tabular-nums @3xl:ms-0">{over ? "00:00:00" : `${pad(h)}:${pad(m)}:${pad(s)}`}</span>

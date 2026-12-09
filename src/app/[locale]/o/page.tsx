@@ -52,7 +52,7 @@ export default async function PreOrderPage({
   const pageLang = (["en", "ar", "ku"].includes(locale) ? locale : live.lang) as OfferLang;
 
   return (
-    <div className="fixed inset-0 z-[300] overflow-y-auto bg-black">
+    <div data-lenis-prevent className="fixed inset-0 z-[300] overflow-y-auto bg-black">
       {live.promo && <ApplyOfferCode code={live.promo} />}
       <div className="min-h-dvh [&>*]:min-h-dvh">
         <PrivateOffer

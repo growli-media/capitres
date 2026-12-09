@@ -89,6 +89,7 @@ export default function LookThumb({ design, image, big = false }: { design: Offe
         </div>
       );
     case "iraq90":
+    case "iraq90swipe":
       return (
         <div className={`${box} bg-[#f3f3f1]`}>
           <span className="absolute inset-x-0 top-[18%] text-center text-[34px] leading-none font-black tracking-tighter text-black/[0.08]" dir="ltr">IRAQ &apos;90</span>

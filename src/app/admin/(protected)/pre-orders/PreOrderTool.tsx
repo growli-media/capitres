@@ -24,7 +24,7 @@ const LAST_PRODUCT = "capitres-preorder-last-product";
 const BAR: Record<OfferDesign, { bg: string; tone: "light" | "dark" }> = {
   classic: { bg: "#f4f3ef", tone: "dark" }, noir: { bg: "#0a0a0a", tone: "light" }, atelier: { bg: "#ece6dc", tone: "dark" },
   matchday: { bg: "#0B1620", tone: "light" }, stadium: { bg: "#050c13", tone: "light" }, poster: { bg: "#8FC7EF", tone: "dark" },
-  pitch: { bg: "#0b3d2a", tone: "light" }, gazette: { bg: "#efe9db", tone: "dark" }, vault: { bg: "#0a0a0a", tone: "light" }, iraq90: { bg: "#f3f3f1", tone: "dark" },
+  pitch: { bg: "#0b3d2a", tone: "light" }, gazette: { bg: "#efe9db", tone: "dark" }, vault: { bg: "#0a0a0a", tone: "light" }, iraq90: { bg: "#f3f3f1", tone: "dark" }, iraq90swipe: { bg: "#f3f3f1", tone: "dark" },
 };
 const LAST_DESIGN = "capitres-preorder-last-design";
 
@@ -176,6 +176,7 @@ export default function PreOrderTool({ products, rows, defaultName = "" }: { pro
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={p.image} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                         )}
+                        {p.hidden && <span className="absolute end-2 bottom-2 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-slate-700 backdrop-blur">Hidden from shop</span>}
                         {isLast && <span className="absolute start-2 top-2 flex items-center gap-1 rounded-full bg-[#0B1620]/85 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur"><Clock size={11} /> Last used</span>}
                         {on && <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]"><Check size={13} weight="bold" /></span>}
                       </span>
