@@ -49,7 +49,7 @@ export default function SetCover({
   const ink = tone === "light" ? "#ffffff" : "#0a0a0a";
   const rtl = lang !== "en";
   return (
-    <div className={`relative overflow-hidden ${cutout ? "bg-gradient-to-b from-[#f4f4f2] to-[#dcdcd8]" : "bg-[#ececec]"} ${text || cutout ? "" : "aspect-[4/5]"} ${className}`} style={{ containerType: "inline-size" }}>
+    <div className={`relative overflow-hidden ${cutout ? "bg-white" : "bg-[#ececec]"} ${text || cutout ? "" : "aspect-[4/5]"} ${className}`} style={{ containerType: "inline-size" }}>
       {/* The picture's own edges, enlarged and blurred, fill any space around it. */}
       {!cutout && <Image src={src} alt="" aria-hidden="true" fill sizes="30vw" className="scale-125 object-cover blur-2xl" />}
       {text && (

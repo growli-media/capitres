@@ -41,23 +41,22 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
   if (set.cover && set.coverCutout) {
     // The people are a transparent cut-out: one centred stack with the pitch above, the picture in the middle, the offer underneath.
     return (
-      <Link href={`/sets/${set.id}`} className="group relative flex cursor-pointer flex-col items-center overflow-hidden bg-ink px-6 pb-10 pt-8 text-center text-paper md:pb-12 md:pt-10">
-        <div className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto h-[26rem] w-[40rem] max-w-full rounded-full bg-paper/10 blur-3xl" aria-hidden="true" />
+      <Link href={`/sets/${set.id}`} className="group relative flex cursor-pointer flex-col items-center overflow-hidden border border-line bg-white px-6 pb-10 pt-8 text-center text-ink md:pb-12 md:pt-10">
         <div className="relative flex flex-wrap items-center justify-center gap-2">
           <span className="bg-[#c8102e] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] rtl:tracking-normal text-white">{t.tag}</span>
-          {set.percent > 0 && <span className="border border-paper/40 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] rtl:tracking-normal">-{set.percent}%</span>}
+          {set.percent > 0 && <span className="border border-ink/40 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] rtl:tracking-normal">-{set.percent}%</span>}
         </div>
         <h2 className="text-display relative mt-4 text-3xl leading-[0.95] md:text-5xl">{set.name[lang]}</h2>
-        <p className="relative mt-2 max-w-md text-sm text-paper/65 md:text-base">{set.tagline[lang] || t.pieces(set.images.length)}</p>
+        <p className="relative mt-2 max-w-md text-sm text-ink/60 md:text-base">{set.tagline[lang] || t.pieces(set.images.length)}</p>
         <div className="relative mt-6 w-[15rem] max-w-[70%] md:w-[18rem]">
           <Image src={set.cover} alt={set.name[lang]} width={805} height={992} sizes="(min-width: 768px) 288px, 240px" style={{ maskImage: "linear-gradient(to bottom, #000 78%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent)" }} className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.03]" />
         </div>
         <div className="relative mt-6">
-          {set.percent > 0 && <p className="price text-sm text-paper/55 line-through">{m(set.normal)}</p>}
+          {set.percent > 0 && <p className="price text-sm text-ink/50 line-through">{m(set.normal)}</p>}
           <p className="price text-4xl font-black tracking-tight md:text-5xl">{m(set.price)}</p>
-          {set.percent > 0 && <p className="mt-2 text-sm font-bold text-[#ff5a5f]">{t.save} {set.percent}% · {m(set.save)}</p>}
+          {set.percent > 0 && <p className="mt-2 text-sm font-bold text-[#c8102e]">{t.save} {set.percent}% · {m(set.save)}</p>}
         </div>
-        <span className="relative mt-5 inline-flex items-center gap-2 bg-paper px-7 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-ink transition-transform group-hover:-translate-y-0.5">
+        <span className="relative mt-5 inline-flex items-center gap-2 bg-ink px-7 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-paper transition-transform group-hover:-translate-y-0.5">
           {t.cta}
           <ArrowRight size={14} weight="bold" className="rtl:-scale-x-100" aria-hidden="true" />
         </span>
