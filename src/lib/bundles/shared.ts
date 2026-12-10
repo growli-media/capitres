@@ -95,6 +95,21 @@ export function setShares(price: Prices, normal: Prices[]): Record<Currency, num
   return { IQD: cur("IQD"), USD: cur("USD"), EUR: cur("EUR") };
 }
 
+/** The real (undiscounted) price of a product in each currency: its "was" price when it is on sale, otherwise its
+ * normal price. A set compares itself against this, so a product that is already marked down counts at its real price.
+ * A currency with no explicit "was" price is scaled from the IQD one so the three stay in step. */
+export function realPrices(p: {
+  price: number; byCurrency: Prices; compareAt?: number | null; compareAtByCurrency?: Partial<Prices>;
+}): Prices {
+  const was = p.compareAt && p.compareAt > p.price ? p.compareAt : null;
+  const pick = (c: "USD" | "EUR") => {
+    const explicit = p.compareAtByCurrency?.[c];
+    if (explicit && explicit > p.byCurrency[c]) return explicit;
+    return was ? Math.round((p.byCurrency[c] * was) / p.price) : p.byCurrency[c];
+  };
+  return { IQD: was ?? p.price, USD: pick("USD"), EUR: pick("EUR") };
+}
+
 export function sumPrices(list: Prices[]): Prices {
   return list.reduce((a, p) => ({ IQD: a.IQD + p.IQD, USD: a.USD + p.USD, EUR: a.EUR + p.EUR }), { IQD: 0, USD: 0, EUR: 0 });
 }

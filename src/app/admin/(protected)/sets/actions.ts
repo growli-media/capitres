@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/permissions";
 import { logAdminActivity } from "@/lib/admin/activity";
 import { catalog } from "@/lib/catalog";
-import { cleanBundle, sumPrices, type Bundle } from "@/lib/bundles/shared";
+import { cleanBundle, realPrices, sumPrices, type Bundle } from "@/lib/bundles/shared";
 import { getBundle, newBundleId, saveBundle } from "@/lib/bundles/store";
 
 export interface SaveSetResult { ok: boolean; error?: string; bundle?: Bundle }
@@ -20,7 +20,7 @@ export async function saveSet(input: Bundle): Promise<SaveSetResult> {
   const products = await Promise.all(b.slugs.map((s) => catalog.getProduct(s).catch(() => undefined)));
   if (products.some((p) => !p || p.giftCard)) return { ok: false, error: "One of the products was not found." };
   if (b.access === "link" && !b.links.some((l) => l.active)) return { ok: false, error: "Add at least one private link, or make the set public." };
-  const normal = sumPrices(products.map((p) => ({ IQD: p!.price.amount, USD: p!.priceByCurrency.USD, EUR: p!.priceByCurrency.EUR })));
+  const normal = sumPrices(products.map((p) => realPrices({ price: p!.price.amount, byCurrency: p!.priceByCurrency, compareAt: p!.compareAtPrice?.amount, compareAtByCurrency: p!.compareAtPriceByCurrency })));
   if (b.price.IQD >= normal.IQD) return { ok: false, error: "The set price has to be lower than the normal total, or there is nothing to save." };
   if (!b.id) b.id = newBundleId();
   else if (!(await getBundle(b.id))) b.id = newBundleId();

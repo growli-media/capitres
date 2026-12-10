@@ -14,7 +14,10 @@ export interface SetItem {
   slug: string;
   title: LocalizedString;
   image: ProductImage;
+  /** What it sells for now (used to split the set price across items). */
   prices: Prices;
+  /** Its real price before any markdown (used for the crossed-out total and the saving). */
+  real: Prices;
   variants: { id: string; size: string; stock: number }[];
   colors: { key: string; name: LocalizedString }[];
 }
@@ -53,7 +56,7 @@ export default function SetView({
     try { localStorage.setItem(`capitres_setkey_${id}`, accessKey); } catch { /* private mode */ }
   }, [id, accessKey]);
 
-  const normal = useMemo(() => sumPrices(items.map((i) => i.prices)), [items]);
+  const normal = useMemo(() => sumPrices(items.map((i) => i.real)), [items]);
   const save = savings(normal, price);
   const soldOut = items.some((i) => !i.variants.some((v) => v.stock > 0));
   const showSave = save.percent > 0;
@@ -105,7 +108,7 @@ export default function SetView({
                   </Link>
                   <div className="p-4">
                     <p className="text-sm font-bold">{it.title[lang]}</p>
-                    <p className="price mt-0.5 text-xs text-ink/60">{money(it.prices)}</p>
+                    <p className="price mt-0.5 text-xs text-ink/60">{it.real[currency] > it.prices[currency] && <s className="me-1.5 opacity-70">{money(it.real)}</s>}{money(it.prices)}</p>
                     {it.colors.length > 1 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {it.colors.map((c) => {

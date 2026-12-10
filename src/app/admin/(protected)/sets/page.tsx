@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/admin/permissions";
 import { catalog } from "@/lib/catalog";
 import { listBundles } from "@/lib/bundles/store";
 import { loadRates } from "@/lib/fx";
+import { realPrices } from "@/lib/bundles/shared";
 import SetsManager, { type AdminProduct } from "./SetsManager";
 
 export const metadata: Metadata = { title: "Sets" };
@@ -19,7 +20,7 @@ export default async function SetsAdminPage() {
         slug: p.slug,
         title: p.title.en,
         image: !f ? null : typeof f === "string" ? f : f.src,
-        prices: { IQD: p.price.amount, USD: p.priceByCurrency.USD, EUR: p.priceByCurrency.EUR },
+        prices: realPrices({ price: p.price.amount, byCurrency: p.priceByCurrency, compareAt: p.compareAtPrice?.amount, compareAtByCurrency: p.compareAtPriceByCurrency }),
       };
     });
   return (

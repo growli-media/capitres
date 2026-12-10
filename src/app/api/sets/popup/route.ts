@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { catalog } from "@/lib/catalog";
 import { listBundles } from "@/lib/bundles/store";
-import { bundleAccess, bundleOpen, sumPrices, savings } from "@/lib/bundles/shared";
+import { bundleAccess, bundleOpen, sumPrices, savings, realPrices } from "@/lib/bundles/shared";
 
 /** Public: is there a set popup for this product page? Private-link sets only count for visitors who came in through
  * one of their links (the browser sends "id:code" pairs). Returns only what the popup shows. */
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   const products = await Promise.all(b.slugs.map((s) => catalog.getProduct(s).catch(() => undefined)));
   if (products.some((p) => !p)) return none;
-  const normal = sumPrices(products.map((p) => ({ IQD: p!.price.amount, USD: p!.priceByCurrency.USD, EUR: p!.priceByCurrency.EUR })));
+  const normal = sumPrices(products.map((p) => realPrices({ price: p!.price.amount, byCurrency: p!.priceByCurrency, compareAt: p!.compareAtPrice?.amount, compareAtByCurrency: p!.compareAtPriceByCurrency })));
   const sv = savings(normal, b.price);
   const img = (p: NonNullable<(typeof products)[number]>) => {
     const f = p.images[0]?.src;

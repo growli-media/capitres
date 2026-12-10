@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { catalog } from "@/lib/catalog";
 import { getBundle } from "@/lib/bundles/store";
-import { bundleAccess, bundleOpen } from "@/lib/bundles/shared";
+import { bundleAccess, bundleOpen, realPrices } from "@/lib/bundles/shared";
 import SetView, { type SetItem } from "@/components/sets/SetView";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,7 @@ export default async function SetPage({
     title: p!.title,
     image: p!.images[0],
     prices: { IQD: p!.price.amount, USD: p!.priceByCurrency.USD, EUR: p!.priceByCurrency.EUR },
+    real: realPrices({ price: p!.price.amount, byCurrency: p!.priceByCurrency, compareAt: p!.compareAtPrice?.amount, compareAtByCurrency: p!.compareAtPriceByCurrency }),
     variants: p!.variants.map((v) => ({ id: v.id, size: v.size, stock: v.stock })),
     colors: p!.colors.map((c) => ({ key: c.key, name: c.name })),
   }));

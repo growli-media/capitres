@@ -108,6 +108,8 @@ export default function OrderPanel({
 
   const needSize = product.sizes.length > 0;
   const q = quoteOffer({ unit: product.price, qty, discount, depositPct });
+  // The crossed-out price is the real price: the "was" price when the product is already marked down.
+  const real = Math.max(product.compareAt ?? 0, product.price);
   const total = q.total;
   const dep = q.deposit;
   const rest = q.rest;
@@ -205,9 +207,9 @@ export default function OrderPanel({
       </div>
 
       <div className={`${skin.panel} px-4 py-2 text-sm`}>
-        <div className={row}><span className="opacity-65">{t.publicPrice}</span><span className="tabular-nums line-through opacity-55">{fmt(product.price)} {t.iqd}</span></div>
+        <div className={row}><span className="opacity-65">{t.publicPrice}</span><span className="tabular-nums line-through opacity-55">{fmt(real)} {t.iqd}</span></div>
         <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.yourPrice} <span className="text-xs font-normal opacity-60">/ {t.perPiece}</span></span><span className={`text-lg font-black tabular-nums ${skin.strong}`}>{fmt(price)} {t.iqd}</span></div>
-        {qty > 1 && <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.youSave}</span><span className="tabular-nums">{fmt(discount * qty)} {t.iqd}</span></div>}
+        {(qty > 1 || real > product.price) && real > price && <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.youSave}</span><span className="tabular-nums">{fmt((real - price) * qty)} {t.iqd}</span></div>}
         <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.delivery}</span><span className="tabular-nums">{q.shipping > 0 ? `${fmt(q.shipping)} ${t.iqd}` : t.free}</span></div>
         <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.total} · {qty} {piecesWord}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
         {dep > 0 && (
