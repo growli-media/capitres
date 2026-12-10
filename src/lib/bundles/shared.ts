@@ -15,6 +15,10 @@ export interface Bundle {
   tagline: Loc;
   /** Optional cover picture (portrait 4:5, 1080x1350). Shown instead of the product photos. */
   cover: string | null;
+  /** Write the title, % off and price line on the cover (for a text-free picture). */
+  coverText: boolean;
+  /** Colour of that text: dark for light pictures, light for dark ones. */
+  coverTone: "dark" | "light";
   slugs: string[];
   /** The set price: IQD whole, USD/EUR cents. */
   price: Prices;
@@ -62,6 +66,8 @@ export function cleanBundle(raw: Record<string, unknown>): Bundle {
     name: loc(raw.name),
     tagline: loc(raw.tagline),
     cover: typeof raw.cover === "string" && /^(https:\/\/|\/)/.test(raw.cover.trim()) ? raw.cover.trim().slice(0, 600) : null,
+    coverText: raw.coverText !== false,
+    coverTone: raw.coverTone === "light" ? "light" : "dark",
     slugs,
     price: { IQD: int(p.IQD, 0, 100_000_000, 0), USD: int(p.USD, 0, 10_000_000, 0), EUR: int(p.EUR, 0, 10_000_000, 0) },
     active: raw.active !== false,

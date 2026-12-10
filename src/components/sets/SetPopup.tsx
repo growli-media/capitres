@@ -6,6 +6,7 @@ import { X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
 import { formatCurrency } from "@/lib/money";
+import SetCover from "./SetCover";
 import type { Prices } from "@/lib/bundles/shared";
 
 type Lang = "en" | "ar" | "ku";
@@ -72,8 +73,8 @@ export default function SetPopup() {
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink/55">{t.tag}</p>
         <p className="mt-1 pe-8 text-base font-black leading-tight">{d.name[lang]}</p>
         {d.cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={d.cover} alt="" className="mx-auto mt-3 aspect-[4/5] w-44 bg-studio object-cover" />
+          <SetCover src={d.cover} alt="" lang={lang} currency={currency} name={d.name[lang]} pieces={d.images.length || 3}
+            price={d.price} normal={d.normal} percent={d.percent} text={false} sizes="180px" className="mx-auto mt-3 aspect-[4/5] w-44" />
         )}
         {!d.cover && d.images.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-1.5">

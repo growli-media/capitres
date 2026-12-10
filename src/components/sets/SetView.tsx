@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import SetCover from "./SetCover";
 import { Link } from "@/i18n/navigation";
 import type { Currency, ProductImage } from "@/lib/catalog/types";
 import type { LocalizedString } from "@/lib/content";
@@ -33,12 +34,14 @@ const T: Record<Lang, { set: string; pick: string; size: string; add: string; so
 const CUR: Currency[] = ["IQD", "USD", "EUR"];
 
 export default function SetView({
-  id, name, tagline, cover, lang, items, price, accessKey,
+  id, name, tagline, cover, coverText = true, coverTone = "dark", lang, items, price, accessKey,
 }: {
   id: string;
   name: LocalizedString;
   tagline?: LocalizedString;
   cover?: string | null;
+  coverText?: boolean;
+  coverTone?: "dark" | "light";
   lang: Lang;
   items: SetItem[];
   price: Prices;
@@ -150,9 +153,11 @@ export default function SetView({
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
           {cover && (
-            <div className="relative mb-4 aspect-[4/5] overflow-hidden bg-studio">
-              <Image src={cover} alt={name[lang]} fill priority sizes="(min-width: 1024px) 380px, 100vw" className="object-cover" />
-            </div>
+            <SetCover
+              src={cover} alt={name[lang]} lang={lang} currency={currency} name={name[lang]} pieces={items.length}
+              price={price} normal={normal} percent={save.percent} text={coverText} tone={coverTone} priority
+              sizes="(min-width: 1024px) 380px, 100vw" className="mb-4 aspect-[4/5] w-full"
+            />
           )}
           <div className="border border-line p-6">
             {showSave && (

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import SetCover from "./SetCover";
 import { ArrowRight } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import type { ProductImage } from "@/lib/catalog/types";
@@ -15,6 +16,8 @@ export interface ShelfSet {
   tagline: LocalizedString;
   images: ProductImage[];
   cover: string | null;
+  coverText: boolean;
+  coverTone: "dark" | "light";
   price: Prices;
   normal: Prices;
   save: Prices;
@@ -65,9 +68,11 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
         </span>
       </div>
       {set.cover ? (
-        <div className="relative aspect-[4/5] overflow-hidden bg-studio">
-          <Image src={set.cover} alt={set.name[lang]} fill sizes="(min-width: 768px) 28vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
-        </div>
+        <SetCover
+          src={set.cover} alt={set.name[lang]} lang={lang} currency={currency} name={set.name[lang]} pieces={set.images.length}
+          price={set.price} normal={set.normal} percent={set.percent} text={set.coverText} tone={set.coverTone}
+          sizes="(min-width: 768px) 28vw, 100vw" className="aspect-[4/5] w-full"
+        />
       ) : (
       <div className="grid grid-cols-3 gap-px bg-paper/10">
         {set.images.slice(0, 3).map((img, i) => (

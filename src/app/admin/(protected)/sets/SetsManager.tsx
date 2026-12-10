@@ -25,7 +25,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 }
 
 function blank(): Bundle {
-  return { id: "", name: emptyLoc(), tagline: emptyLoc(), cover: null, slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
+  return { id: "", name: emptyLoc(), tagline: emptyLoc(), cover: null, coverText: true, coverTone: "dark", slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
 }
 
 function Picker({ products, value, onChange, max }: { products: AdminProduct[]; value: string[]; onChange: (v: string[]) => void; max?: number }) {
@@ -216,6 +216,23 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
             {b.cover && <button type="button" onClick={() => up({ cover: null })} className="cursor-pointer text-left text-xs text-red-600">Remove picture</button>}
           </div>
         </div>
+        {b.cover && (
+          <div className="mt-4 space-y-3 border-t border-slate-300/50 pt-4 dark:border-slate-700/50">
+            <label className="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-300">
+              <span>Write the title, “% off” and the price on the picture<span className="block text-xs text-slate-500 dark:text-slate-400">Use a picture with no text. The site writes it in the visitor&apos;s language (English, Arabic, Kurdish) and currency. Turn off if your picture already has its own text.</span></span>
+              <Switch on={b.coverText} onChange={(v) => up({ coverText: v })} label="Text on picture" />
+            </label>
+            {b.coverText && (
+              <div className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300">
+                Text colour
+                {(["dark", "light"] as const).map((t) => (
+                  <button key={t} type="button" onClick={() => up({ coverTone: t })} className={`h-9 cursor-pointer rounded-full border px-4 text-xs font-semibold ${b.coverTone === t ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900" : "border-slate-300/70 dark:border-slate-600"}`}>{t === "dark" ? "Dark (light picture)" : "Light (dark picture)"}</button>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-slate-500 dark:text-slate-400">The whole picture always shows, so all the products stay visible on every screen. Where the screen is a different shape, the picture&apos;s edges blend outward.</p>
+          </div>
+        )}
       </section>
 
       <section className={`${glassCard} p-5`}>
