@@ -49,3 +49,28 @@ export async function removeSet(id: string): Promise<SaveSetResult> {
   revalidatePath("/admin/sets");
   return { ok: true };
 }
+
+/** Adds the "Coach set" example, switched OFF and with no products yet, so it cannot show on the site until you pick
+ * the products and turn it on. Safe to press twice. */
+export async function addExampleSet(): Promise<SaveSetResult> {
+  await requirePermission("promo_codes");
+  const existing = await getBundle("coachset");
+  if (existing) return { ok: true, bundle: existing };
+  const b = cleanBundle({
+    id: "coachset",
+    name: { en: "Coach set", ar: "Coach set", ku: "Coach set" },
+    tagline: { en: "Own the full story", ar: "اقتني القصة الكاملة", ku: "تەواوی چیرۆکەکە بەدەست بهێنە" },
+    slugs: [],
+    price: { IQD: 125000, USD: 7399, EUR: 6999 },
+    active: false,
+    access: "public",
+  });
+  try {
+    await saveBundle(b);
+  } catch {
+    return { ok: false, error: "Could not add. Try again in a moment." };
+  }
+  await logAdminActivity("Set example \"Coach set\" added (off)").catch(() => {});
+  revalidatePath("/admin/sets");
+  return { ok: true, bundle: b };
+}

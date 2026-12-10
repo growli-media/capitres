@@ -35,5 +35,5 @@ export default async function SetPage({
     colors: p!.colors.map((c) => ({ key: c.key, name: c.name })),
   }));
   const lang = (["en", "ar", "ku"].includes(locale) ? locale : "en") as "en" | "ar" | "ku";
-  return <SetView id={bundle.id} name={bundle.name} lang={lang} items={items} price={bundle.price} accessKey={bundle.access === "link" ? k : undefined} />;
+  return <SetView id={bundle.id} name={bundle.name} tagline={bundle.tagline} lang={lang} items={items} price={bundle.price} accessKey={bundle.access === "link" ? k : undefined} />;
 }

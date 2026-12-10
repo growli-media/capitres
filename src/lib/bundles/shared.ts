@@ -11,6 +11,8 @@ export interface BundleLink { code: string; label: string; active: boolean }
 export interface Bundle {
   id: string;
   name: Loc;
+  /** Optional line under the name on the set page. */
+  tagline: Loc;
   slugs: string[];
   /** The set price: IQD whole, USD/EUR cents. */
   price: Prices;
@@ -56,6 +58,7 @@ export function cleanBundle(raw: Record<string, unknown>): Bundle {
   return {
     id: str(raw.id, 40).replace(/[^A-Za-z0-9_-]/g, ""),
     name: loc(raw.name),
+    tagline: loc(raw.tagline),
     slugs,
     price: { IQD: int(p.IQD, 0, 100_000_000, 0), USD: int(p.USD, 0, 10_000_000, 0), EUR: int(p.EUR, 0, 10_000_000, 0) },
     active: raw.active !== false,

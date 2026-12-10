@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { glassCard, glassInput, glassButtonPrimary, glassButtonSecondary } from "../../glass";
 import { emptyLoc, savings, sumPrices, bundleOpen, type Bundle, type Prices } from "@/lib/bundles/shared";
 import { formatCurrency } from "@/lib/money";
-import { removeSet, saveSet } from "./actions";
+import { addExampleSet, removeSet, saveSet } from "./actions";
 
 export interface AdminProduct { slug: string; title: string; image: string | null; prices: Prices }
 
@@ -24,7 +24,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 }
 
 function blank(): Bundle {
-  return { id: "", name: emptyLoc(), slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
+  return { id: "", name: emptyLoc(), tagline: emptyLoc(), slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
 }
 
 function Picker({ products, value, onChange, max }: { products: AdminProduct[]; value: string[]; onChange: (v: string[]) => void; max?: number }) {
@@ -112,7 +112,12 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
   if (!b) {
     return (
       <div>
-        <button type="button" onClick={() => open(blank())} className={`h-11 px-5 ${glassButtonPrimary}`}>New set</button>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => open(blank())} className={`h-11 px-5 ${glassButtonPrimary}`}>New set</button>
+          {!list.some((x) => x.id === "coachset") && (
+            <button type="button" disabled={pending} onClick={() => start(async () => { const r = await addExampleSet(); if (r.ok && r.bundle) { const ex = r.bundle; setList((l) => [...l, ex]); open(ex); } else setMsg({ ok: false, text: r.error ?? "Could not add." }); })} className={`h-11 px-5 ${glassButtonSecondary}`}>Add the Coach set example (switched off)</button>
+          )}
+        </div>
         <ul className="mt-5 grid gap-4 md:grid-cols-2">
           {list.length === 0 && <li className={`${glassCard} p-6 text-sm text-slate-600 dark:text-slate-400`}>No sets yet.</li>}
           {list.map((x) => {
@@ -165,6 +170,14 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
             <label key={l} className="block">
               <span className={lbl}>Name ({l.toUpperCase()})</span>
               <input dir={l === "en" ? "ltr" : "rtl"} value={b.name[l]} onChange={(e) => up({ name: { ...b.name, [l]: e.target.value } })} placeholder={l === "en" ? "Matchday set" : "Same as English if empty"} className={`mt-1 h-10 w-full px-3 ${glassInput}`} />
+            </label>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {(["en", "ar", "ku"] as const).map((l) => (
+            <label key={l} className="block">
+              <span className={lbl}>Tagline ({l.toUpperCase()}) · optional</span>
+              <input dir={l === "en" ? "ltr" : "rtl"} value={b.tagline[l]} onChange={(e) => up({ tagline: { ...b.tagline, [l]: e.target.value } })} placeholder={l === "en" ? "Own the full story" : ""} className={`mt-1 h-10 w-full px-3 ${glassInput}`} />
             </label>
           ))}
         </div>

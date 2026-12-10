@@ -30,10 +30,11 @@ const T: Record<Lang, { set: string; pick: string; size: string; add: string; so
 const CUR: Currency[] = ["IQD", "USD", "EUR"];
 
 export default function SetView({
-  id, name, lang, items, price, accessKey,
+  id, name, tagline, lang, items, price, accessKey,
 }: {
   id: string;
   name: LocalizedString;
+  tagline?: LocalizedString;
   lang: Lang;
   items: SetItem[];
   price: Prices;
@@ -89,6 +90,7 @@ export default function SetView({
     <div className="container-x pb-24 pt-10 md:pt-16">
       <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink/55">{t.set} · {t.items(items.length)}</p>
       <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">{name[lang]}</h1>
+      {tagline?.[lang] && <p className="mt-3 max-w-2xl text-base text-ink/70 md:text-lg">{tagline[lang]}</p>}
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
