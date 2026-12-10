@@ -15,7 +15,7 @@ interface OrderView {
   mock: boolean;
   email?: string;
   phone?: string;
-  totals: { subtotal: number; discount: number; shipping: number; total: number };
+  totals: { subtotal: number; discount: number; shipping: number; total: number; deposit?: number; rest?: number };
   lines: {
     productSlug: string;
     title: string;
@@ -280,6 +280,18 @@ export default function ConfirmationClient({ orderRef }: { orderRef: string }) {
             <dt>{t("total")}</dt>
             <dd className="price">{formatIQD(order.totals.total, locale)}</dd>
           </div>
+          {order.totals.deposit ? (
+            <>
+              <div className="flex justify-between text-sm">
+                <dt>{{ en: "Deposit paid now", ar: "العربون المدفوع الآن", ku: "بیعانەی دراو ئێستا" }[locale as "en" | "ar" | "ku"] ?? "Deposit paid now"}</dt>
+                <dd className="price">{formatIQD(order.totals.deposit, locale)}</dd>
+              </div>
+              <div className="flex justify-between text-sm font-bold">
+                <dt>{{ en: "Due on delivery", ar: "المتبقي عند الاستلام", ku: "ماوە لە کاتی گەیاندن" }[locale as "en" | "ar" | "ku"] ?? "Due on delivery"}</dt>
+                <dd className="price">{formatIQD(order.totals.rest ?? 0, locale)}</dd>
+              </div>
+            </>
+          ) : null}
         </dl>
       </aside>
     </div>

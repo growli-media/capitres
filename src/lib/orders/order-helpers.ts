@@ -103,6 +103,9 @@ export interface Order {
     discount: number;
     shipping: number;
     total: number;
+    /** Private pre-orders with a deposit only: what is paid now through Wayl, and what is due on delivery. */
+    deposit?: number;
+    rest?: number;
   };
   /** Which GES Express service tier (Prime/Rapid/XLine/EcoLine) was
    * quoted and charged for an international Wayl order — undefined for

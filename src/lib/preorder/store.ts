@@ -68,16 +68,22 @@ const isLink = (p: unknown): p is PreorderLink =>
   !!p && typeof p === "object" && typeof (p as PreorderLink).code === "string" && isOfferDesign((p as PreorderLink).design);
 
 /** One link by its code, with its current state. Null when there is no such link. */
-export async function getPreorderLink(code: string): Promise<{ link: PreorderLink; closed: boolean; opened: boolean; ordered: boolean } | null> {
+export async function getPreorderLink(code: string): Promise<{ link: PreorderLink; closed: boolean; opened: boolean; ordered: boolean; orderRefs: string[] } | null> {
   if (!/^[A-Za-z0-9]{12}$/.test(code)) return null;
   const rows = await sql<{ payload: unknown }[]>`
     select payload from records where kind = 'preorder-link' and payload->>'code' = ${code} limit 1`;
   const raw = rows[0]?.payload;
   if (!isLink(raw)) return null;
   const link: PreorderLink = { ...raw, deposit: typeof raw.deposit === "number" ? raw.deposit : 0 };
-  const ev = await sql<{ t: string }[]>`
-    select payload->>'type' as t from records where kind = 'preorder-event' and payload->>'code' = ${code}`;
-  return { link, closed: ev.some((e) => e.t === "revoked"), opened: ev.some((e) => e.t === "opened"), ordered: ev.some((e) => e.t === "ordered") };
+  const ev = await sql<{ t: string; ref: string | null }[]>`
+    select payload->>'type' as t, payload->>'orderRef' as ref from records where kind = 'preorder-event' and payload->>'code' = ${code}`;
+  return {
+    link,
+    closed: ev.some((e) => e.t === "revoked"),
+    opened: ev.some((e) => e.t === "opened"),
+    ordered: ev.some((e) => e.t === "ordered"),
+    orderRefs: ev.filter((e) => e.t === "ordered" && e.ref).map((e) => e.ref as string),
+  };
 }
 
 /** Marks a link as used. A link takes one order only. */

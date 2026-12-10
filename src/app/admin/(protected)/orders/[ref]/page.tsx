@@ -146,6 +146,18 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ re
                 <span>Total</span>
                 <span className="price">{formatIQD(order.totals.total, "en")}</span>
               </div>
+              {order.totals.deposit ? (
+                <>
+                  <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                    <span>Deposit paid through Wayl</span>
+                    <span className="price">{formatIQD(order.totals.deposit, "en")}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold text-amber-700 dark:text-amber-400">
+                    <span>Collect on delivery</span>
+                    <span className="price">{formatIQD(order.totals.rest ?? 0, "en")}</span>
+                  </div>
+                </>
+              ) : null}
             </div>
           </div>
         </div>

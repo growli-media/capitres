@@ -69,7 +69,7 @@ export default async function MockPayPage({
             <div className="flex justify-between text-base">
               <dt className="font-semibold">{t("mock.amount")}</dt>
               <dd className="price font-black">
-                {formatIQD(order.totals.total, locale)}
+                {formatIQD(order.totals.deposit ?? order.totals.total, locale)}
               </dd>
             </div>
           </dl>

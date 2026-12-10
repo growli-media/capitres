@@ -9,6 +9,7 @@ import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
 import { VISITOR_COOKIE } from "@/lib/analytics/visitor-cookie";
 import { getPreorderLink, isLinkOpen, recordOrdered } from "@/lib/preorder/store";
 import { quoteOffer } from "@/lib/preorder/quote";
+import { FAILED_STATUSES } from "@/lib/admin/queries-shared";
 
 interface Input { code?: string; size?: string; qty?: number; name?: string; phone?: string; city?: string; address?: string; locale?: string }
 
@@ -23,8 +24,17 @@ export async function POST(request: NextRequest) {
   const got = input.code ? await getPreorderLink(String(input.code)).catch(() => null) : null;
   if (!got || got.closed || !isLinkOpen(got.link)) return NextResponse.json({ error: "closed" }, { status: 410 });
   const link = got.link;
-  if (got.ordered) return NextResponse.json({ error: "used" }, { status: 409 });
-  if (link.promo && !(await validatePromoCode(link.promo))) return NextResponse.json({ error: "used" }, { status: 409 });
+  // A link takes one order. The one exception: an earlier try whose deposit was never paid (the customer left the
+  // payment page). Then they may try again, without the discount code (it was already counted on the first try).
+  let retry = false;
+  if (got.ordered) {
+    const prior = await Promise.all(got.orderRefs.map((r) => orderStore.get(r).catch(() => undefined)));
+    // Only a try that is still just "Created" (nothing paid, nothing in progress) or that failed can be retried.
+    const settled = got.orderRefs.length === 0 || prior.some((o) => !o || !(o.status === "Created" || (FAILED_STATUSES as readonly string[]).includes(o.status)));
+    if (settled) return NextResponse.json({ error: "used" }, { status: 409 });
+    retry = true;
+  }
+  if (!retry && link.promo && !(await validatePromoCode(link.promo))) return NextResponse.json({ error: "used" }, { status: 409 });
 
   const product = await catalog.getProduct(link.productSlug).catch(() => undefined);
   if (!product || product.giftCard) return NextResponse.json({ error: "closed" }, { status: 410 });
@@ -88,8 +98,8 @@ export async function POST(request: NextRequest) {
     mock: waylLink?.mock ?? false,
     customer: { firstName, middleName, lastName, phone, country: "IQ", landmark: address, city, governorate: city, notes: note },
     lines: [{ productSlug: product.slug, title: product.title.en, size: variant.size, qty, unitAmount: product.price.amount }],
-    totals: { subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total },
-    promoCode: link.promo ?? undefined,
+    totals: { subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total, ...(withDeposit ? { deposit: q.deposit, rest: q.rest } : {}) },
+    promoCode: retry ? undefined : (link.promo ?? undefined),
     adTracking: clientIp || userAgent ? { clientIp, userAgent } : undefined,
     visitorId: request.cookies.get(VISITOR_COOKIE)?.value,
   });

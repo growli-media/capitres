@@ -177,6 +177,7 @@ export default function OrdersView({
                     <span className="price font-medium text-slate-900 dark:text-slate-100">
                       {formatIQD(o.totals.total, "en")}
                     </span>
+                    {o.totals.deposit ? <span className="ms-2 text-xs text-amber-700 dark:text-amber-400">deposit {formatIQD(o.totals.deposit, "en")} · collect {formatIQD(o.totals.rest ?? 0, "en")}</span> : null}
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -252,6 +253,7 @@ export default function OrdersView({
                         <span className="price font-medium text-slate-900 dark:text-slate-100">
                           {formatIQD(o.totals.total, "en")}
                         </span>
+                        {o.totals.deposit ? <span className="block text-[11px] text-amber-700 dark:text-amber-400">deposit {formatIQD(o.totals.deposit, "en")} · collect {formatIQD(o.totals.rest ?? 0, "en")}</span> : null}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <StatusBadge status={o.status} />
