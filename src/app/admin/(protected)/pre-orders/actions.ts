@@ -6,6 +6,7 @@ import { logAdminActivity } from "@/lib/admin/activity";
 import { catalog } from "@/lib/catalog";
 import type { Category } from "@/lib/catalog/types";
 import { createProduct, slugExists } from "@/lib/admin/products";
+import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
 import { requirePermission } from "@/lib/admin/permissions";
 import { createPreorderLink, revokePreorderLink } from "@/lib/preorder/store";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
@@ -53,7 +54,7 @@ export async function closeLink(code: string): Promise<{ ok: boolean }> {
   return { ok };
 }
 
-const DROP_SLUG = "iraq-90-v2-jacket";
+const DROP_SLUG = IRAQ90_SLUG;
 
 /** One click: adds the Iraq '90 V2 jacket as a HIDDEN product (not in the shop, not searchable), so it can only be
  * sold through private pre-order links. Adds one new product and its four sizes. Never touches an existing product,

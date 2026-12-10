@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import type { OfferLang, OfferProduct } from "./types";
+import { IRAQ90_SLUG } from "./iraq90-config";
 
 const IMG = "/drop/iraq90";
 const RED = "#b5121b";
@@ -134,7 +135,6 @@ function Crop({ src, className, img }: { src: string; className: string; img: st
   );
 }
 
-const IRAQ_RE = /iraq\W*['\u2019]?\s*90/i;
 const GEN: Record<string, number> = { front: 0, back: 1, model: 2, side: 3, shoulder: 1, chest: 2, iraq: 3, logo: 0, panel: 1, tag: 2, cuffs: 3, hem: 0, collar: 1, zip: 2 };
 const SLIDE_MS = 650;
 const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -156,7 +156,7 @@ export default function Iraq90({
   /** Pages swipe up one by one (like the homepage) instead of arrows + auto-advance. */
   swipe?: boolean;
 }) {
-  const jacket = IRAQ_RE.test(product.title.en);
+  const jacket = product.slug === IRAQ90_SLUG;
   const gal = product.images?.length ? product.images : product.image ? [product.image] : [];
   const ph = (n: string) => (jacket ? `${IMG}/${n}.webp` : gal.length ? gal[(GEN[n] ?? 0) % gal.length] : "");
   const base = C[lang];

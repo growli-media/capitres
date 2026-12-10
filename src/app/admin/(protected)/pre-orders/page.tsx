@@ -9,6 +9,7 @@ import { getUserById } from "@/lib/admin/users";
 import { listPreorderLinks } from "@/lib/preorder/store";
 import { sql } from "@/lib/db/client";
 import AddDropProduct from "./AddDropProduct";
+import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
 
 export const metadata: Metadata = { title: "Pre-orders" };
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function PreOrdersPage() {
   const hiddenRows = await sql<{ slug: string }[]>`select slug from products where archived = true`.catch(() => []);
   const hidden = (await Promise.all(hiddenRows.map((r) => catalog.getProduct(r.slug).catch(() => undefined)))).filter((p): p is NonNullable<typeof p> => !!p && !p.giftCard);
   const products = [...catalogue.filter((p) => !p.giftCard).map(toOfferProduct), ...hidden.map((p) => ({ ...toOfferProduct(p), hidden: true }))];
-  const hasDrop = products.some((p) => p.slug === "iraq-90-v2-jacket");
+  const hasDrop = products.some((p) => p.slug === IRAQ90_SLUG);
 
   // The name field starts with whoever is signed in (first name only); they can change it to preview any customer.
   const session = await getSession().catch(() => null);
@@ -39,7 +40,7 @@ export default async function PreOrdersPage() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Pre-orders</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
         Private links for one customer each. A link is saved, closes by itself after the days you choose, and comes with
-        its own discount code that works once. Six of the looks (Classic, Stadium, Poster, Pitch, Gazette, Vault) take the order right on the page: the deposit is paid through Wayl and the rest on delivery. Noir, Atelier and Matchday send the customer to the shop with the discount already applied instead.
+        its own discount code that works once. Eight of the looks (Classic, Stadium, Poster, Pitch, Gazette, Vault and the two Drop looks) take the order right on the page: the deposit is paid through Wayl and the rest on delivery. Noir, Atelier and Matchday send the customer to the shop with the discount already applied instead.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
