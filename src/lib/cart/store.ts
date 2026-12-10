@@ -46,6 +46,9 @@ export interface CartLine {
    * re-computed one. Display only; checkout always uses unitAmount (IQD). */
   unitAmountByCurrency: Record<Currency, number>;
   giftCard?: GiftCardDetails;
+  /** Set when this line is one item of a set (bundle). `unitAmount`/`unitAmountByCurrency` are then this item's share
+   * of the set price. All items of one added set share `group`; they are removed and counted together. */
+  bundle?: { id: string; group: string; key?: string; name: LocalizedString };
   /**
    * Product title + image captured at add-to-cart time. The cart and
    * checkout UI render entirely from this snapshot — never a live catalog
@@ -152,15 +155,20 @@ export const useCart = create<CartState>()(
           set({ lines: [...get().lines, { ...line, key }], isOpen: true });
         }
       },
-      removeLine: (key) =>
-        set({ lines: get().lines.filter((l) => l.key !== key) }),
+      removeLine: (key) => {
+        const hit = get().lines.find((l) => l.key === key);
+        const group = hit?.bundle?.group;
+        // An item of a set goes with the whole set.
+        set({ lines: get().lines.filter((l) => l.key !== key && !(group && l.bundle?.group === group)) });
+      },
       setQty: (key, qty) => {
         if (qty <= 0) {
           get().removeLine(key);
           return;
         }
+        const group = get().lines.find((l) => l.key === key)?.bundle?.group;
         set({
-          lines: get().lines.map((l) => (l.key === key ? { ...l, qty } : l)),
+          lines: get().lines.map((l) => (l.key === key || (group && l.bundle?.group === group) ? { ...l, qty } : l)),
         });
       },
       applyPromo: async (code) => {

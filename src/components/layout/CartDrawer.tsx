@@ -45,6 +45,11 @@ function LineRow({ line }: { line: CartLine }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{title}</p>
+            {line.bundle && (
+              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink/55">
+                {pick(line.bundle.name, locale)}
+              </p>
+            )}
             {line.giftCard ? (
               <p className="mt-0.5 text-xs text-ink/65">
                 {t("giftCardFor", { email: line.giftCard.recipientEmail })}

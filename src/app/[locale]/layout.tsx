@@ -22,6 +22,8 @@ import AnalyticsScripts from "@/components/analytics/AnalyticsScripts";
 import PageviewTracker from "@/components/analytics/PageviewTracker";
 import VisitTracker from "@/components/analytics/VisitTracker";
 import PopupHost from "@/components/popup/PopupHost";
+import SetPopup from "@/components/sets/SetPopup";
+import AnnouncementHost from "@/components/layout/AnnouncementHost";
 import FxInit from "@/components/currency/FxInit";
 import { loadRates } from "@/lib/fx";
 import "../globals.css";
@@ -123,6 +125,7 @@ export default async function LocaleLayout({
                 which requires a Suspense boundary or Next forces the
                 whole route to render dynamically. The fallback matches
                 the header's own height so there's no layout shift. */}
+            <AnnouncementHost />
             <Suspense fallback={<div className="h-16 md:h-[4.75rem]" />}>
               <Header collections={navCollections} categories={navCategories} />
             </Suspense>
@@ -133,6 +136,7 @@ export default async function LocaleLayout({
             <CartDrawer />
             <CookieNotice />
             <PopupHost />
+            <SetPopup />
             <RouteWipe />
           </CurrencyProvider>
         </NextIntlClientProvider>

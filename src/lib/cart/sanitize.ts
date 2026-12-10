@@ -72,6 +72,15 @@ function line(raw: unknown): CartLine | null {
   if (str(raw.colorKey, 100)) out.colorKey = raw.colorKey;
   const colorName = localized(raw.colorName);
   if (colorName) out.colorName = colorName;
+  if (isObj(raw.bundle)) {
+    const b = raw.bundle;
+    const name = localized(b.name);
+    if (str(b.id, 60) && str(b.group, 120) && name) {
+      out.bundle = { id: b.id, group: b.group, name, ...(str(b.key, 60) && b.key ? { key: b.key } : {}) };
+    } else {
+      return null;
+    }
+  }
   if (isObj(raw.giftCard)) {
     const g = raw.giftCard;
     if (

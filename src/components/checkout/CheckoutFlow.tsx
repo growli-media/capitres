@@ -382,6 +382,9 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
             colorKey: l.colorKey,
             qty: l.qty,
             giftCard: l.giftCard,
+            bundleId: l.bundle?.id,
+            bundleGroup: l.bundle?.group,
+            bundleKey: l.bundle?.key,
           })),
         }),
       });
@@ -437,6 +440,9 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
             colorKey: l.colorKey,
             qty: l.qty,
             giftCard: l.giftCard,
+            bundleId: l.bundle?.id,
+            bundleGroup: l.bundle?.group,
+            bundleKey: l.bundle?.key,
           })),
         }),
       });

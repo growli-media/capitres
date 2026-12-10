@@ -18,6 +18,8 @@ import { newOrderRef, orderStore, type OrderLine } from "@/lib/orders/store";
 import { isValidEmail } from "@/lib/server/records";
 import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
 import { VISITOR_COOKIE } from "@/lib/analytics/visitor-cookie";
+import { getBundle } from "@/lib/bundles/store";
+import { bundleAccess, bundleOpen, setShares, type Prices } from "@/lib/bundles/shared";
 
 interface CheckoutLineInput {
   productSlug: string;
@@ -31,6 +33,10 @@ interface CheckoutLineInput {
     senderName: string;
     message: string;
   };
+  /** Set when this line is one item of a set; the set price is re-derived and checked here. */
+  bundleId?: string;
+  bundleGroup?: string;
+  bundleKey?: string;
 }
 
 interface CheckoutInput {
@@ -145,7 +151,40 @@ export async function POST(request: NextRequest) {
   // known.
   const bogoLines: BogoLine[] = [];
 
-  for (const line of input.lines) {
+  // Sets: every line that belongs to a set is re-priced here from the live set and catalog prices. The set must be
+  // open, the customer must have had access to it, and its items must be there complete and in equal numbers.
+  const setShare = new Map<number, { iqd: number; usd: number; eur: number; name: string }>();
+  const groups = new Map<string, number[]>();
+  input.lines.forEach((l, i) => {
+    if (l.bundleId || l.bundleGroup) groups.set(`${l.bundleId}|${l.bundleGroup}`, [...(groups.get(`${l.bundleId}|${l.bundleGroup}`) ?? []), i]);
+  });
+  for (const idxs of groups.values()) {
+    const first = input.lines[idxs[0]];
+    const bundle = first.bundleId ? await getBundle(String(first.bundleId)) : null;
+    const lines = idxs.map((i) => input.lines[i]);
+    const slugs = lines.map((l) => l.productSlug).sort();
+    const ok =
+      !!bundle &&
+      bundleOpen(bundle) &&
+      bundleAccess(bundle, first.bundleKey) &&
+      slugs.length === bundle.slugs.length &&
+      slugs.join("|") === [...bundle.slugs].sort().join("|") &&
+      lines.every((l) => l.qty === first.qty && !l.giftCard);
+    if (!ok) return NextResponse.json({ error: "invalid-bundle" }, { status: 400 });
+    const items = [];
+    for (const slug of bundle.slugs) {
+      const p = await catalog.getProduct(slug);
+      if (!p) return NextResponse.json({ error: "invalid-bundle" }, { status: 400 });
+      items.push(p);
+    }
+    const shares = setShares(bundle.price, items.map((p) => ({ IQD: p.price.amount, USD: p.priceByCurrency.USD, EUR: p.priceByCurrency.EUR }) as Prices));
+    for (const i of idxs) {
+      const at = bundle.slugs.indexOf(input.lines[i].productSlug);
+      setShare.set(i, { iqd: shares.IQD[at], usd: shares.USD[at], eur: shares.EUR[at], name: bundle.name.en });
+    }
+  }
+
+  for (const [lineIndex, line] of input.lines.entries()) {
     const product = await catalog.getProduct(line.productSlug);
     if (!product) {
       return NextResponse.json(
@@ -203,17 +242,21 @@ export async function POST(request: NextRequest) {
       : undefined;
 
     // Paying in USD/EUR: the IQD sent to Wayl is the displayed price x the dashboard exchange rate.
-    const unitIqd = chargeIqd(product.price.amount, product.priceByCurrency, payCurrency);
+    const share = setShare.get(lineIndex);
+    const unitIqd = share
+      ? chargeIqd(share.iqd, { IQD: share.iqd, USD: share.usd, EUR: share.eur }, payCurrency)
+      : chargeIqd(product.price.amount, product.priceByCurrency, payCurrency);
+    const setTag = share ? ` [SET: ${share.name}]` : "";
     orderLines.push({
       productSlug: product.slug,
-      title: product.preorder ? `${product.title.en} (PRE-ORDER)` : product.title.en,
+      title: `${product.preorder ? `${product.title.en} (PRE-ORDER)` : product.title.en}${setTag}`,
       size: variant.size,
       color: color?.name.en,
       qty,
       unitAmount: unitIqd,
     });
     waylLineItems.push({
-      label: `${product.title.en}${product.preorder ? " (PRE-ORDER)" : ""}${color ? ` (${color.name.en})` : ""} ${variant.size} x${qty}`,
+      label: `${product.title.en}${setTag}${product.preorder ? " (PRE-ORDER)" : ""}${color ? ` (${color.name.en})` : ""} ${variant.size} x${qty}`,
       amount: unitIqd * qty,
       type: "increase",
     });
