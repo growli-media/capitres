@@ -25,7 +25,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 }
 
 function blank(): Bundle {
-  return { id: "", name: emptyLoc(), tagline: emptyLoc(), cover: null, coverText: true, coverTone: "dark", slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
+  return { id: "", name: emptyLoc(), tagline: emptyLoc(), cover: null, coverText: true, coverCutout: false, coverTone: "dark", slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
 }
 
 function Picker({ products, value, onChange, max }: { products: AdminProduct[]; value: string[]; onChange: (v: string[]) => void; max?: number }) {
@@ -221,6 +221,10 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
             <label className="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-300">
               <span>Write the title, “% off” and the price on the picture<span className="block text-xs text-slate-500 dark:text-slate-400">Use a picture with no text. The site writes it in the visitor&apos;s language (English, Arabic, Kurdish) and currency. Turn off if your picture already has its own text.</span></span>
               <Switch on={b.coverText} onChange={(v) => up({ coverText: v })} label="Text on picture" />
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-300">
+              <span>The picture is a cut-out (PNG, transparent background)<span className="block text-xs text-slate-500 dark:text-slate-400">The people are shown in the middle, smaller, on a clean panel with the text above and the details below.</span></span>
+              <Switch on={b.coverCutout} onChange={(v) => up({ coverCutout: v })} label="Cut-out picture" />
             </label>
             {b.coverText && (
               <div className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300">

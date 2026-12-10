@@ -34,13 +34,14 @@ const T: Record<Lang, { set: string; pick: string; size: string; add: string; so
 const CUR: Currency[] = ["IQD", "USD", "EUR"];
 
 export default function SetView({
-  id, name, tagline, cover, coverText = true, coverTone = "dark", lang, items, price, accessKey,
+  id, name, tagline, cover, coverText = true, coverCutout = false, coverTone = "dark", lang, items, price, accessKey,
 }: {
   id: string;
   name: LocalizedString;
   tagline?: LocalizedString;
   cover?: string | null;
   coverText?: boolean;
+  coverCutout?: boolean;
   coverTone?: "dark" | "light";
   lang: Lang;
   items: SetItem[];
@@ -155,7 +156,7 @@ export default function SetView({
           {cover && (
             <SetCover
               src={cover} alt={name[lang]} lang={lang} currency={currency} name={name[lang]} pieces={items.length}
-              price={price} normal={normal} percent={save.percent} text={coverText} tone={coverTone} priority
+              price={price} normal={normal} percent={save.percent} text={coverText} tone={coverTone} cutout={coverCutout} priority
               sizes="(min-width: 1024px) 380px, 100vw" className="mb-4 w-full"
             />
           )}

@@ -13,7 +13,7 @@ export default async function SetShelf({ locale }: { locale: string }) {
     if (products.some((p) => !p || !p.images[0])) continue;
     const normal = sumPrices(products.map((p) => realPrices({ price: p!.price.amount, byCurrency: p!.priceByCurrency, compareAt: p!.compareAtPrice?.amount, compareAtByCurrency: p!.compareAtPriceByCurrency })));
     const sv = savings(normal, b.price);
-    out.push({ id: b.id, name: b.name, tagline: b.tagline, cover: b.cover, coverText: b.coverText, coverTone: b.coverTone, images: products.map((p) => p!.images[0]), price: b.price, normal, save: sv.amount, percent: sv.percent });
+    out.push({ id: b.id, name: b.name, tagline: b.tagline, cover: b.cover, coverText: b.coverText, coverCutout: b.coverCutout, coverTone: b.coverTone, images: products.map((p) => p!.images[0]), price: b.price, normal, save: sv.amount, percent: sv.percent });
   }
   if (out.length === 0) return null;
   return (

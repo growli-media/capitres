@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
     percent: sv.percent,
     save: sv.amount,
     cover: b.cover,
+    coverCutout: b.coverCutout,
     images: products.map((p) => img(p!)).filter(Boolean).slice(0, 3),
   }, { headers: { "Cache-Control": "private, no-store" } });
 }

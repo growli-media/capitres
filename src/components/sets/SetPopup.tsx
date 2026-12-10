@@ -10,7 +10,7 @@ import SetCover from "./SetCover";
 import type { Prices } from "@/lib/bundles/shared";
 
 type Lang = "en" | "ar" | "ku";
-interface Data { id: string; name: Record<Lang, string>; delaySec: number; key?: string; price: Prices; normal: Prices; percent: number; save: Prices; images: string[]; cover: string | null }
+interface Data { id: string; name: Record<Lang, string>; delaySec: number; key?: string; price: Prices; normal: Prices; percent: number; save: Prices; images: string[]; cover: string | null; coverCutout: boolean }
 
 const T: Record<Lang, { tag: string; save: string; cta: string }> = {
   en: { tag: "Set offer", save: "Save", cta: "See the set" },
@@ -74,7 +74,7 @@ export default function SetPopup() {
         <p className="mt-1 pe-8 text-base font-black leading-tight">{d.name[lang]}</p>
         {d.cover && (
           <SetCover src={d.cover} alt="" lang={lang} currency={currency} name={d.name[lang]} pieces={d.images.length || 3}
-            price={d.price} normal={d.normal} percent={d.percent} text={false} sizes="180px" className="mx-auto mt-3 w-44" />
+            price={d.price} normal={d.normal} percent={d.percent} text={false} cutout={d.coverCutout} sizes="180px" className="mx-auto mt-3 w-44" />
         )}
         {!d.cover && d.images.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-1.5">

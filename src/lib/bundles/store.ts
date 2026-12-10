@@ -14,7 +14,7 @@ async function rows(): Promise<Bundle[]> {
   // The Coach set example ships with its own cover picture until one is uploaded in the dashboard.
   return r
     .map((x) => cleanBundle(x.payload))
-    .map((b) => (b.id === "coachset" && !b.cover ? { ...b, cover: "/sets/coach-set-clean.jpg", coverText: true } : b))
+    .map((b) => (b.id === "coachset" && !b.cover ? { ...b, cover: "/sets/coach-set-cutout.png", coverText: true, coverCutout: true } : b))
     .filter((b) => b.id && !b.removed);
 }
 

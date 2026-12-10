@@ -17,6 +17,8 @@ export interface Bundle {
   cover: string | null;
   /** Write the title, % off and price line on the cover (for a text-free picture). */
   coverText: boolean;
+  /** The picture is a cut-out of the people on a transparent background (PNG): shown centred and smaller on a plain panel. */
+  coverCutout: boolean;
   /** Colour of that text: dark for light pictures, light for dark ones. */
   coverTone: "dark" | "light";
   slugs: string[];
@@ -67,6 +69,7 @@ export function cleanBundle(raw: Record<string, unknown>): Bundle {
     tagline: loc(raw.tagline),
     cover: typeof raw.cover === "string" && /^(https:\/\/|\/)/.test(raw.cover.trim()) ? raw.cover.trim().slice(0, 600) : null,
     coverText: raw.coverText !== false,
+    coverCutout: raw.coverCutout === true,
     coverTone: raw.coverTone === "light" ? "light" : "dark",
     slugs,
     price: { IQD: int(p.IQD, 0, 100_000_000, 0), USD: int(p.USD, 0, 10_000_000, 0), EUR: int(p.EUR, 0, 10_000_000, 0) },

@@ -24,7 +24,7 @@ const LINE: Record<Lang, (n: number, price: string, was: string) => string> = {
  * Text sizes follow the width of the box, so the same cover works on a phone, a card and a popup.
  */
 export default function SetCover({
-  src, alt, lang, currency, name, pieces, price, normal, percent, text, tone = "dark", priority, sizes, className = "",
+  src, alt, lang, currency, name, pieces, price, normal, percent, text, tone = "dark", cutout = false, priority, sizes, className = "",
 }: {
   src: string;
   alt: string;
@@ -38,6 +38,8 @@ export default function SetCover({
   /** Write the title, % off and price line on the picture (for text-free pictures). */
   text: boolean;
   tone?: "dark" | "light";
+  /** A transparent cut-out of the people: centred, smaller, on a plain panel. */
+  cutout?: boolean;
   priority?: boolean;
   sizes: string;
   /** Sets the shape and size of the box, for example "aspect-[4/5] w-full". */
@@ -47,9 +49,9 @@ export default function SetCover({
   const ink = tone === "light" ? "#ffffff" : "#0a0a0a";
   const rtl = lang !== "en";
   return (
-    <div className={`relative overflow-hidden bg-[#ececec] ${text ? "" : "aspect-[4/5]"} ${className}`} style={{ containerType: "inline-size" }}>
+    <div className={`relative overflow-hidden ${cutout ? "bg-gradient-to-b from-[#f4f4f2] to-[#dcdcd8]" : "bg-[#ececec]"} ${text || cutout ? "" : "aspect-[4/5]"} ${className}`} style={{ containerType: "inline-size" }}>
       {/* The picture's own edges, enlarged and blurred, fill any space around it. */}
-      <Image src={src} alt="" aria-hidden="true" fill sizes="30vw" className="scale-125 object-cover blur-2xl" />
+      {!cutout && <Image src={src} alt="" aria-hidden="true" fill sizes="30vw" className="scale-125 object-cover blur-2xl" />}
       {text && (
         <div
           lang={lang}
@@ -62,10 +64,18 @@ export default function SetCover({
           {percent > 0 && <p className="mt-[2.2cqw] font-medium leading-snug" style={{ fontSize: "4.4cqw" }}>{LINE[lang](pieces, m(price), m(normal))}</p>}
         </div>
       )}
+      {cutout ? (
+        <div className="relative px-[14cqw] pb-[7cqw] pt-[3cqw]">
+          <Image src={src} alt={alt} width={805} height={992} priority={priority} sizes={sizes} style={{ maskImage: "linear-gradient(to bottom, #000 78%, transparent)", WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent)" }} className="mx-auto h-auto w-full" />
+        </div>
+      ) : (
+      <>
       {/* With text, the picture sits below it and only its empty top margin is trimmed, so the text never covers the people. */}
       <div className={`relative ${text ? "aspect-square" : "absolute inset-0"}`}>
         <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className={`object-bottom ${text ? "object-cover" : "object-contain"}`} />
       </div>
+      </>
+      )}
     </div>
   );
 }
