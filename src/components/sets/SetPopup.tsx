@@ -70,11 +70,11 @@ export default function SetPopup() {
         <button type="button" aria-label="Close" onClick={() => setD(null)} className="absolute end-2 top-2 flex h-9 w-9 cursor-pointer items-center justify-center text-ink/60 hover:text-ink">
           <X size={16} />
         </button>
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink/55">{t.tag}</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] rtl:tracking-normal text-ink/55">{t.tag}</p>
         <p className="mt-1 pe-8 text-base font-black leading-tight">{d.name[lang]}</p>
         {d.cover && (
           <SetCover src={d.cover} alt="" lang={lang} currency={currency} name={d.name[lang]} pieces={d.images.length || 3}
-            price={d.price} normal={d.normal} percent={d.percent} text={false} sizes="180px" className="mx-auto mt-3 aspect-[4/5] w-44" />
+            price={d.price} normal={d.normal} percent={d.percent} text={false} sizes="180px" className="mx-auto mt-3 w-44" />
         )}
         {!d.cover && d.images.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-1.5">
@@ -87,7 +87,7 @@ export default function SetPopup() {
           <p className="price text-3xl font-black tracking-tight">{m(d.price)}</p>
           {d.percent > 0 && <p className="mt-1 text-xs font-bold">{t.save} {d.percent}% · {m(d.save)}</p>}
         </div>
-        <Link href={href} onClick={() => setD(null)} className="mt-4 block cursor-pointer bg-ink px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-paper">
+        <Link href={href} onClick={() => setD(null)} className="mt-4 block cursor-pointer bg-ink px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] rtl:tracking-normal text-paper">
           {t.cta}
         </Link>
       </div>

@@ -47,22 +47,25 @@ export default function SetCover({
   const ink = tone === "light" ? "#ffffff" : "#0a0a0a";
   const rtl = lang !== "en";
   return (
-    <div className={`relative overflow-hidden bg-[#ececec] ${className}`} style={{ containerType: "inline-size" }}>
+    <div className={`relative overflow-hidden bg-[#ececec] ${text ? "" : "aspect-[4/5]"} ${className}`} style={{ containerType: "inline-size" }}>
       {/* The picture's own edges, enlarged and blurred, fill any space around it. */}
       <Image src={src} alt="" aria-hidden="true" fill sizes="30vw" className="scale-125 object-cover blur-2xl" />
-      <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className="object-contain object-bottom" />
       {text && (
         <div
           lang={lang}
           dir={rtl ? "rtl" : "ltr"}
-          className="site-font pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-[6cqw] pt-[6cqw] text-center"
+          className="site-font relative flex flex-col items-center px-[6cqw] pb-[3cqw] pt-[6cqw] text-center"
           style={{ color: ink }}
         >
           {percent > 0 && <p className="font-semibold uppercase" style={{ fontSize: "3.4cqw", letterSpacing: rtl ? 0 : "0.22em" }}>{OFF[lang](percent)}</p>}
           <p className="mt-[1.6cqw] font-medium uppercase leading-none" style={{ fontSize: "9cqw", letterSpacing: rtl ? 0 : "0.02em" }}>{name}</p>
-          {percent > 0 && <p className="mt-[2.2cqw] font-medium" style={{ fontSize: "4.6cqw" }}>{LINE[lang](pieces, m(price), m(normal))}</p>}
+          {percent > 0 && <p className="mt-[2.2cqw] font-medium leading-snug" style={{ fontSize: "4.4cqw" }}>{LINE[lang](pieces, m(price), m(normal))}</p>}
         </div>
       )}
+      {/* With text, the picture sits below it and only its empty top margin is trimmed, so the text never covers the people. */}
+      <div className={`relative ${text ? "aspect-square" : "absolute inset-0"}`}>
+        <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className={`object-bottom ${text ? "object-cover" : "object-contain"}`} />
+      </div>
     </div>
   );
 }

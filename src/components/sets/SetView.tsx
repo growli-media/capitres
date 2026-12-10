@@ -95,7 +95,7 @@ export default function SetView({
 
   return (
     <div className="container-x pb-24 pt-10 md:pt-16">
-      <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink/55">{t.set} · {t.items(items.length)}</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.22em] rtl:tracking-normal text-ink/55">{t.set} · {t.items(items.length)}</p>
       <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">{name[lang]}</h1>
       {tagline?.[lang] && <p className="mt-3 max-w-2xl text-base text-ink/70 md:text-lg">{tagline[lang]}</p>}
 
@@ -127,7 +127,7 @@ export default function SetView({
                       </div>
                     )}
                     <div className="mt-3">
-                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink/50">{t.size}</p>
+                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-ink/50">{t.size}</p>
                       {inStock.length === 0 ? (
                         <p className="text-xs font-semibold text-ink/55">{t.soldOut}</p>
                       ) : (
@@ -156,7 +156,7 @@ export default function SetView({
             <SetCover
               src={cover} alt={name[lang]} lang={lang} currency={currency} name={name[lang]} pieces={items.length}
               price={price} normal={normal} percent={save.percent} text={coverText} tone={coverTone} priority
-              sizes="(min-width: 1024px) 380px, 100vw" className="mb-4 aspect-[4/5] w-full"
+              sizes="(min-width: 1024px) 380px, 100vw" className="mb-4 w-full"
             />
           )}
           <div className="border border-line p-6">
@@ -175,7 +175,7 @@ export default function SetView({
               </div>
             )}
             <button type="button" onClick={add} disabled={soldOut}
-              className="mt-6 w-full cursor-pointer bg-ink px-6 py-4 text-sm font-bold uppercase tracking-[0.14em] text-paper transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+              className="mt-6 w-full cursor-pointer bg-ink px-6 py-4 text-sm font-bold uppercase tracking-[0.14em] rtl:tracking-normal text-paper transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
               {soldOut ? t.soldOut : t.add}
             </button>
             {msg && <p className="mt-3 text-xs font-semibold text-ink/70" role="status">{msg}</p>}

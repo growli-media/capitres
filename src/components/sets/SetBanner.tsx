@@ -44,9 +44,9 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
     >
       <div className="relative z-10 flex flex-col justify-center gap-4 p-6 md:p-10">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="bg-[#c8102e] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-white">{t.tag}</span>
+          <span className="bg-[#c8102e] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] rtl:tracking-normal text-white">{t.tag}</span>
           {set.percent > 0 && (
-            <span className="border border-paper/40 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em]">-{set.percent}%</span>
+            <span className="border border-paper/40 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.2em] rtl:tracking-normal">-{set.percent}%</span>
           )}
         </div>
         <div>
@@ -62,7 +62,7 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
             </p>
           )}
         </div>
-        <span className="mt-1 inline-flex w-fit items-center gap-2 bg-paper px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-ink transition-transform group-hover:translate-x-0.5">
+        <span className="mt-1 inline-flex w-fit items-center gap-2 bg-paper px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] rtl:tracking-normal text-ink transition-transform group-hover:translate-x-0.5">
           {t.cta}
           <ArrowRight size={14} weight="bold" className="rtl:-scale-x-100" aria-hidden="true" />
         </span>
@@ -71,7 +71,7 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
         <SetCover
           src={set.cover} alt={set.name[lang]} lang={lang} currency={currency} name={set.name[lang]} pieces={set.images.length}
           price={set.price} normal={set.normal} percent={set.percent} text={set.coverText} tone={set.coverTone}
-          sizes="(min-width: 768px) 28vw, 100vw" className="aspect-[4/5] w-full"
+          sizes="(min-width: 768px) 28vw, 100vw" className="w-full"
         />
       ) : (
       <div className="grid grid-cols-3 gap-px bg-paper/10">
