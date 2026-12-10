@@ -14,6 +14,7 @@ export interface ShelfSet {
   name: LocalizedString;
   tagline: LocalizedString;
   images: ProductImage[];
+  cover: string | null;
   price: Prices;
   normal: Prices;
   save: Prices;
@@ -36,7 +37,7 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
   return (
     <Link
       href={`/sets/${set.id}`}
-      className="group relative grid cursor-pointer overflow-hidden bg-ink text-paper md:grid-cols-[1.05fr_1fr]"
+      className={`group relative grid cursor-pointer overflow-hidden bg-ink text-paper ${set.cover ? "md:grid-cols-[1fr_24rem]" : "md:grid-cols-[1.05fr_1fr]"}`}
     >
       <div className="relative z-10 flex flex-col justify-center gap-4 p-6 md:p-10">
         <div className="flex flex-wrap items-center gap-2">
@@ -63,6 +64,11 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
           <ArrowRight size={14} weight="bold" className="rtl:-scale-x-100" aria-hidden="true" />
         </span>
       </div>
+      {set.cover ? (
+        <div className="relative aspect-[4/5] overflow-hidden bg-studio">
+          <Image src={set.cover} alt={set.name[lang]} fill sizes="(min-width: 768px) 28vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+        </div>
+      ) : (
       <div className="grid grid-cols-3 gap-px bg-paper/10">
         {set.images.slice(0, 3).map((img, i) => (
           <div key={i} className="relative aspect-[3/4] overflow-hidden bg-studio md:aspect-auto md:min-h-[26rem]">
@@ -70,6 +76,7 @@ export default function SetBanner({ set, lang }: { set: ShelfSet; lang: Lang }) 
           </div>
         ))}
       </div>
+      )}
     </Link>
   );
 }

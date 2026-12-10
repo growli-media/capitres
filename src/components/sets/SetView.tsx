@@ -33,11 +33,12 @@ const T: Record<Lang, { set: string; pick: string; size: string; add: string; so
 const CUR: Currency[] = ["IQD", "USD", "EUR"];
 
 export default function SetView({
-  id, name, tagline, lang, items, price, accessKey,
+  id, name, tagline, cover, lang, items, price, accessKey,
 }: {
   id: string;
   name: LocalizedString;
   tagline?: LocalizedString;
+  cover?: string | null;
   lang: Lang;
   items: SetItem[];
   price: Prices;
@@ -148,6 +149,11 @@ export default function SetView({
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
+          {cover && (
+            <div className="relative mb-4 aspect-[4/5] overflow-hidden bg-studio">
+              <Image src={cover} alt={name[lang]} fill priority sizes="(min-width: 1024px) 380px, 100vw" className="object-cover" />
+            </div>
+          )}
           <div className="border border-line p-6">
             {showSave && (
               <p className="price text-base text-ink/55 line-through decoration-1">{money(normal)}</p>

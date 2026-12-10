@@ -9,7 +9,7 @@ import { formatCurrency } from "@/lib/money";
 import type { Prices } from "@/lib/bundles/shared";
 
 type Lang = "en" | "ar" | "ku";
-interface Data { id: string; name: Record<Lang, string>; delaySec: number; key?: string; price: Prices; normal: Prices; percent: number; save: Prices; images: string[] }
+interface Data { id: string; name: Record<Lang, string>; delaySec: number; key?: string; price: Prices; normal: Prices; percent: number; save: Prices; images: string[]; cover: string | null }
 
 const T: Record<Lang, { tag: string; save: string; cta: string }> = {
   en: { tag: "Set offer", save: "Save", cta: "See the set" },
@@ -71,7 +71,11 @@ export default function SetPopup() {
         </button>
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink/55">{t.tag}</p>
         <p className="mt-1 pe-8 text-base font-black leading-tight">{d.name[lang]}</p>
-        {d.images.length > 0 && (
+        {d.cover && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={d.cover} alt="" className="mx-auto mt-3 aspect-[4/5] w-44 bg-studio object-cover" />
+        )}
+        {!d.cover && d.images.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {d.images.map((src, i) => <img key={i} src={src} alt="" className="aspect-[4/5] w-full bg-studio object-cover" />)}

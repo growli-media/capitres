@@ -11,7 +11,11 @@ async function rows(): Promise<Bundle[]> {
     where kind = 'bundle' and payload->>'id' is not null
     order by payload->>'id', id desc
   `;
-  return r.map((x) => cleanBundle(x.payload)).filter((b) => b.id && !b.removed);
+  // The Coach set example ships with its own cover picture until one is uploaded in the dashboard.
+  return r
+    .map((x) => cleanBundle(x.payload))
+    .map((b) => (b.id === "coachset" && !b.cover ? { ...b, cover: "/sets/coach-set.jpg" } : b))
+    .filter((b) => b.id && !b.removed);
 }
 
 export async function listBundles(): Promise<Bundle[]> {

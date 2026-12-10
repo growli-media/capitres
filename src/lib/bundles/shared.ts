@@ -13,6 +13,8 @@ export interface Bundle {
   name: Loc;
   /** Optional line under the name on the set page. */
   tagline: Loc;
+  /** Optional cover picture (portrait 4:5, 1080x1350). Shown instead of the product photos. */
+  cover: string | null;
   slugs: string[];
   /** The set price: IQD whole, USD/EUR cents. */
   price: Prices;
@@ -59,6 +61,7 @@ export function cleanBundle(raw: Record<string, unknown>): Bundle {
     id: str(raw.id, 40).replace(/[^A-Za-z0-9_-]/g, ""),
     name: loc(raw.name),
     tagline: loc(raw.tagline),
+    cover: typeof raw.cover === "string" && /^(https:\/\/|\/)/.test(raw.cover.trim()) ? raw.cover.trim().slice(0, 600) : null,
     slugs,
     price: { IQD: int(p.IQD, 0, 100_000_000, 0), USD: int(p.USD, 0, 10_000_000, 0), EUR: int(p.EUR, 0, 10_000_000, 0) },
     active: raw.active !== false,

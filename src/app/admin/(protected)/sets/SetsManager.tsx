@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { upload } from "@vercel/blob/client";
 import { glassCard, glassInput, glassButtonPrimary, glassButtonSecondary } from "../../glass";
 import { emptyLoc, savings, sumPrices, bundleOpen, type Bundle, type Prices } from "@/lib/bundles/shared";
 import { formatCurrency } from "@/lib/money";
@@ -24,7 +25,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 }
 
 function blank(): Bundle {
-  return { id: "", name: emptyLoc(), tagline: emptyLoc(), slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
+  return { id: "", name: emptyLoc(), tagline: emptyLoc(), cover: null, slugs: [], price: { IQD: 0, USD: 0, EUR: 0 }, active: true, access: "public", links: [], popup: { enabled: false, slugs: [], delaySec: 8 }, endsAt: null };
 }
 
 function Picker({ products, value, onChange, max }: { products: AdminProduct[]; value: string[]; onChange: (v: string[]) => void; max?: number }) {
@@ -63,6 +64,7 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
   const [px, setPx] = useState({ IQD: "", USD: "", EUR: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [uploading, setUploading] = useState(false);
   const [now] = useState(() => Date.now());
   const bySlug = useMemo(() => new Map(products.map((p) => [p.slug, p])), [products]);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -79,6 +81,19 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
   const normal = sumPrices(chosen.map((p) => p.prices));
   const priceNow: Prices = { IQD: Math.round(Number(px.IQD) || 0), USD: Math.round((Number(px.USD) || 0) * 100), EUR: Math.round((Number(px.EUR) || 0) * 100) };
   const sv = savings(normal, priceNow);
+
+  async function uploadCover(file: File) {
+    setUploading(true);
+    setMsg(null);
+    try {
+      const r = await upload(file.name, file, { access: "public", handleUploadUrl: "/admin/blob-upload" });
+      up({ cover: r.url });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Upload failed." });
+    } finally {
+      setUploading(false);
+    }
+  }
 
   const fill = () => {
     const i = Number(px.IQD) || 0;
@@ -180,6 +195,26 @@ export default function SetsManager({ initial, products, rates }: { initial: Bun
               <input dir={l === "en" ? "ltr" : "rtl"} value={b.tagline[l]} onChange={(e) => up({ tagline: { ...b.tagline, [l]: e.target.value } })} placeholder={l === "en" ? "Own the full story" : ""} className={`mt-1 h-10 w-full px-3 ${glassInput}`} />
             </label>
           ))}
+        </div>
+      </section>
+
+      <section className={`${glassCard} p-5`}>
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Cover picture (optional)</h2>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Shown for the set on the shop page, the set page and the popup, instead of the product photos. Best size: portrait 4:5, 1080 × 1350 px (up to 2160 × 2700 for extra sharp screens), JPG or WebP, under 1 MB.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          {b.cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={b.cover} alt="" className="h-40 w-32 rounded-lg border border-slate-300/60 object-cover" />
+          ) : (
+            <div className="flex h-40 w-32 items-center justify-center rounded-lg border border-dashed border-slate-400/60 text-xs text-slate-500">No cover</div>
+          )}
+          <div className="flex flex-col gap-2">
+            <label className={`inline-flex h-10 cursor-pointer items-center px-4 text-sm ${glassButtonSecondary}`}>
+              {uploading ? "Uploading…" : b.cover ? "Replace picture" : "Upload picture"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadCover(f); e.target.value = ""; }} />
+            </label>
+            {b.cover && <button type="button" onClick={() => up({ cover: null })} className="cursor-pointer text-left text-xs text-red-600">Remove picture</button>}
+          </div>
         </div>
       </section>
 
