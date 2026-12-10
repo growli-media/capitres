@@ -260,13 +260,15 @@ export default function Iraq90({
       className="absolute inset-0 overflow-hidden bg-[#f3f3f1]"
       style={{ transform: i <= slide ? "translate3d(0,0,0)" : swipe ? "translate3d(0,100%,0)" : `translate3d(${rtl ? -100 : 100}%,0,0)`, transition: `transform ${SLIDE_MS}ms ${EASE}`, willChange: "transform" }}
     >
-      <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase">{ghost}</p>
+      {jacket && <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase">{ghost}</p>}
       {children}
     </div>
   );
   const go = (d: number) => setSlide((i) => (i + d + N) % N);
   const title = jacket ? "IRAQ '90 V2 JACKET" : product.title[lang];
 
+  const uniq = Array.from(new Set(gal));
+  const g = (i: number) => (uniq.length ? uniq[i % uniq.length] : "");
   const pieces = jacket ? ["logo", "panel", "tag", "iraq"].map(ph) : gal.slice(0, 4);
   const closeUps = jacket ? ["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map(ph) : gal.slice(0, 8);
 
@@ -299,7 +301,7 @@ export default function Iraq90({
       <p className="mt-5 mb-2 text-xs opacity-60">{t.pieceDetails}</p>
       <div className="grid grid-cols-4 gap-2">
         {pieces.map((u, i) => (
-          <div key={i} className="aspect-[4/3] overflow-hidden bg-white"><Ph src={u} className="h-full w-full object-cover" /></div>
+          <div key={i} className="aspect-[4/3] overflow-hidden bg-white"><Ph src={u} className={`h-full w-full ${jacket ? "object-cover" : "object-contain"}`} /></div>
         ))}
       </div>
       <button type="button" disabled={over} onClick={() => setOpen(true)} className="mt-5 flex h-13 w-full cursor-pointer items-center justify-center gap-2 bg-[#0d0d0d] text-base font-bold text-white transition-colors hover:bg-black disabled:opacity-50">
@@ -341,13 +343,14 @@ export default function Iraq90({
       </div>
 
       {/* ghost title */}
-      <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-20 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase @3xl:hidden">
+      {jacket && <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-20 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase @3xl:hidden">
         {ghost}
-      </p>
+      </p>}
 
       {/* DESKTOP: slideshow */}
       <section ref={secRef} className="relative hidden h-[44rem] overflow-hidden @3xl:block" style={{ height: "max(44rem, 100dvh)" }}>
         <div className="absolute inset-0">
+          {jacket ? (<>
           {/* 1 hero */}
           {panel(0, <>
             <Ph eager src={ph("front")} className="absolute bottom-0 end-[6%] h-[118%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
@@ -377,6 +380,33 @@ export default function Iraq90({
             <Ph eager src={ph("model")} className="absolute bottom-0 end-[26%] h-[96%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
             <div className="absolute start-[7%] top-[12%] w-[31%] min-w-[19rem]">{priceCard}</div>
           </>)}
+          </>) : (<>
+          {/* Regular products: every photo is shown whole (never cropped, never stacked on another), whatever the window size. */}
+          {panel(0, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(14rem,0.8fr)_1.6fr] items-center gap-8 px-[5%] pt-20 pb-36">
+            <div className="min-w-0">
+              <p className="text-[clamp(2rem,4.4cqw,3.6rem)] leading-[1.02] font-black text-black/80 uppercase [overflow-wrap:anywhere]" dir="ltr">{ghost}</p>
+              <p className="mt-3 text-base opacity-70">{t.heroSub}</p>
+            </div>
+            <div className={`grid h-full min-h-0 gap-4 ${uniq.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+              {uniq.slice(0, 2).map((u, i) => <div key={i} className="h-full min-h-0"><Ph eager src={u} className="h-full w-full object-contain" /></div>)}
+            </div>
+          </div>)}
+          {panel(1, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[1.1fr_minmax(16rem,0.9fr)_1.1fr] items-center gap-8 px-[5%] pt-20 pb-36">
+            <div className="h-full min-h-0"><Ph eager src={g(2)} className="h-full w-full object-contain" /></div>
+            <div className="min-w-0">{story}</div>
+            <div className="h-full min-h-0"><Ph eager src={g(1)} className="h-full w-full object-contain" /></div>
+          </div>)}
+          {panel(2, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(16rem,1fr)_1fr_1fr] items-center gap-8 px-[5%] pt-20 pb-36">
+            <div className="min-w-0">{detailList ?? story}</div>
+            <div className="h-full min-h-0"><Ph eager src={g(3)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph eager src={g(0)} className="h-full w-full object-contain" /></div>
+          </div>)}
+          {panel(3, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(19rem,1fr)_1.2fr_1.2fr] items-center gap-8 px-[5%] pt-20 pb-36">
+            <div className="max-h-full min-w-0 overflow-y-auto">{priceCard}</div>
+            <div className="h-full min-h-0"><Ph eager src={g(0)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph eager src={g(2)} className="h-full w-full object-contain" /></div>
+          </div>)}
+          </>)}
         </div>
         <div className="absolute start-10 bottom-10 z-20 flex gap-3" dir="ltr">
           {swipe ? (
@@ -395,15 +425,23 @@ export default function Iraq90({
 
       {/* MOBILE: stacked */}
       <section className="relative pt-16 @3xl:hidden">
-        <div className="relative mx-auto h-[30rem] overflow-hidden">
-          <Ph eager src={ph("front")} className="absolute start-1/2 top-[-4%] h-[118%] w-auto max-w-none -translate-x-1/2 rtl:translate-x-1/2" />
-        </div>
+        {jacket ? (
+          <div className="relative mx-auto h-[30rem] overflow-hidden">
+            <Ph eager src={ph("front")} className="absolute start-1/2 top-[-4%] h-[118%] w-auto max-w-none -translate-x-1/2 rtl:translate-x-1/2" />
+          </div>
+        ) : (
+          <div className={`mx-auto grid h-[min(34rem,78svh)] gap-2 px-3 ${uniq.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+            {uniq.slice(0, 2).map((u, i) => <div key={i} className="h-full min-h-0"><Ph eager src={u} className="h-full w-full object-contain" /></div>)}
+          </div>
+        )}
         <div className="px-5">
           <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr">{ghost}</p>
           <p className="mt-2 text-sm opacity-70">{t.heroSub}</p>
         </div>
         <div className="mt-10 px-5">{story}</div>
-        <div className="mx-auto mt-6 h-80 overflow-hidden"><Ph src={ph("shoulder")} className="mx-auto h-[130%] w-auto max-w-none" /></div>
+        {jacket
+          ? <div className="mx-auto mt-6 h-80 overflow-hidden"><Ph src={ph("shoulder")} className="mx-auto h-[130%] w-auto max-w-none" /></div>
+          : uniq.length > 2 && <div className="mx-auto mt-6 h-[min(30rem,70svh)] px-3"><Ph src={g(2)} className="h-full w-full object-contain" /></div>}
         <div className="mt-8 px-5">{detailList}</div>
         <div className="mt-10 px-5">{priceCard}</div>
       </section>
@@ -416,7 +454,7 @@ export default function Iraq90({
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2 @3xl:grid-cols-4">
           {closeUps.map((u, i) => (
-            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph src={u} className="h-full w-full object-cover" /></div>
+            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph src={u} className={`h-full w-full ${jacket ? "object-cover" : "object-contain"}`} /></div>
           ))}
         </div>
       </section>
