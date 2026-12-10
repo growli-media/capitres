@@ -21,9 +21,12 @@ import { routing, localeNames, type AppLocale } from "@/i18n/routing";
 export default function LanguageSwitcher({
   tone = "ink",
   layout = "dropdown",
+  placement = "down",
 }: {
   tone?: "ink" | "paper";
   layout?: "dropdown" | "inline";
+  /** "up" opens the menu above the button: used in the footer, where there is no room below it. */
+  placement?: "down" | "up";
 }) {
   const locale = useLocale();
   const t = useTranslations("a11y");
@@ -128,7 +131,7 @@ export default function LanguageSwitcher({
       {open && (
         <ul
           aria-label={tLang("label")}
-          className="absolute end-0 top-full z-50 mt-2 w-44 border border-line bg-paper py-1 shadow-xl"
+          className={`absolute z-50 ${placement === "up" ? "start-0" : "end-0"} w-44 border border-line bg-paper py-1 shadow-xl ${placement === "up" ? "bottom-full mb-2" : "top-full mt-2"}`}
         >
           {routing.locales.map((l) => (
             <li key={l}>

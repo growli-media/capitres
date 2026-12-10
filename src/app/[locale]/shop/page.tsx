@@ -14,6 +14,7 @@ import ShopFilters, { type ColorOption } from "@/components/shop/ShopFilters";
 import { PRICE_RANGES } from "@/lib/commerce/filters";
 import { GIFT_CARDS_ENABLED } from "@/lib/commerce/config";
 import { Link } from "@/i18n/navigation";
+import SetShelf from "@/components/sets/SetShelf";
 
 export async function generateMetadata({
   params,
@@ -94,6 +95,10 @@ export default async function ShopPage({
 
       <Suspense fallback={<div className="h-16 border-y border-line" />}>
         <ShopFilters colors={[...colorMap.values()]} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <SetShelf locale={locale} />
       </Suspense>
 
       <section className="container-x py-10 md:py-14">

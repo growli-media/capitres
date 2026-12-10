@@ -99,8 +99,8 @@ export default function Footer() {
       <div className="container-x flex flex-col gap-4 border-t border-paper/15 py-6 text-xs text-paper/50 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center">
-            <CurrencySwitcher tone="paper" />
-            <LanguageSwitcher tone="paper" />
+            <CurrencySwitcher tone="paper" placement="up" />
+            <LanguageSwitcher tone="paper" placement="up" />
           </div>
           <p>{t("rights", { year })}</p>
         </div>
