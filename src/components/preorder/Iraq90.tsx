@@ -133,16 +133,80 @@ const Ph = memo(function Ph({ src, className = "", style, eager = false, flat = 
   return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
 });
 
-/** Photos slide slowly from right to left, in a loop. Every photo is shown whole, side by side. */
-const Marquee = memo(function Marquee({ urls, className = "" }: { urls: string[]; className?: string }) {
-  if (urls.length < 2) return <div className={`flex justify-center ${className}`}>{urls[0] && <Ph eager src={urls[0]} className="h-full w-auto max-w-full object-contain" />}</div>;
+/** Photos slide slowly from right to left in a loop, and can be swiped (touch), dragged (mouse), scrolled sideways or moved
+ * with the arrows. The slow slide pauses while someone is looking and starts again a moment later. Every photo is shown whole. */
+const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: { urls: string[]; className?: string; arrows?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const paused = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  const drag = useRef<{ x: number; left: number } | null>(null);
+  const many = urls.length > 1;
   let list = urls;
-  while (list.length < 6) list = list.concat(urls);
+  while (many && list.length < 6) list = list.concat(urls);
+  const loop = many ? [...list, ...list] : urls;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !many) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, last = 0, pos = el.scrollLeft;
+    const half = () => el.scrollWidth / 2;
+    const tick = (t: number) => {
+      const dt = last ? Math.min(64, t - last) : 16;
+      last = t;
+      if (!paused.current && !still && !drag.current) {
+        pos = el.scrollLeft + dt * 0.04; // about 40 px a second, right to left
+        el.scrollLeft = pos;
+      }
+      const h = half();
+      if (h > 0) {
+        if (el.scrollLeft >= h) { el.scrollLeft -= h; pos = el.scrollLeft; }
+        else if (el.scrollLeft <= 0 && (paused.current || drag.current)) { el.scrollLeft += h; pos = el.scrollLeft; }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer.current); };
+  }, [many, urls]);
+
+  const hold = (ms = 2800) => {
+    paused.current = true;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { paused.current = false; }, ms);
+  };
+  const nudge = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    hold(4000);
+    el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: "smooth" });
+  };
+
+  if (!many) return <div className={`flex justify-center ${className}`}>{urls[0] && <Ph eager src={urls[0]} className="h-full w-auto max-w-full object-contain" />}</div>;
   return (
-    <div dir="ltr" className={`po-marquee-wrap overflow-hidden mix-blend-multiply ${className}`}>
-      <div className="po-marquee flex h-full w-max gap-4">
-        {[...list, ...list].map((u, i) => <Ph key={i} flat eager={i < 3} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
+    <div className={`relative ${className}`}>
+      <div
+        ref={ref}
+        dir="ltr"
+        data-hscroll
+        className="po-marquee-wrap no-scrollbar h-full cursor-grab touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain mix-blend-multiply active:cursor-grabbing"
+        onPointerDown={(e) => { hold(); if (e.pointerType === "mouse") { drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft }; e.currentTarget.setPointerCapture(e.pointerId); } }}
+        onPointerMove={(e) => { if (drag.current) e.currentTarget.scrollLeft = drag.current.left - (e.clientX - drag.current.x); }}
+        onPointerUp={() => { drag.current = null; hold(); }}
+        onPointerCancel={() => { drag.current = null; hold(); }}
+        onWheel={() => hold()}
+        onTouchStart={() => hold(4000)}
+        onTouchEnd={() => hold()}
+      >
+        <div className="flex h-full w-max gap-4">
+          {loop.map((u, i) => <Ph key={i} flat eager={i < 3} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
+        </div>
       </div>
+      {arrows && (
+        <div className="pointer-events-none absolute inset-x-3 top-1/2 flex -translate-y-1/2 justify-between" dir="ltr">
+          <button type="button" aria-label="‹" onClick={() => nudge(-1)} className="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/90 text-lg shadow-md transition-transform hover:scale-105">‹</button>
+          <button type="button" aria-label="›" onClick={() => nudge(1)} className="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/90 text-lg shadow-md transition-transform hover:scale-105">›</button>
+        </div>
+      )}
     </div>
   );
 });
@@ -236,6 +300,7 @@ export default function Iraq90({
     const can = (d: number) => (d > 0 ? slideRef.current < N - 1 : slideRef.current > 0);
     const step = (d: number) => { lock(); setSlide((i) => Math.min(N - 1, Math.max(0, i + d))); };
     const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       if (!atTop()) return;
       if (busy) { e.preventDefault(); return; }
       const d = e.deltaY > 0 ? 1 : -1;
@@ -243,11 +308,12 @@ export default function Iraq90({
       e.preventDefault();
       if (Math.abs(e.deltaY) >= 6) step(d);
     };
-    let y0 = 0, done = false;
-    const onStart = (e: TouchEvent) => { y0 = e.touches[0].clientY; done = false; };
+    let y0 = 0, x0 = 0, done = false, side = false;
+    const onStart = (e: TouchEvent) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; done = false; side = !!(e.target as HTMLElement | null)?.closest?.("[data-hscroll]"); };
     const onMove = (e: TouchEvent) => {
-      if (!atTop()) return;
+      if (!atTop() || side) return;
       const dy = y0 - e.touches[0].clientY;
+      if (Math.abs(dy) < Math.abs(x0 - e.touches[0].clientX)) return;
       const d = dy > 0 ? 1 : -1;
       if (Math.abs(dy) < 4 || !can(d)) return;
       e.preventDefault();
@@ -401,7 +467,7 @@ export default function Iraq90({
               <p className="text-[clamp(2rem,4.4cqw,3.6rem)] leading-[1.02] font-black text-black/80 uppercase [overflow-wrap:anywhere]" dir="ltr">{ghost}</p>
               <p className="mt-3 text-base opacity-70">{t.heroSub}</p>
             </div>
-            <Marquee urls={uniq} className="h-full min-h-0 min-w-0" />
+            <Marquee urls={uniq} arrows className="h-full min-h-0 min-w-0" />
           </div>)}
           {panel(1, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[1.1fr_minmax(16rem,0.9fr)_1.1fr] items-center gap-8 px-[5%] pt-20 pb-36">
             <div className="h-full min-h-0"><Ph src={g(2)} className="h-full w-full object-contain" /></div>
