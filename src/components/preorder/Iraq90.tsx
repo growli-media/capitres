@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import type { OfferLang, OfferProduct } from "./types";
 import { IRAQ90_SLUG } from "./iraq90-config";
@@ -127,25 +127,25 @@ const SKIN: Skin = {
 };
 
 /** Photo with a white studio background: multiply lets the panel colour show through. */
-function Ph({ src, className = "", style, eager = false }: { src: string; className?: string; style?: React.CSSProperties; eager?: boolean }) {
+const Ph = memo(function Ph({ src, className = "", style, eager = false, flat = false }: { src: string; className?: string; style?: React.CSSProperties; eager?: boolean; /** Skip the per-photo blend (the parent blends once). */ flat?: boolean }) {
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none mix-blend-multiply ${className}`} style={style} />;
-}
+  return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
+});
 
 /** Photos slide slowly from right to left, in a loop. Every photo is shown whole, side by side. */
-function Marquee({ urls, className = "" }: { urls: string[]; className?: string }) {
+const Marquee = memo(function Marquee({ urls, className = "" }: { urls: string[]; className?: string }) {
   if (urls.length < 2) return <div className={`flex justify-center ${className}`}>{urls[0] && <Ph eager src={urls[0]} className="h-full w-auto max-w-full object-contain" />}</div>;
   let list = urls;
   while (list.length < 6) list = list.concat(urls);
   return (
-    <div dir="ltr" className={`po-marquee-wrap overflow-hidden ${className}`}>
+    <div dir="ltr" className={`po-marquee-wrap overflow-hidden mix-blend-multiply ${className}`}>
       <div className="po-marquee flex h-full w-max gap-4">
-        {[...list, ...list].map((u, i) => <Ph key={i} eager={i < 6} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
+        {[...list, ...list].map((u, i) => <Ph key={i} flat eager={i < 3} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
       </div>
     </div>
   );
-}
+});
 
 const GEN: Record<string, number> = { front: 0, back: 1, model: 2, side: 3, shoulder: 1, chest: 2, iraq: 3, logo: 0, panel: 1, tag: 2, cuffs: 3, hem: 0, collar: 1, zip: 2 };
 const SLIDE_MS = 650;
@@ -404,19 +404,19 @@ export default function Iraq90({
             <Marquee urls={uniq} className="h-full min-h-0 min-w-0" />
           </div>)}
           {panel(1, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[1.1fr_minmax(16rem,0.9fr)_1.1fr] items-center gap-8 px-[5%] pt-20 pb-36">
-            <div className="h-full min-h-0"><Ph eager src={g(2)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph src={g(2)} className="h-full w-full object-contain" /></div>
             <div className="min-w-0">{story}</div>
-            <div className="h-full min-h-0"><Ph eager src={g(1)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph src={g(1)} className="h-full w-full object-contain" /></div>
           </div>)}
           {panel(2, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(16rem,1fr)_1fr_1fr] items-center gap-8 px-[5%] pt-20 pb-36">
             <div className="min-w-0">{detailList ?? story}</div>
-            <div className="h-full min-h-0"><Ph eager src={g(3)} className="h-full w-full object-contain" /></div>
-            <div className="h-full min-h-0"><Ph eager src={g(0)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph src={g(3)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph src={g(0)} className="h-full w-full object-contain" /></div>
           </div>)}
           {panel(3, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(19rem,1fr)_1.2fr_1.2fr] items-center gap-8 px-[5%] pt-20 pb-36">
             <div className="max-h-full min-w-0 overflow-y-auto">{priceCard}</div>
-            <div className="h-full min-h-0"><Ph eager src={g(0)} className="h-full w-full object-contain" /></div>
-            <div className="h-full min-h-0"><Ph eager src={g(2)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph src={g(0)} className="h-full w-full object-contain" /></div>
+            <div className="h-full min-h-0"><Ph src={g(2)} className="h-full w-full object-contain" /></div>
           </div>)}
         </div>
         <div className="absolute start-10 bottom-10 z-20 flex gap-3" dir="ltr">

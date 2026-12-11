@@ -856,6 +856,6 @@ body.admin-font-inter {
 
 /* Pre-order drop page: photos slide right to left. */
 @keyframes po-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
-.po-marquee { animation: po-marquee 46s linear infinite; }
+.po-marquee { animation: po-marquee 46s linear infinite; will-change: transform; backface-visibility: hidden; }
 .po-marquee-wrap { -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
 @media (prefers-reduced-motion: reduce) { .po-marquee { animation: none; } }
