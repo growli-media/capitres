@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import Iraq90 from "./Iraq90";
 import { IRAQ90_SESSION_SECONDS } from "./iraq90-config";
@@ -123,6 +123,71 @@ const BAR_THEME: Record<OfferDesign, { bg: string; fg: string; accent: string }>
   iraq90swipe: { bg: "#111111", fg: "#ffffff", accent: "#b5121b" },
 };
 
+function ClockIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M12 6.8V12l3.4 2.1" />
+    </svg>
+  );
+}
+
+const INTRO_T: Record<OfferLang, { welcome: (who: string) => string; held: (title: string, d: string) => string; one: string; two: string }> = {
+  en: { welcome: (w) => `Welcome, ${w}`, held: (t, d) => `${t} is held for you for ${d}.`, one: "1 hour", two: "2 hours" },
+  ar: { welcome: (w) => `أهلاً ${w}`, held: (t, d) => `${t} محجوزة لك لمدة ${d}.`, one: "ساعة واحدة", two: "ساعتين" },
+  ku: { welcome: (w) => `بەخێربێیت ${w}`, held: (t, d) => `${t} بۆ تۆ پارێزراوە بۆ ماوەی ${d}.`, one: "یەک کاتژمێر", two: "دوو کاتژمێر" },
+};
+
+/** A short black welcome (under two seconds): the logo, a clock and the name, then the clock and the time fly up into the
+ * timer bar at the top of the page. */
+function Intro({ lang, who, title, hours, left, accent, onDone }: { lang: OfferLang; who: string; title: string; hours: 1 | 2; left: number; accent: string; onDone: () => void }) {
+  const clock = useRef<HTMLDivElement>(null);
+  const veil = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const t = INTRO_T[lang];
+  useEffect(() => {
+    const c = clock.current, v = veil.current, f = root.current;
+    if (!c || !v || !f) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onDone(); return; }
+    const fly = window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>("[data-timer-target]");
+      const a = c.getBoundingClientRect();
+      if (target) {
+        const b = target.getBoundingClientRect();
+        c.style.transition = "transform 560ms cubic-bezier(.65,0,.25,1), color 560ms ease";
+        c.style.transform = `translate3d(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px, 0) scale(${b.height / a.height})`;
+        c.style.color = accent;
+      }
+      f.querySelectorAll<HTMLElement>("[data-fade]").forEach((n) => { n.style.animation = "none"; n.style.transition = "opacity 260ms ease"; n.style.opacity = "1"; void n.offsetWidth; n.style.opacity = "0"; });
+      v.style.transition = "opacity 520ms ease 60ms";
+      v.style.opacity = "0";
+      v.style.pointerEvents = "none";
+    }, 1050);
+    const end = window.setTimeout(onDone, 1700);
+    return () => { window.clearTimeout(fly); window.clearTimeout(end); };
+  }, [accent, onDone]);
+  const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+  return (
+    <div ref={root} className="fixed inset-0 z-[700]" aria-live="polite">
+      <div ref={veil} className="absolute inset-0 bg-black" />
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img data-fade src="/brand/logo-white.svg" alt="Capitres" className="h-5 w-auto" style={anim("po-rise", 0, 520)} />
+        <div className="mt-9" style={anim("po-fade", 140, 420)}>
+          <div ref={clock} dir="ltr" className="flex origin-center items-center gap-3 text-4xl leading-none font-bold tabular-nums will-change-transform">
+            <ClockIcon className="h-[1em] w-[1em]" />
+            <span>{pad(h)}:{pad(m)}:{pad(s)}</span>
+          </div>
+        </div>
+        <div data-fade className="mt-7 flex flex-col items-center" style={anim("po-rise", 320, 520)}>
+          <p className="text-xl font-bold">{t.welcome(who)}</p>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed opacity-70">{t.held(title, hours === 1 ? t.one : t.two)}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; left: number; label: string; ended: string; top: number }) {
   const th = BAR_THEME[design];
   const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
@@ -132,6 +197,7 @@ function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; le
     <div
       role="timer"
       aria-live="off"
+      data-top-timer
       className="sticky z-30 flex shrink-0 items-center justify-center gap-3 px-4 py-2.5"
       style={{ top, background: over ? "#7a1f1f" : th.bg, color: th.fg, borderBottom: `1px solid ${th.accent}33` }}
     >
@@ -140,8 +206,9 @@ function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; le
       ) : (
         <>
           <span className="text-[10px] font-semibold tracking-[0.2em] uppercase opacity-70">{label}</span>
-          <span dir="ltr" className={`text-lg leading-none font-bold tabular-nums ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent }}>
-            {pad(h)}:{pad(m)}:{pad(s)}
+          <span data-timer-target dir="ltr" className={`flex items-center gap-2 text-lg leading-none font-bold tabular-nums ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent }}>
+            <ClockIcon className="h-[1em] w-[1em]" />
+            <span>{pad(h)}:{pad(m)}:{pad(s)}</span>
           </span>
         </>
       )}
@@ -673,10 +740,17 @@ export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Off
   const t = T[rest.lang ?? "en"];
   const own = rest.design === "iraq90" || rest.design === "iraq90swipe";
   const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0, own ? IRAQ90_SESSION_SECONDS : SESSION_SECONDS);
+  // The welcome only runs on a real customer link, for the three main looks.
+  const wants = !!rest.href && (own || rest.design === "classic");
+  const [intro, setIntro] = useState(wants);
+  const done = useCallback(() => setIntro(false), []);
+  const showIntro = intro;
+  const lang = rest.lang ?? "en";
   return (
-    <div lang={rest.lang ?? "en"} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">
-      {!own && <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />}
+    <div lang={lang} data-intro={showIntro ? "on" : undefined} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">
+      <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />
       <Offer {...rest} timeLeft={left} />
+      {showIntro && <Intro lang={lang} who={rest.name.trim() || t.friend} title={rest.product.title[lang] || rest.product.title.en} hours={own ? 1 : 2} left={left} accent={BAR_THEME[rest.design].accent} onDone={done} />}
     </div>
   );
 }

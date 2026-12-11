@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import type { OfferLang, OfferProduct } from "./types";
 import { IRAQ90_SLUG } from "./iraq90-config";
@@ -131,11 +131,20 @@ const SKIN: Skin = {
 const WIDTHS = [640, 828, 1080, 1920];
 const optimised = (src: string, w: number) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 
-const Ph = memo(function Ph({ src, className = "", style, eager = false, flat = false }: { src: string; className?: string; style?: React.CSSProperties; eager?: boolean; /** Skip the per-photo blend (the parent blends once). */ flat?: boolean }) {
+const phSrc = (src: string, w = 828) => (src.startsWith("https://") ? optimised(src, w) : src);
+const phSet = (src: string) => (src.startsWith("https://") ? WIDTHS.map((w) => `${optimised(src, w)} ${w}w`).join(", ") : undefined);
+
+/** Tapping a photo opens the full-screen viewer (provided once at the top of the page). */
+const ViewerCtx = createContext<((src: string) => void) | null>(null);
+
+/** Photos are always loaded straight away (a page that slides in must never show an empty frame); only the long grids further
+ * down ask for `lazy`. */
+const Ph = memo(function Ph({ src, className = "", style, lazy = false, flat = false }: { src: string; className?: string; style?: React.CSSProperties; lazy?: boolean; /** Skip the per-photo blend (the parent blends once). */ flat?: boolean }) {
+  const view = useContext(ViewerCtx);
   if (!src) return null;
   const remote = src.startsWith("https://");
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={remote ? optimised(src, 828) : src} srcSet={remote ? WIDTHS.map((w) => `${optimised(src, w)} ${w}w`).join(", ") : undefined} sizes={remote ? "(min-width: 1024px) 45vw, 90vw" : undefined} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" draggable={false} className={`pointer-events-none select-none ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
+  return <img src={phSrc(src)} srcSet={phSet(src)} sizes={remote ? "(min-width: 1024px) 45vw, 90vw" : undefined} alt="" loading={lazy ? "lazy" : "eager"} decoding="async" draggable={false} onClick={view ? () => view(src) : undefined} className={`select-none ${view ? "pointer-events-auto cursor-zoom-in" : "pointer-events-none"} ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
 });
 
 /** Photos slide slowly from right to left in a loop, and can be swiped (touch), dragged (mouse), scrolled sideways or moved
@@ -144,35 +153,47 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
   const ref = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
   const timer = useRef<number | undefined>(undefined);
-  const drag = useRef<{ x: number; left: number } | null>(null);
+  const drag = useRef<{ x: number; left: number; on: boolean } | null>(null);
+  const moved = useRef(false);
+  const touching = useRef(false);
   const many = urls.length > 1;
   let list = urls;
-  while (many && list.length < 6) list = list.concat(urls);
-  const loop = many ? [...list, ...list] : urls;
+  while (many && list.length < 8) list = list.concat(urls);
+  // Three identical copies: we always sit in the middle one, so a fast fling in either direction never runs out of photos.
+  const loop = many ? [...list, ...list, ...list] : urls;
+  const n = list.length;
 
   useEffect(() => {
     const el = ref.current;
     if (!el || !many) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, last = 0, pos = el.scrollLeft;
-    const half = () => el.scrollWidth / 2;
+    const kids = el.firstElementChild?.children;
+    if (!kids) return;
+    const period = () => (kids[n] ? (kids[n] as HTMLElement).offsetLeft - (kids[0] as HTMLElement).offsetLeft : 0);
+    let raf = 0, last = 0, pos = 0, set = -1, ready = false;
     const tick = (t: number) => {
       const dt = last ? Math.min(64, t - last) : 16;
       last = t;
-      if (!paused.current && !still && !drag.current) {
-        pos = el.scrollLeft + dt * 0.04; // about 40 px a second, right to left
-        el.scrollLeft = pos;
-      }
-      const h = half();
-      if (h > 0) {
-        if (el.scrollLeft >= h) { el.scrollLeft -= h; pos = el.scrollLeft; }
-        else if (el.scrollLeft <= 0 && (paused.current || drag.current)) { el.scrollLeft += h; pos = el.scrollLeft; }
+      const P = period();
+      if (P > 0) {
+        if (!ready) {
+          // wait until the photos have their real width, then start in the middle copy
+          if (Array.from(el.querySelectorAll("img")).every((i) => i.complete)) { el.scrollLeft = P; pos = el.scrollLeft; set = pos; ready = true; }
+        } else {
+          if (Math.abs(el.scrollLeft - set) > 1.5) pos = el.scrollLeft; // someone moved it
+          if (!paused.current && !still && !drag.current?.on) { pos += dt * 0.04; el.scrollLeft = pos; set = pos; }
+          // Re-centre silently (identical copies) only when no finger is on it
+          if (!touching.current && !drag.current) {
+            if (el.scrollLeft < P * 0.5) { el.scrollLeft += P; pos = el.scrollLeft; set = pos; }
+            else if (el.scrollLeft >= P * 2) { el.scrollLeft -= P; pos = el.scrollLeft; set = pos; }
+          }
+        }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); window.clearTimeout(timer.current); };
-  }, [many, urls]);
+  }, [many, n]);
 
   const hold = (ms = 2800) => {
     paused.current = true;
@@ -186,24 +207,31 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
     el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: "smooth" });
   };
 
-  if (!many) return <div className={`flex justify-center ${className}`}>{urls[0] && <Ph eager src={urls[0]} className="h-full w-auto max-w-full object-contain" />}</div>;
+  if (!many) return <div className={`flex justify-center ${className}`}>{urls[0] && <Ph src={urls[0]} className="h-full w-auto max-w-full object-contain" />}</div>;
   return (
     <div className={`relative ${className}`}>
       <div
         ref={ref}
         dir="ltr"
         data-hscroll
-        className="po-marquee-wrap no-scrollbar h-full cursor-grab touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain mix-blend-multiply active:cursor-grabbing"
-        onPointerDown={(e) => { hold(); if (e.pointerType === "mouse") { drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft }; e.currentTarget.setPointerCapture(e.pointerId); } }}
-        onPointerMove={(e) => { if (drag.current) e.currentTarget.scrollLeft = drag.current.left - (e.clientX - drag.current.x); }}
+        className="no-scrollbar h-full touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain mix-blend-multiply"
+        onPointerDown={(e) => { hold(); moved.current = false; if (e.pointerType === "mouse") drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, on: false }; }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          if (!d.on && Math.abs(e.clientX - d.x) > 6) { d.on = true; moved.current = true; e.currentTarget.setPointerCapture(e.pointerId); }
+          if (d.on) e.currentTarget.scrollLeft = d.left - (e.clientX - d.x);
+        }}
         onPointerUp={() => { drag.current = null; hold(); }}
         onPointerCancel={() => { drag.current = null; hold(); }}
+        onClickCapture={(e) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false; } }}
         onWheel={() => hold()}
-        onTouchStart={() => hold(4000)}
-        onTouchEnd={() => hold()}
+        onTouchStart={() => { touching.current = true; hold(4000); }}
+        onTouchEnd={() => { touching.current = false; hold(); }}
+        onTouchCancel={() => { touching.current = false; }}
       >
         <div className="flex h-full w-max gap-4">
-          {loop.map((u, i) => <Ph key={i} flat eager={i < 3} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
+          {loop.map((u, i) => <Ph key={i} flat src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
         </div>
       </div>
       {arrows && (
@@ -215,6 +243,117 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
     </div>
   );
 });
+
+/** Full-screen photo viewer (like an online shop): swipe or use the arrows to move between photos, double-tap, pinch or
+ * scroll to zoom, drag to look around when zoomed. Esc or × closes it. */
+function ZoomSlide({ src, active, onZoomed }: { src: string; active: boolean; onZoomed: (z: boolean) => void }) {
+  const [tf, setTf] = useState({ s: 1, x: 0, y: 0 });
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; s: number } | null>(null);
+  const tap = useRef({ t: 0, x: 0, y: 0 });
+  const down = useRef({ x: 0, y: 0 });
+  const clamp = useCallback((s: number, x: number, y: number) => {
+    const r = box.current?.getBoundingClientRect();
+    const mx = r ? ((s - 1) * r.width) / 2 : 0, my = r ? ((s - 1) * r.height) / 2 : 0;
+    return { s, x: Math.min(mx, Math.max(-mx, x)), y: Math.min(my, Math.max(-my, y)) };
+  }, []);
+  const apply = useCallback((n: { s: number; x: number; y: number }) => { setTf(n); onZoomed(n.s > 1.02); }, [onZoomed]);
+  if (!active && tf.s !== 1) setTf({ s: 1, x: 0, y: 0 });
+  const zoomAt = (cx: number, cy: number, s: number) => {
+    const r = box.current!.getBoundingClientRect();
+    const px = cx - (r.left + r.width / 2 - tf.x), py = cy - (r.top + r.height / 2 - tf.y);
+    const k = s / tf.s;
+    apply(s <= 1 ? { s: 1, x: 0, y: 0 } : clamp(s, tf.x - px * (k - 1), tf.y - py * (k - 1)));
+  };
+  return (
+    <div
+      ref={box}
+      className="relative flex h-full w-full shrink-0 snap-center items-center justify-center overflow-hidden"
+      style={{ touchAction: tf.s > 1 ? "none" : "pan-x" }}
+      onWheel={(e) => { if (e.ctrlKey || tf.s > 1 || Math.abs(e.deltaY) > Math.abs(e.deltaX)) zoomAt(e.clientX, e.clientY, Math.min(5, Math.max(1, tf.s * (e.deltaY < 0 ? 1.15 : 0.87)))); }}
+      onPointerDown={(e) => {
+        pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        setBusy(true);
+        down.current = { x: e.clientX, y: e.clientY };
+        if (pts.current.size === 2) { const [a, b] = [...pts.current.values()]; pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), s: tf.s }; }
+      }}
+      onPointerMove={(e) => {
+        const p = pts.current.get(e.pointerId);
+        if (!p) return;
+        const dx = e.clientX - p.x, dy = e.clientY - p.y;
+        pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.current.size === 2 && pinch.current) {
+          const [a, b] = [...pts.current.values()];
+          const s = Math.min(5, Math.max(1, (pinch.current.s * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.current.d));
+          apply(clamp(s, tf.x, tf.y));
+        } else if (tf.s > 1 && pts.current.size === 1) apply(clamp(tf.s, tf.x + dx, tf.y + dy));
+      }}
+      onPointerUp={(e) => {
+        pts.current.delete(e.pointerId);
+        if (pts.current.size === 0) setBusy(false);
+        if (pts.current.size < 2) pinch.current = null;
+        const moved = Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y);
+        if (moved < 8) {
+          const now = Date.now();
+          if (now - tap.current.t < 320 && Math.hypot(e.clientX - tap.current.x, e.clientY - tap.current.y) < 30) { zoomAt(e.clientX, e.clientY, tf.s > 1 ? 1 : 2.6); tap.current.t = 0; }
+          else tap.current = { t: now, x: e.clientX, y: e.clientY };
+        }
+      }}
+      onPointerCancel={(e) => { pts.current.delete(e.pointerId); pinch.current = null; setBusy(false); }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={phSrc(src, 1080)} srcSet={phSet(src)} sizes="100vw" alt="" draggable={false} decoding="async" className="pointer-events-none max-h-full max-w-full object-contain select-none" style={{ transform: `translate3d(${tf.x}px,${tf.y}px,0) scale(${tf.s})`, transition: busy ? "none" : "transform 220ms cubic-bezier(.2,.7,.2,1)" }} />
+    </div>
+  );
+}
+
+function Viewer({ urls, start, onClose }: { urls: string[]; start: number; onClose: () => void }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(start);
+  const [zoomed, setZoomed] = useState(false);
+  const go = useCallback((n: number) => {
+    const el = rail.current;
+    if (el) el.scrollTo({ left: Math.min(urls.length - 1, Math.max(0, n)) * el.clientWidth, behavior: "smooth" });
+  }, [urls.length]);
+  useEffect(() => { const el = rail.current; if (el) el.scrollLeft = start * el.clientWidth; }, [start]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); else if (e.key === "ArrowRight") go(i + 1); else if (e.key === "ArrowLeft") go(i - 1); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [i, go, onClose]);
+  useEffect(() => { // neighbours are ready before you get to them
+    [i - 1, i + 1].forEach((k) => { const u = urls[k]; if (u) { const im = new Image(); im.src = phSrc(u, 1080); } });
+  }, [i, urls]);
+  return (
+    <div className="po-viewer-in fixed inset-0 z-[500] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label="Photos" dir="ltr" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center justify-between px-4 py-3">
+        <span className="text-sm tabular-nums opacity-70">{i + 1} / {urls.length}</span>
+        <button type="button" aria-label="×" onClick={onClose} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-2xl transition-colors hover:bg-white/20">×</button>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={rail}
+          className={`no-scrollbar flex h-full snap-x snap-mandatory overscroll-contain ${zoomed ? "overflow-x-hidden" : "overflow-x-auto"}`}
+          onScroll={(e) => { const el = e.currentTarget; const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (n !== i) { setI(n); setZoomed(false); } }}
+        >
+          {urls.map((u, k) => <ZoomSlide key={u} src={u} active={k === i} onZoomed={setZoomed} />)}
+        </div>
+        {i > 0 && <button type="button" aria-label="‹" onClick={() => go(i - 1)} className="absolute start-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/15 text-2xl backdrop-blur transition-colors hover:bg-white/30 sm:flex">‹</button>}
+        {i < urls.length - 1 && <button type="button" aria-label="›" onClick={() => go(i + 1)} className="absolute end-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/15 text-2xl backdrop-blur transition-colors hover:bg-white/30 sm:flex">›</button>}
+      </div>
+      <div className="no-scrollbar flex shrink-0 justify-center gap-2 overflow-x-auto px-4 py-3">
+        {urls.map((u, k) => (
+          <button key={u} type="button" onClick={() => go(k)} aria-label={String(k + 1)} className={`h-16 w-12 shrink-0 cursor-pointer overflow-hidden rounded bg-white transition-opacity ${k === i ? "opacity-100 ring-2 ring-white" : "opacity-50 hover:opacity-80"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={phSrc(u, 640)} alt="" draggable={false} className="h-full w-full object-contain" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const GEN: Record<string, number> = { front: 0, back: 1, model: 2, side: 3, shoulder: 1, chest: 2, iraq: 3, logo: 0, panel: 1, tag: 2, cuffs: 3, hem: 0, collar: 1, zip: 2 };
 const SLIDE_MS = 650;
@@ -251,6 +390,7 @@ export default function Iraq90({
   const rtl = lang !== "en";
   const [slide, setSlide] = useState(0);
   const [open, setOpen] = useState(false);
+  const [viewAt, setViewAt] = useState<string | null>(null);
   const sizes = product.sizes;
   const [help, setHelp] = useState(false);
   const [hCm, setHCm] = useState("");
@@ -300,7 +440,8 @@ export default function Iraq90({
       if (el.offsetParent === null) return false; // hidden (mobile layout)
       const sc = scroller();
       const top = sc ? sc.getBoundingClientRect().top : 0;
-      return Math.abs(el.getBoundingClientRect().top - top) < 4;
+      const bar = document.querySelector<HTMLElement>("[data-top-timer]");
+      return Math.abs(el.getBoundingClientRect().top - top - (bar?.offsetHeight ?? 0)) < 4;
     };
     const can = (d: number) => (d > 0 ? slideRef.current < N - 1 : slideRef.current > 0);
     const step = (d: number) => { lock(); setSlide((i) => Math.min(N - 1, Math.max(0, i + d))); };
@@ -367,7 +508,15 @@ export default function Iraq90({
 
   const uniq = jacket ? ["front", "back", "model", "side"].map(ph) : Array.from(new Set(gal));
   const g = (i: number) => (uniq.length ? uniq[i % uniq.length] : "");
-  const closeUps = jacket ? ["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map(ph) : gal.slice(0, 8);
+  const closeUps0 = jacket ? ["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map(ph) : gal.slice(0, 8);
+  const closeUps = closeUps0;
+  const vlist = Array.from(new Set([...uniq, ...closeUps])).filter(Boolean);
+  const [openViewer] = useState(() => (src: string) => setViewAt(src));
+  // Decode every photo ahead of time so a page that slides in (or a fast swipe) never shows a blank frame.
+  useEffect(() => {
+    vlist.forEach((u) => { const im = new Image(); im.src = phSrc(u); im.decode?.().catch(() => {}); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vlist.join("|")]);
 
   const priceCard = (
     <div>
@@ -450,6 +599,7 @@ export default function Iraq90({
   );
 
   return (
+    <ViewerCtx.Provider value={openViewer}>
     <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-x-clip bg-[#f3f3f1] text-[#0d0d0d]">
       {/* top bar */}
       <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-5 @3xl:px-10">
@@ -527,7 +677,7 @@ export default function Iraq90({
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2 @3xl:grid-cols-4">
           {closeUps.map((u, i) => (
-            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph src={u} className="h-full w-full object-contain" /></div>
+            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph lazy src={u} className="h-full w-full object-contain" /></div>
           ))}
         </div>
       </section>
@@ -579,6 +729,8 @@ export default function Iraq90({
       </div>
       {over && <p className="sticky bottom-20 z-30 mx-3 bg-[#7a1f1f] px-4 py-2 text-center text-xs font-semibold text-white @3xl:mx-10 @3xl:w-[36rem]">{t.ended}</p>}
 
+      {viewAt !== null && vlist.length > 0 && <Viewer urls={vlist} start={Math.max(0, vlist.indexOf(viewAt))} onClose={() => setViewAt(null)} />}
+
       {/* order drawer */}
       {open && (
         <div className="fixed inset-0 z-[400] flex justify-end bg-black/50" role="dialog" aria-modal="true" aria-label={t.panelTitle} onClick={() => setOpen(false)}>
@@ -593,5 +745,6 @@ export default function Iraq90({
         </div>
       )}
     </div>
+    </ViewerCtx.Provider>
   );
 }

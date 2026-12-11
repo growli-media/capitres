@@ -855,4 +855,8 @@ body.admin-font-inter {
 }
 
 /* Pre-order drop page: photos slide right to left. */
-.po-marquee-wrap { -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
+@keyframes po-viewer-in { from { opacity: 0 } to { opacity: 1 } }
+.po-viewer-in { animation: po-viewer-in 180ms ease-out both; }
+
+/* While the welcome is playing, the real timer waits for the flying clock. */
+[data-intro="on"] [data-timer-target] { opacity: 0; }
