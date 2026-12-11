@@ -24,7 +24,7 @@ const C: Record<OfferLang, Copy> = {
   ar: {
     tag: "دعوة خاصة", first: "لأول ٥٠ حجز", heroSub: "الحجز المسبق مفتوح لساعة وحدة.",
     storyTitle: "نفس جاكيت التأهل. بقصّة أعرض.",
-    storyBody: "Oversized Boxy بكتف نازل ويياقة Funnel عالية ١٠٫٥ سم. نايلون تفتا 180–210 GSM مصبوغ بعد الخياطة، وبطانة Bemberg سودة بملمس بارد.",
+    storyBody: "قصّة Oversized Boxy بكتف نازل ويياقة Funnel عالية بطول ١٠٫٥ سم. من نايلون تفتا 180–210 GSM مصبوغ بعد الخياطة، ببطانة Bemberg سودة ملمسها بارد على الجلد.",
     slogan: "احنا هيچي، احنا العراق", sloganSub: "",
     detailsTitle: "التفاصيل",
     details: [
@@ -37,10 +37,10 @@ const C: Record<OfferLang, Copy> = {
     reserve: "احجز قطعتك · قياس", reserveNote: "أصحاب الحجز يستلمون أول دفعة.",
     close: "من قريب", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
-      ["القماش", "نايلون تفتا ١٠٠٪، 180–210 GSM، مصبوغ بعد الخياطة"],
-      ["البطانة", "Bemberg (Cupro) سودة، وجيب داخلي"],
-      ["السحّاب", "يفتح من الطرفين، أسود مطفي، وفوقه غطاء كامل بكبسات مخفية"],
-      ["القصّة", "Oversized Boxy، الكتف نازل، للشباب والبنات"],
+      ["القماش", "نايلون تفتا ١٠٠٪، وزنه 180–210 GSM، ومصبوغ بعد الخياطة"],
+      ["البطانة", "Bemberg (Cupro) سودة، مع جيب داخلي"],
+      ["السحّاب", "يفتح من الطرفين، أسود مطفي، ويغطيه غطاء كامل بكبسات مخفية"],
+      ["القصّة", "Oversized Boxy بكتف نازل، للشباب والبنات"],
     ],
     guide: "SIZE GUIDE (CM)",
     guideRows: [["عرض الصدر", ["60", "64", "68", "72"]], ["الطول", ["66", "68", "70", "72"]], ["الكم", ["82", "83.5", "85", "86.5"]]],
@@ -53,12 +53,12 @@ const C: Record<OfferLang, Copy> = {
   en: {
     tag: "Private invite", first: "First 50 bookings", heroSub: "Pre-order is open for one hour only.",
     storyTitle: "The qualifier jacket, cut wider.",
-    storyBody: "Oversized boxy fit with a dropped shoulder and a 10.5 cm high funnel collar. 180–210 GSM taffeta nylon, piece-dyed after sewing, lined in black Bemberg with a cool hand-feel.",
+    storyBody: "An oversized boxy fit with dropped shoulders and a tall 10.5 cm funnel collar. Made from 180–210 GSM taffeta nylon, piece-dyed after sewing, and lined in black Bemberg that feels cool against the skin.",
     slogan: "That's how we are. We are Iraq.", sloganSub: "",
     detailsTitle: "Details",
     details: [
-      ["Shoulders", "Three cut-and-sewn panels, not printed. Red 13 cm and white 11 cm at a 45° angle."],
-      ["Logo & 90s", "Satin-stitch C on the chest, and 90s embroidered on the back of the collar."],
+      ["Shoulders", "Three cut-and-sewn panels, never printed. Red at 13 cm and white at 11 cm, set at a 45° angle."],
+      ["Logo & 90s", "A satin-stitch C on the chest, and 90s embroidered on the back of the collar."],
       ["Back", "IRAQ in sewn twill letters with embroidered edges."],
       ["Cuffs & hem", "Gathered cuffs with three rows of elastic, and a black cord lock at the hem."],
     ],
@@ -67,9 +67,9 @@ const C: Record<OfferLang, Copy> = {
     close: "Close-up", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
       ["Fabric", "100% taffeta nylon, 180–210 GSM, piece-dyed after sewing"],
-      ["Lining", "Black Bemberg (Cupro), with an inside pocket"],
-      ["Zip", "Two-way, matte black, with a full storm flap and hidden snaps"],
-      ["Fit", "Oversized boxy, dropped shoulder, for men and women"],
+      ["Lining", "Black Bemberg (cupro) with an inside pocket"],
+      ["Zip", "Two-way, matte black, under a full storm flap with hidden snaps"],
+      ["Fit", "Oversized boxy with dropped shoulders, made for men and women"],
     ],
     guide: "SIZE GUIDE (CM)",
     guideRows: [["Chest width", ["60", "64", "68", "72"]], ["Length", ["66", "68", "70", "72"]], ["Sleeve", ["82", "83.5", "85", "86.5"]]],
@@ -82,7 +82,7 @@ const C: Record<OfferLang, Copy> = {
   ku: {
     tag: "بانگهێشتی تایبەت", first: "بۆ یەکەمین ٥٠ حەجز", heroSub: "پێشحەجز تەنها بۆ یەک کاتژمێر کراوەیە.",
     storyTitle: "هەمان جاکێتی کوالیفایەر. بە بڕینێکی فراوانتر.",
-    storyBody: "Oversized Boxy بە شانی کەوتوو و یاقەی بەرزی Funnel بە ١٠.٥ سم. نایلۆنی تافتا 180–210 GSM، دوای دروومان ڕەنگکراوە، و بەتانییەکی ڕەشی Bemberg بە هەستێکی ساردەوە.",
+    storyBody: "بڕینی Oversized Boxy بە شانی کەوتوو و یاقەی بەرزی Funnel بە درێژی ١٠.٥ سم. لە نایلۆنی تافتای 180–210 GSM دروستکراوە و دوای دروومان ڕەنگکراوە، بە بەتانییەکی ڕەشی Bemberg کە لەسەر پێست ساردە.",
     slogan: "ئێمە ئاوایین، ئێمە عێراقین", sloganSub: "",
     detailsTitle: "وردەکارییەکان",
     details: [
@@ -139,7 +139,7 @@ function Marquee({ urls, className = "" }: { urls: string[]; className?: string 
   let list = urls;
   while (list.length < 6) list = list.concat(urls);
   return (
-    <div dir="ltr" className={`overflow-hidden ${className}`}>
+    <div dir="ltr" className={`po-marquee-wrap overflow-hidden ${className}`}>
       <div className="po-marquee flex h-full w-max gap-4">
         {[...list, ...list].map((u, i) => <Ph key={i} eager={i < 6} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
       </div>
