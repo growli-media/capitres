@@ -720,14 +720,14 @@ export default function Iraq90({
       </section>
 
       {/* bottom bar */}
-      <div role="timer" aria-live="off" className="sticky bottom-3 z-30 mx-3 mb-3 flex items-center gap-4 bg-[#111] px-5 py-3 text-white shadow-2xl @3xl:mx-10 @3xl:ms-auto @3xl:w-[36rem]" dir="ltr">
+      <div role="timer" aria-live="off" className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-3 mb-3 flex transform-gpu items-center gap-4 bg-[#111] px-5 py-3 text-white shadow-2xl [backface-visibility:hidden] [will-change:transform] @3xl:mx-10 @3xl:ms-auto @3xl:w-[36rem]" dir="ltr">
         <span className="hidden min-w-0 flex-1 truncate text-xs opacity-70 @3xl:block" dir={rtl ? "rtl" : "ltr"}>{jacket ? t.colours : ""}</span>
         <span className="hidden h-px w-24 bg-white/25 @3xl:block"><span className="block h-px bg-[#b5121b] transition-all duration-700" style={{ width: `${((slide + 1) / N) * 100}%` }} /></span>
         <span dir="ltr" className="hidden gap-1 text-xs tabular-nums opacity-60 @3xl:flex"><span>{pad(slide + 1)}</span><span>/</span><span>{pad(N)}</span></span>
         <span className="ms-auto text-xl leading-none font-black tabular-nums @3xl:ms-0">{over ? "00:00:00" : `${pad(h)}:${pad(m)}:${pad(s)}`}</span>
         <button type="button" disabled={over} onClick={() => setOpen(true)} className="h-10 cursor-pointer bg-[#b5121b] px-5 text-sm font-bold text-white transition-colors hover:bg-[#8f0e15] disabled:opacity-50">{t.reserveShort}</button>
       </div>
-      {over && <p className="sticky bottom-20 z-30 mx-3 bg-[#7a1f1f] px-4 py-2 text-center text-xs font-semibold text-white @3xl:mx-10 @3xl:w-[36rem]">{t.ended}</p>}
+      {over && <p className="sticky bottom-[5.5rem] z-30 mx-3 bg-[#7a1f1f] px-4 py-2 text-center text-xs font-semibold text-white @3xl:mx-10 @3xl:w-[36rem]">{t.ended}</p>}
 
       {viewAt !== null && vlist.length > 0 && <Viewer urls={vlist} start={Math.max(0, vlist.indexOf(viewAt))} onClose={() => setViewAt(null)} />}
 
