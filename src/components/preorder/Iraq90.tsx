@@ -126,15 +126,6 @@ function Ph({ src, className = "", style, eager = false }: { src: string; classN
   return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none mix-blend-multiply ${className}`} style={style} />;
 }
 
-/** A hard-edged crop of a big photo, like the cut-off panels in the design. */
-function Crop({ src, className, img }: { src: string; className: string; img: string }) {
-  return (
-    <div className={`absolute overflow-hidden ${className}`}>
-      <Ph eager src={src} className={`absolute max-w-none ${img}`} />
-    </div>
-  );
-}
-
 const GEN: Record<string, number> = { front: 0, back: 1, model: 2, side: 3, shoulder: 1, chest: 2, iraq: 3, logo: 0, panel: 1, tag: 2, cuffs: 3, hem: 0, collar: 1, zip: 2 };
 const SLIDE_MS = 650;
 const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -260,14 +251,13 @@ export default function Iraq90({
       className="absolute inset-0 overflow-hidden bg-[#f3f3f1]"
       style={{ transform: i <= slide ? "translate3d(0,0,0)" : swipe ? "translate3d(0,100%,0)" : `translate3d(${rtl ? -100 : 100}%,0,0)`, transition: `transform ${SLIDE_MS}ms ${EASE}`, willChange: "transform" }}
     >
-      {jacket && <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase">{ghost}</p>}
       {children}
     </div>
   );
   const go = (d: number) => setSlide((i) => (i + d + N) % N);
   const title = jacket ? "IRAQ '90 V2 JACKET" : product.title[lang];
 
-  const uniq = Array.from(new Set(gal));
+  const uniq = jacket ? ["front", "back", "model", "side"].map(ph) : Array.from(new Set(gal));
   const g = (i: number) => (uniq.length ? uniq[i % uniq.length] : "");
   const pieces = jacket ? ["logo", "panel", "tag", "iraq"].map(ph) : gal.slice(0, 4);
   const closeUps = jacket ? ["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map(ph) : gal.slice(0, 8);
@@ -336,51 +326,17 @@ export default function Iraq90({
       <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-5 @3xl:px-10">
         <div className="flex items-center gap-3">
           <span className="bg-[#b5121b] px-3 py-1.5 text-xs font-bold text-white">{t.tag}</span>
-          <span className="hidden bg-white/85 px-2 py-1 text-xs @sm:inline">{t.first}</span>
+          <span className="hidden bg-white/85 px-2 py-1 text-xs @xl:inline">{t.first}</span>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-black.svg" alt="Capitres" className="h-3.5 w-auto" />
       </div>
 
       {/* ghost title */}
-      {jacket && <p aria-hidden dir="ltr" className="pointer-events-none absolute inset-x-0 top-20 overflow-hidden text-center text-[clamp(4rem,19cqw,19rem)] leading-none font-black tracking-tighter whitespace-nowrap text-black/[0.07] uppercase @3xl:hidden">
-        {ghost}
-      </p>}
 
       {/* DESKTOP: slideshow */}
       <section ref={secRef} className="relative hidden h-[44rem] overflow-hidden @3xl:block" style={{ height: "max(44rem, 100dvh)" }}>
         <div className="absolute inset-0">
-          {jacket ? (<>
-          {/* 1 hero */}
-          {panel(0, <>
-            <Ph eager src={ph("front")} className="absolute bottom-0 end-[6%] h-[118%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
-            <Ph eager src={ph("back")} className="absolute bottom-0 end-[42%] h-[88%] w-auto max-w-none" style={{ transform: "translateY(18%)" }} />
-            <Crop src={ph("side")} className="start-0 top-0 h-full w-[24%]" img="start-[-62%] top-[-38%] h-[190%] w-auto" />
-            <div className="absolute bottom-40 end-10">
-              <p className="text-[clamp(2.2rem,5cqw,4rem)] leading-none font-black text-black/25 uppercase" dir="ltr">{ghost}</p>
-              <p className="mt-2 text-base opacity-70">{t.heroSub}</p>
-            </div>
-          </>)}
-          {/* 2 story */}
-          {panel(1, <>
-            <Ph eager src={ph("model")} className="absolute bottom-0 end-[22%] h-[80%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
-            <Ph eager src={ph("back")} className="absolute bottom-0 start-[-6%] h-[82%] w-auto max-w-none" style={{ transform: "translateY(14%)" }} />
-            <Crop src={ph("shoulder")} className="end-0 top-0 h-full w-[36%]" img="end-[-10%] top-[-6%] h-[140%] w-auto" />
-            <div className="absolute start-[27%] top-[28%] w-[24%] min-w-[19rem]">{story}</div>
-          </>)}
-          {/* 3 details */}
-          {panel(2, <>
-            <Crop src={ph("chest")} className="end-0 top-0 h-full w-[38%]" img="end-[-8%] top-[-4%] h-[130%] w-auto" />
-            <Ph eager src={ph("front")} className="absolute start-[0%] bottom-0 h-[104%] w-auto max-w-none" style={{ transform: "translateY(8%)" }} />
-            <div className="absolute start-[26%] top-[16%] w-[40%] min-w-[22rem]">{detailList}</div>
-          </>)}
-          {/* 4 product */}
-          {panel(3, <>
-            <Crop src={ph("iraq")} className="end-0 top-0 h-full w-[40%]" img="end-[-20%] top-[-5%] h-[125%] w-auto" />
-            <Ph eager src={ph("model")} className="absolute bottom-0 end-[26%] h-[96%] w-auto max-w-none" style={{ transform: "translateY(10%)" }} />
-            <div className="absolute start-[7%] top-[12%] w-[31%] min-w-[19rem]">{priceCard}</div>
-          </>)}
-          </>) : (<>
           {/* Regular products: every photo is shown whole (never cropped, never stacked on another), whatever the window size. */}
           {panel(0, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(14rem,0.8fr)_1.6fr] items-center gap-8 px-[5%] pt-20 pb-36">
             <div className="min-w-0">
@@ -406,7 +362,6 @@ export default function Iraq90({
             <div className="h-full min-h-0"><Ph eager src={g(0)} className="h-full w-full object-contain" /></div>
             <div className="h-full min-h-0"><Ph eager src={g(2)} className="h-full w-full object-contain" /></div>
           </div>)}
-          </>)}
         </div>
         <div className="absolute start-10 bottom-10 z-20 flex gap-3" dir="ltr">
           {swipe ? (
@@ -425,23 +380,16 @@ export default function Iraq90({
 
       {/* MOBILE: stacked */}
       <section className="relative pt-16 @3xl:hidden">
-        {jacket ? (
-          <div className="relative mx-auto h-[30rem] overflow-hidden">
-            <Ph eager src={ph("front")} className="absolute start-1/2 top-[-4%] h-[118%] w-auto max-w-none -translate-x-1/2 rtl:translate-x-1/2" />
-          </div>
-        ) : (
           <div className={`mx-auto grid h-[min(34rem,78svh)] gap-2 px-3 ${uniq.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {uniq.slice(0, 2).map((u, i) => <div key={i} className="h-full min-h-0"><Ph eager src={u} className="h-full w-full object-contain" /></div>)}
           </div>
-        )}
+
         <div className="px-5">
           <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr">{ghost}</p>
           <p className="mt-2 text-sm opacity-70">{t.heroSub}</p>
         </div>
         <div className="mt-10 px-5">{story}</div>
-        {jacket
-          ? <div className="mx-auto mt-6 h-80 overflow-hidden"><Ph src={ph("shoulder")} className="mx-auto h-[130%] w-auto max-w-none" /></div>
-          : uniq.length > 2 && <div className="mx-auto mt-6 h-[min(30rem,70svh)] px-3"><Ph src={g(2)} className="h-full w-full object-contain" /></div>}
+        {uniq.length > 2 && <div className="mx-auto mt-6 h-[min(30rem,70svh)] px-3"><Ph src={g(2)} className="h-full w-full object-contain" /></div>}
         <div className="mt-8 px-5">{detailList}</div>
         <div className="mt-10 px-5">{priceCard}</div>
       </section>

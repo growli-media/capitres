@@ -361,7 +361,7 @@ function Offer({
     };
     return (
       <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-hidden bg-[#8FC7EF] text-[#0B1620]">
-        <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,26cqw,13rem)] leading-[1] font-black tracking-[-0.05em] whitespace-nowrap uppercase opacity-[0.08] select-none" style={anim("po-fade", 200, 1400)}>{who}</p>
+        <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-16 overflow-hidden text-center text-[clamp(4rem,26cqw,13rem)] leading-[1] font-black tracking-[-0.05em] whitespace-nowrap uppercase text-[#0B1620]/[0.07] select-none" style={anim("po-fade", 200, 1400)}>{who}</p>
         <div className="relative z-10 mx-auto max-w-[1000px] px-5 pt-6 pb-12 @3xl:px-10 @3xl:pt-10">
           <div className="flex items-center justify-between" style={anim("po-fade", 100, 700)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
