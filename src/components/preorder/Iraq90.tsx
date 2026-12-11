@@ -126,11 +126,16 @@ const SKIN: Skin = {
   strong: "text-[#b5121b]",
 };
 
-/** Photo with a white studio background: multiply lets the panel colour show through. */
+/** Uploaded photos (https) are served through the site's image optimiser at a size that fits the screen, so a phone never
+ * downloads a full-size original. Photos that ship with the site (/drop/...) are already small and stay as they are. */
+const WIDTHS = [640, 828, 1080, 1920];
+const optimised = (src: string, w: number) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
+
 const Ph = memo(function Ph({ src, className = "", style, eager = false, flat = false }: { src: string; className?: string; style?: React.CSSProperties; eager?: boolean; /** Skip the per-photo blend (the parent blends once). */ flat?: boolean }) {
   if (!src) return null;
+  const remote = src.startsWith("https://");
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
+  return <img src={remote ? optimised(src, 828) : src} srcSet={remote ? WIDTHS.map((w) => `${optimised(src, w)} ${w}w`).join(", ") : undefined} sizes={remote ? "(min-width: 1024px) 45vw, 90vw" : undefined} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" draggable={false} className={`pointer-events-none select-none ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
 });
 
 /** Photos slide slowly from right to left in a loop, and can be swiped (touch), dragged (mouse), scrolled sideways or moved
