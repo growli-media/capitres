@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { createContext, memo, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import OrderPanel, { type Skin } from "./OrderPanel";
 import type { OfferLang, OfferProduct } from "./types";
 import { IRAQ90_SLUG } from "./iraq90-config";
@@ -144,7 +145,7 @@ const Ph = memo(function Ph({ src, className = "", style, lazy = false, flat = f
   if (!src) return null;
   const remote = src.startsWith("https://");
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={phSrc(src)} srcSet={phSet(src)} sizes={remote ? "(min-width: 1024px) 45vw, 90vw" : undefined} alt="" loading={lazy ? "lazy" : "eager"} decoding="async" draggable={false} onClick={view ? () => view(src) : undefined} className={`select-none ${view ? "pointer-events-auto cursor-zoom-in" : "pointer-events-none"} ${flat ? "" : "mix-blend-multiply"} ${className}`} style={style} />;
+  return <img src={phSrc(src)} srcSet={phSet(src)} sizes={remote ? "(min-width: 1024px) 45vw, 90vw" : undefined} alt="" loading={lazy ? "lazy" : "eager"} decoding="async" draggable={false} onClick={view ? () => view(src) : undefined} className={`select-none ${view ? "pointer-events-auto cursor-zoom-in" : "pointer-events-none"} ${flat ? "" : "@3xl:mix-blend-multiply"} ${className}`} style={style} />;
 });
 
 /** Photos slide slowly from right to left in a loop, and can be swiped (touch), dragged (mouse), scrolled sideways or moved
@@ -170,10 +171,13 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
     const kids = el.firstElementChild?.children;
     if (!kids) return;
     const period = () => (kids[n] ? (kids[n] as HTMLElement).offsetLeft - (kids[0] as HTMLElement).offsetLeft : 0);
-    let raf = 0, last = 0, pos = 0, set = -1, ready = false;
+    let raf = 0, last = 0, pos = 0, set = -1, ready = false, seen = true;
+    const io = new IntersectionObserver(([en]) => { seen = en.isIntersecting; });
+    io.observe(el);
     const tick = (t: number) => {
       const dt = last ? Math.min(64, t - last) : 16;
       last = t;
+      if (!seen) { raf = requestAnimationFrame(tick); return; }
       const P = period();
       if (P > 0) {
         if (!ready) {
@@ -192,7 +196,7 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer.current); };
+    return () => { io.disconnect(); cancelAnimationFrame(raf); window.clearTimeout(timer.current); };
   }, [many, n]);
 
   const hold = (ms = 2800) => {
@@ -214,7 +218,7 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
         ref={ref}
         dir="ltr"
         data-hscroll
-        className="no-scrollbar h-full touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden overscroll-x-contain mix-blend-multiply"
+        className="no-scrollbar h-full touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden overscroll-x-contain @3xl:mix-blend-multiply"
         onPointerDown={(e) => { hold(); moved.current = false; if (e.pointerType === "mouse") drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, on: false }; }}
         onPointerMove={(e) => {
           const d = drag.current;
@@ -390,6 +394,7 @@ export default function Iraq90({
   const rtl = lang !== "en";
   const [slide, setSlide] = useState(0);
   const [open, setOpen] = useState(false);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [viewAt, setViewAt] = useState<string | null>(null);
   const sizes = product.sizes;
   const [help, setHelp] = useState(false);
@@ -600,7 +605,7 @@ export default function Iraq90({
 
   return (
     <ViewerCtx.Provider value={openViewer}>
-    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-x-clip bg-[#f3f3f1] text-[#0d0d0d]">
+    <div key={replayKey} dir={rtl ? "rtl" : "ltr"} lang={lang} className="site-font po-root @container relative min-h-full w-full overflow-x-clip bg-white @3xl:bg-[#f3f3f1] text-[#0d0d0d]">
       {/* top bar */}
       <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-5 @3xl:px-10">
         <div className="flex items-center gap-3">
@@ -719,15 +724,20 @@ export default function Iraq90({
         <img src="/brand/logo-black.svg" alt="Capitres" className="mx-auto mt-8 h-3.5 w-auto" />
       </section>
 
-      {/* bottom bar */}
-      <div role="timer" aria-live="off" className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-3 mb-3 flex transform-gpu items-center gap-4 bg-[#111] px-5 py-3 text-white shadow-2xl [backface-visibility:hidden] [will-change:transform] @3xl:mx-10 @3xl:ms-auto @3xl:w-[36rem]" dir="ltr">
-        <span className="hidden min-w-0 flex-1 truncate text-xs opacity-70 @3xl:block" dir={rtl ? "rtl" : "ltr"}>{jacket ? t.colours : ""}</span>
-        <span className="hidden h-px w-24 bg-white/25 @3xl:block"><span className="block h-px bg-[#b5121b] transition-all duration-700" style={{ width: `${((slide + 1) / N) * 100}%` }} /></span>
-        <span dir="ltr" className="hidden gap-1 text-xs tabular-nums opacity-60 @3xl:flex"><span>{pad(slide + 1)}</span><span>/</span><span>{pad(N)}</span></span>
-        <span className="ms-auto text-xl leading-none font-black tabular-nums @3xl:ms-0">{over ? "00:00:00" : `${pad(h)}:${pad(m)}:${pad(s)}`}</span>
-        <button type="button" disabled={over} onClick={() => setOpen(true)} className="h-10 cursor-pointer bg-[#b5121b] px-5 text-sm font-bold text-white transition-colors hover:bg-[#8f0e15] disabled:opacity-50">{t.reserveShort}</button>
-      </div>
-      {over && <p className="sticky bottom-[5.5rem] z-30 mx-3 bg-[#7a1f1f] px-4 py-2 text-center text-xs font-semibold text-white @3xl:mx-10 @3xl:w-[36rem]">{t.ended}</p>}
+      {/* bottom bar: a real fixed bar outside the scrolling page (rendered on the body), so fast scrolling can never move or clip it */}
+      {mounted && createPortal(
+        <div dir="ltr" className="site-font pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-[320] flex flex-col gap-2 md:inset-x-auto md:end-10 md:w-[36rem]">
+          {over && <p className="pointer-events-auto bg-[#7a1f1f] px-4 py-2 text-center text-xs font-semibold text-white" dir={rtl ? "rtl" : "ltr"}>{t.ended}</p>}
+          <div role="timer" aria-live="off" className="pointer-events-auto flex items-center gap-4 bg-[#111] px-5 py-3 text-white shadow-lg">
+            <span className="hidden min-w-0 flex-1 truncate text-xs opacity-70 md:block" dir={rtl ? "rtl" : "ltr"}>{jacket ? t.colours : ""}</span>
+            <span className="hidden h-px w-24 bg-white/25 md:block"><span className="block h-px bg-[#b5121b] transition-all duration-700" style={{ width: `${((slide + 1) / N) * 100}%` }} /></span>
+            <span dir="ltr" className="hidden gap-1 text-xs tabular-nums opacity-60 md:flex"><span>{pad(slide + 1)}</span><span>/</span><span>{pad(N)}</span></span>
+            <span className="ms-auto text-xl leading-none font-black tabular-nums md:ms-0">{over ? "00:00:00" : `${pad(h)}:${pad(m)}:${pad(s)}`}</span>
+            <button type="button" disabled={over} onClick={() => setOpen(true)} className="h-10 cursor-pointer bg-[#b5121b] px-5 text-sm font-bold text-white transition-colors hover:bg-[#8f0e15] disabled:opacity-50">{t.reserveShort}</button>
+          </div>
+        </div>,
+        document.body,
+      )}
 
       {viewAt !== null && vlist.length > 0 && <Viewer urls={vlist} start={Math.max(0, vlist.indexOf(viewAt))} onClose={() => setViewAt(null)} />}
 
