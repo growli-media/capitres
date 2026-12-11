@@ -4,8 +4,9 @@ import { catalog } from "@/lib/catalog";
 import PrivateOffer from "@/components/preorder/PrivateOffer";
 import ApplyOfferCode from "@/components/preorder/ApplyOfferCode";
 import { toOfferProduct } from "@/components/preorder/offer-product";
+import { IRAQ90_SESSION_SECONDS } from "@/components/preorder/iraq90-config";
 import type { OfferLang } from "@/components/preorder/types";
-import { getPreorderLink, isLinkOpen, recordOpened } from "@/lib/preorder/store";
+import { getPreorderLink, isLinkOpen, recordOpened, secondsLeft } from "@/lib/preorder/store";
 
 export const metadata: Metadata = { title: "Capitres", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -48,7 +49,11 @@ export default async function PreOrderPage({
     );
   }
 
+  // The countdown belongs to the link, not the browser: it starts the first time the link is opened and keeps running
+  // whoever opens it again, on any phone.
+  const opened = got?.opened ? got.openedAt : null;
   if (!got?.opened) await recordOpened(live.code).catch(() => {});
+  const leftSecs = secondsLeft(opened, live.expiresAt, live.design === "iraq90" || live.design === "iraq90swipe" ? IRAQ90_SESSION_SECONDS : 2 * 60 * 60);
   const pageLang = (["en", "ar", "ku"].includes(locale) ? locale : live.lang) as OfferLang;
 
   return (
@@ -64,6 +69,7 @@ export default async function PreOrderPage({
           deposit={live.deposit}
           maxQty={live.maxQty}
           code={live.code}
+          secondsLeft={leftSecs}
           lang={pageLang}
           href={`/${pageLang}/products/${product.slug}`}
         />

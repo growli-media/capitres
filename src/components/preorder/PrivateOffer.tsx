@@ -87,24 +87,17 @@ const SESSION_SECONDS = 2 * 60 * 60;
 
 /** Seconds left of the two-hour session. On a real customer link (`persist`) the deadline is saved in the browser, so a
  * refresh keeps counting instead of starting over. In the admin preview it restarts every time you press Replay. */
-function useSessionTimer(code: string, persist: boolean, resetKey: number, seconds: number = SESSION_SECONDS) {
-  const [left, setLeft] = useState(seconds);
+function useSessionTimer(resetKey: number, seconds: number = SESSION_SECONDS, fixedLeft?: number) {
+  const [left, setLeft] = useState(fixedLeft ?? seconds);
   useEffect(() => {
-    const key = `capitres-offer-${code}`;
-    let deadline = Date.now() + seconds * 1000;
-    if (persist) {
-      try {
-        const saved = Number(localStorage.getItem(key));
-        if (saved > 0) deadline = saved;
-        else localStorage.setItem(key, String(deadline));
-      } catch {
-        // private mode: the timer still works for this visit
-      }
-    }
-    const tick = () => setLeft(Math.min(seconds, Math.max(0, Math.round((deadline - Date.now()) / 1000))));
+    // A real link brings the seconds left from the server (counted from the first time the link was opened); the admin
+    // preview just counts down from the full length and restarts on Replay.
+    const deadline = Date.now() + (fixedLeft ?? seconds) * 1000;
+    const tick = () => setLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)));
+    const first = setTimeout(tick, 0);
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [code, persist, resetKey, seconds]);
+    return () => { clearTimeout(first); clearInterval(id); };
+  }, [resetKey, seconds, fixedLeft]);
   return left;
 }
 
@@ -172,16 +165,16 @@ function Intro({ lang, who, title, hours, left, accent, onDone }: { lang: OfferL
       <div ref={veil} className="absolute inset-0 bg-black" />
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img data-fade src="/brand/logo-white.svg" alt="Capitres" className="h-5 w-auto" style={anim("po-rise", 0, 520)} />
-        <div className="mt-9" style={anim("po-fade", 140, 420)}>
-          <div ref={clock} dir="ltr" className="flex origin-center items-center gap-3 text-4xl leading-none font-bold tabular-nums will-change-transform">
+        <img data-fade src="/brand/logo-white.svg" alt="Capitres" className="h-6 w-auto" style={anim("po-rise", 0, 520)} />
+        <div className="mt-12" style={anim("po-fade", 140, 420)}>
+          <div ref={clock} dir="ltr" className="flex origin-center items-center gap-[0.22em] text-[clamp(2.5rem,14vw,6rem)] leading-none font-black tabular-nums tracking-tight will-change-transform">
             <ClockIcon className="h-[1em] w-[1em]" />
             <span>{pad(h)}:{pad(m)}:{pad(s)}</span>
           </div>
         </div>
-        <div data-fade className="mt-7 flex flex-col items-center" style={anim("po-rise", 320, 520)}>
-          <p className="text-xl font-bold">{t.welcome(who)}</p>
-          <p className="mt-2 max-w-xs text-sm leading-relaxed opacity-70">{t.held(title, hours === 1 ? t.one : t.two)}</p>
+        <div data-fade className="mt-10 flex flex-col items-center" style={anim("po-rise", 320, 520)}>
+          <p className="text-2xl font-black tracking-tight">{t.welcome(who)}</p>
+          <p className="mt-3 max-w-xs text-base leading-relaxed opacity-70">{t.held(title, hours === 1 ? t.one : t.two)}</p>
         </div>
       </div>
     </div>
@@ -734,14 +727,15 @@ function Offer({
 
 /** The private customer page: the chosen look, with a two-hour timer pinned at the top that is visible from the first
  * moment. `stickyTop` keeps it clear of the phone preview's status bar. */
-export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Offer>, "timeLeft"> & { days?: number; stickyTop?: number }) {
-  const { days: _days, stickyTop = 0, ...rest } = props;
+export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Offer>, "timeLeft"> & { days?: number; stickyTop?: number; /** Seconds left of this link's countdown (from the server). */ secondsLeft?: number }) {
+  const { days: _days, stickyTop = 0, secondsLeft, ...rest0 } = props;
+  const rest = rest0;
   void _days; // the link's own validity (days) is a separate setting; the page timer is always two hours
   const t = T[rest.lang ?? "en"];
   const own = rest.design === "iraq90" || rest.design === "iraq90swipe";
-  const left = useSessionTimer(rest.code ?? "PREVIEW0000", !!rest.href, rest.replayKey ?? 0, own ? IRAQ90_SESSION_SECONDS : SESSION_SECONDS);
+  const left = useSessionTimer(rest.replayKey ?? 0, own ? IRAQ90_SESSION_SECONDS : SESSION_SECONDS, secondsLeft);
   // The welcome only runs on a real customer link, for the three main looks.
-  const wants = !!rest.href && (own || rest.design === "classic");
+  const wants = !!rest.href && (own || rest.design === "classic") && secondsLeft !== 0;
   const [intro, setIntro] = useState(wants);
   const done = useCallback(() => setIntro(false), []);
   const showIntro = intro;

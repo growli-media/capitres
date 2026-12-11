@@ -214,7 +214,7 @@ const Marquee = memo(function Marquee({ urls, className = "", arrows = false }: 
         ref={ref}
         dir="ltr"
         data-hscroll
-        className="no-scrollbar h-full touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain mix-blend-multiply"
+        className="no-scrollbar h-full touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden overscroll-x-contain mix-blend-multiply"
         onPointerDown={(e) => { hold(); moved.current = false; if (e.pointerType === "mouse") drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, on: false }; }}
         onPointerMove={(e) => {
           const d = drag.current;
@@ -454,10 +454,10 @@ export default function Iraq90({
       e.preventDefault();
       if (Math.abs(e.deltaY) >= 6) step(d);
     };
-    let y0 = 0, x0 = 0, done = false, side = false;
-    const onStart = (e: TouchEvent) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; done = false; side = !!(e.target as HTMLElement | null)?.closest?.("[data-hscroll]"); };
+    let y0 = 0, x0 = 0, done = false;
+    const onStart = (e: TouchEvent) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; done = false; };
     const onMove = (e: TouchEvent) => {
-      if (!atTop() || side) return;
+      if (!atTop()) return;
       const dy = y0 - e.touches[0].clientY;
       if (Math.abs(dy) < Math.abs(x0 - e.touches[0].clientX)) return;
       const d = dy > 0 ? 1 : -1;

@@ -68,19 +68,20 @@ const isLink = (p: unknown): p is PreorderLink =>
   !!p && typeof p === "object" && typeof (p as PreorderLink).code === "string" && isOfferDesign((p as PreorderLink).design);
 
 /** One link by its code, with its current state. Null when there is no such link. */
-export async function getPreorderLink(code: string): Promise<{ link: PreorderLink; closed: boolean; opened: boolean; ordered: boolean; orderRefs: string[] } | null> {
+export async function getPreorderLink(code: string): Promise<{ link: PreorderLink; closed: boolean; opened: boolean; /** When the customer first opened the link (ms), or null. */ openedAt: number | null; ordered: boolean; orderRefs: string[] } | null> {
   if (!/^[A-Za-z0-9]{12}$/.test(code)) return null;
   const rows = await sql<{ payload: unknown }[]>`
     select payload from records where kind = 'preorder-link' and payload->>'code' = ${code} limit 1`;
   const raw = rows[0]?.payload;
   if (!isLink(raw)) return null;
   const link: PreorderLink = { ...raw, deposit: typeof raw.deposit === "number" ? raw.deposit : 0 };
-  const ev = await sql<{ t: string; ref: string | null }[]>`
-    select payload->>'type' as t, payload->>'orderRef' as ref from records where kind = 'preorder-event' and payload->>'code' = ${code}`;
+  const ev = await sql<{ t: string; ref: string | null; at: Date }[]>`
+    select payload->>'type' as t, payload->>'orderRef' as ref, created_at as at from records where kind = 'preorder-event' and payload->>'code' = ${code}`;
   return {
     link,
     closed: ev.some((e) => e.t === "revoked"),
     opened: ev.some((e) => e.t === "opened"),
+    openedAt: ev.filter((e) => e.t === "opened").reduce<number | null>((m, e) => { const x = new Date(e.at).getTime(); return m === null || x < m ? x : m; }, null),
     ordered: ev.some((e) => e.t === "ordered"),
     orderRefs: ev.filter((e) => e.t === "ordered" && e.ref).map((e) => e.ref as string),
   };
@@ -89,6 +90,14 @@ export async function getPreorderLink(code: string): Promise<{ link: PreorderLin
 /** Marks a link as used. A link takes one order only. */
 export async function recordOrdered(code: string, orderRef: string): Promise<void> {
   await sql`insert into records (kind, payload) values ('preorder-event', ${jsonb({ code, type: "ordered", orderRef })})`;
+}
+
+/** Seconds left of a link's countdown: it starts the first time the link is opened (`openedAt`, null = now) and never runs
+ * past the link's own expiry. */
+export function secondsLeft(openedAt: number | null, expiresAt: string, sessionSeconds: number): number {
+  const now = Date.now();
+  const used = Math.floor((now - (openedAt ?? now)) / 1000);
+  return Math.max(0, Math.min(sessionSeconds - used, Math.floor((new Date(expiresAt).getTime() - now) / 1000)));
 }
 
 export async function recordOpened(code: string): Promise<void> {
