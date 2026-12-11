@@ -15,6 +15,7 @@ type Copy = {
   price: string; was: string; spots: string; size: string; pieceDetails: string; reserve: string; reserveNote: string;
   close: string; closeUp: string; team: string; teamRows: [string, string][];
   guide: string; guideRows: [string, string[]][]; guideNote: string;
+  suggest: string; suggestHeight: string; suggestWeight: string; suggestResult: string; suggestNote: string; delivery: string;
   colours: string; reserveShort: string; ended: string; held: string; of: string; iqd: string; panelTitle: string; closeBtn: string;
 };
 
@@ -24,7 +25,7 @@ const C: Record<OfferLang, Copy> = {
     tag: "دعوة خاصة", first: "لأول ٥٠ حجز", heroSub: "الحجز المسبق مفتوح لساعة وحدة.",
     storyTitle: "نفس جاكيت التأهل. بقصّة أعرض.",
     storyBody: "Oversized Boxy بكتف نازل ويياقة Funnel عالية ١٠٫٥ سم. نايلون تفتا 180–210 GSM مصبوغ بعد الخياطة، وبطانة Bemberg سودة بملمس بارد.",
-    slogan: "احنا هيچي، احنا العراق", sloganSub: "مكتوبة على الليبل الداخلي",
+    slogan: "احنا هيچي، احنا العراق", sloganSub: "",
     detailsTitle: "التفاصيل",
     details: [
       ["الأكتاف", "ثلاث قطع مقصوصة ومخيطة، مو طباعة. أحمر ١٣ سم وأبيض ١١ سم بزاوية ٤٥°."],
@@ -44,6 +45,8 @@ const C: Record<OfferLang, Copy> = {
     guide: "SIZE GUIDE (CM)",
     guideRows: [["عرض الصدر", ["60", "64", "68", "72"]], ["الطول", ["66", "68", "70", "72"]], ["الكم", ["82", "83.5", "85", "86.5"]]],
     guideNote: "القصّة واسعة. إذا تحبها مضبوطة، انزل قياس.",
+    suggest: "اقترح لي قياسي", suggestHeight: "الطول (سم)", suggestWeight: "الوزن (كغم)", suggestResult: "قياسك المقترح", suggestNote: "اقتراح تقريبي. القصّة واسعة.",
+    delivery: "التوصيل نهاية شهر ١٢. وإذا تأخر الاستلام أكثر من ذلك، يمكنك استرجاع مبلغك.",
     colours: "اللون: أسود · أحمر · أبيض", reserveShort: "احجز", ended: "انتهى الوقت. اطلب رابطاً جديداً.", held: "الحجز مفتوح", of: "/", iqd: "د.ع",
     panelTitle: "احجز قطعتك", closeBtn: "إغلاق",
   },
@@ -51,7 +54,7 @@ const C: Record<OfferLang, Copy> = {
     tag: "Private invite", first: "First 50 bookings", heroSub: "Pre-order is open for one hour only.",
     storyTitle: "The qualifier jacket, cut wider.",
     storyBody: "Oversized boxy fit with a dropped shoulder and a 10.5 cm high funnel collar. 180–210 GSM taffeta nylon, piece-dyed after sewing, lined in black Bemberg with a cool hand-feel.",
-    slogan: "That's how we are. We are Iraq.", sloganSub: "Written on the inside label",
+    slogan: "That's how we are. We are Iraq.", sloganSub: "",
     detailsTitle: "Details",
     details: [
       ["Shoulders", "Three cut-and-sewn panels, not printed. Red 13 cm and white 11 cm at a 45° angle."],
@@ -71,6 +74,8 @@ const C: Record<OfferLang, Copy> = {
     guide: "SIZE GUIDE (CM)",
     guideRows: [["Chest width", ["60", "64", "68", "72"]], ["Length", ["66", "68", "70", "72"]], ["Sleeve", ["82", "83.5", "85", "86.5"]]],
     guideNote: "The fit is wide. If you like it fitted, go down a size.",
+    suggest: "Suggest my size", suggestHeight: "Height (cm)", suggestWeight: "Weight (kg)", suggestResult: "Your suggested size", suggestNote: "A rough guide. The fit is wide.",
+    delivery: "Delivery is at the end of December. If it arrives later than that, you can get your money back.",
     colours: "Colours: black · red · white", reserveShort: "Reserve", ended: "Time is up. Ask for a new link.", held: "Open for", of: "/", iqd: "IQD",
     panelTitle: "Reserve yours", closeBtn: "Close",
   },
@@ -78,7 +83,7 @@ const C: Record<OfferLang, Copy> = {
     tag: "بانگهێشتی تایبەت", first: "بۆ یەکەمین ٥٠ حەجز", heroSub: "پێشحەجز تەنها بۆ یەک کاتژمێر کراوەیە.",
     storyTitle: "هەمان جاکێتی کوالیفایەر. بە بڕینێکی فراوانتر.",
     storyBody: "Oversized Boxy بە شانی کەوتوو و یاقەی بەرزی Funnel بە ١٠.٥ سم. نایلۆنی تافتا 180–210 GSM، دوای دروومان ڕەنگکراوە، و بەتانییەکی ڕەشی Bemberg بە هەستێکی ساردەوە.",
-    slogan: "ئێمە ئاوایین، ئێمە عێراقین", sloganSub: "لەسەر لێبڵی ناوەوە نووسراوە",
+    slogan: "ئێمە ئاوایین، ئێمە عێراقین", sloganSub: "",
     detailsTitle: "وردەکارییەکان",
     details: [
       ["شانەکان", "سێ پارچەی بڕاو و دووراو، نەک چاپکراو. سووری ١٣ سم و سپی ١١ سم بە گۆشەی ٤٥°."],
@@ -98,6 +103,8 @@ const C: Record<OfferLang, Copy> = {
     guide: "SIZE GUIDE (CM)",
     guideRows: [["پانی سنگ", ["60", "64", "68", "72"]], ["درێژی", ["66", "68", "70", "72"]], ["قۆڵ", ["82", "83.5", "85", "86.5"]]],
     guideNote: "بڕینەکە فراوانە. ئەگەر ئارەزووی لکاوت هەیە، یەک قەبارە بچووکتر بگرە.",
+    suggest: "قەبارەکەم پێشنیار بکە", suggestHeight: "درێژی (سم)", suggestWeight: "کێش (کگم)", suggestResult: "قەبارەی پێشنیارکراو", suggestNote: "پێشنیارێکی نزیکەیییە. بڕینەکە فراوانە.",
+    delivery: "گەیاندن لە کۆتایی مانگی ١٢ دەبێت. ئەگەر لەوە درەنگتر گەیشت، دەتوانیت پارەکەت بگەڕێنیتەوە.",
     colours: "ڕەنگ: ڕەش · سوور · سپی", reserveShort: "حەجز", ended: "کات تەواو بوو. لینکێکی نوێ داوا بکە.", held: "کراوەیە بۆ", of: "/", iqd: "د.ع",
     panelTitle: "پارچەکەت حەجز بکە", closeBtn: "داخستن",
   },
@@ -124,6 +131,20 @@ function Ph({ src, className = "", style, eager = false }: { src: string; classN
   if (!src) return null;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className={`pointer-events-none select-none mix-blend-multiply ${className}`} style={style} />;
+}
+
+/** Photos slide slowly from right to left, in a loop. Every photo is shown whole, side by side. */
+function Marquee({ urls, className = "" }: { urls: string[]; className?: string }) {
+  if (urls.length < 2) return <div className={`flex justify-center ${className}`}>{urls[0] && <Ph eager src={urls[0]} className="h-full w-auto max-w-full object-contain" />}</div>;
+  let list = urls;
+  while (list.length < 6) list = list.concat(urls);
+  return (
+    <div dir="ltr" className={`overflow-hidden ${className}`}>
+      <div className="po-marquee flex h-full w-max gap-4">
+        {[...list, ...list].map((u, i) => <Ph key={i} eager={i < 6} src={u} className="h-full w-auto max-w-none shrink-0 object-contain" />)}
+      </div>
+    </div>
+  );
 }
 
 const GEN: Record<string, number> = { front: 0, back: 1, model: 2, side: 3, shoulder: 1, chest: 2, iraq: 3, logo: 0, panel: 1, tag: 2, cuffs: 3, hem: 0, collar: 1, zip: 2 };
@@ -162,7 +183,23 @@ export default function Iraq90({
   const [slide, setSlide] = useState(0);
   const [open, setOpen] = useState(false);
   const sizes = product.sizes;
+  const [help, setHelp] = useState(false);
+  const [hCm, setHCm] = useState("");
+  const [wKg, setWKg] = useState("");
   const [size, setSize] = useState<string | null>(sizes.includes("M") ? "M" : (sizes[0] ?? null));
+  /** A rough, wide-fit guide from height and weight (oversized cut): weight sets the base size, a tall or short build moves it one step. */
+  const suggested = (() => {
+    const hh = Number(hCm), ww = Number(wKg);
+    if (!(hh >= 120 && hh <= 230 && ww >= 30 && ww <= 250) || sizes.length === 0) return null;
+    const scale = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
+    let i = ww < 55 ? 1 : ww < 70 ? 2 : ww < 85 ? 3 : ww < 100 ? 4 : ww < 115 ? 5 : 6;
+    if (hh >= 185) i += 1; else if (hh < 165) i -= 1;
+    i = Math.min(scale.length - 1, Math.max(0, i));
+    const have = sizes.map((x) => scale.indexOf(x.toUpperCase())).filter((n) => n >= 0);
+    if (have.length === 0) return null;
+    const best = have.reduce((p, c) => (Math.abs(c - i) < Math.abs(p - i) ? c : p), have[0]);
+    return sizes.find((x) => scale.indexOf(x.toUpperCase()) === best) ?? null;
+  })();
   const over = timeLeft === 0;
   const h = Math.floor(timeLeft / 3600), m = Math.floor((timeLeft % 3600) / 60), s = timeLeft % 60;
   const N = 4;
@@ -259,7 +296,6 @@ export default function Iraq90({
 
   const uniq = jacket ? ["front", "back", "model", "side"].map(ph) : Array.from(new Set(gal));
   const g = (i: number) => (uniq.length ? uniq[i % uniq.length] : "");
-  const pieces = jacket ? ["logo", "panel", "tag", "iraq"].map(ph) : gal.slice(0, 4);
   const closeUps = jacket ? ["iraq", "logo", "panel", "cuffs", "hem", "tag", "collar", "zip"].map(ph) : gal.slice(0, 8);
 
   const priceCard = (
@@ -288,16 +324,38 @@ export default function Iraq90({
           </div>
         </>
       )}
-      <p className="mt-5 mb-2 text-xs opacity-60">{t.pieceDetails}</p>
-      <div className="grid grid-cols-4 gap-2">
-        {pieces.map((u, i) => (
-          <div key={i} className="aspect-[4/3] overflow-hidden bg-white"><Ph src={u} className={`h-full w-full ${jacket ? "object-cover" : "object-contain"}`} /></div>
-        ))}
-      </div>
+      {jacket && (
+        <table className="mt-5 w-full text-xs" dir="ltr">
+          <thead><tr className="border-y border-black/15 text-black/50"><th className="py-1.5 text-start font-normal">cm</th>{["S", "M", "L", "XL"].map((x) => <th key={x} className="py-1.5 text-center font-normal">{x}</th>)}</tr></thead>
+          <tbody>
+            {t.guideRows.map(([k, vals]) => (
+              <tr key={k} className="border-b border-black/10"><td className="py-2 pe-2 text-start font-medium" dir={rtl ? "rtl" : "ltr"}>{k}</td>{vals.map((v, i) => <td key={i} className="py-2 text-center tabular-nums">{v}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {sizes.length > 0 && (
+        <div className="mt-4">
+          <button type="button" onClick={() => setHelp((v) => !v)} aria-expanded={help} className="cursor-pointer text-sm font-bold underline underline-offset-4">{t.suggest}</button>
+          {help && (
+            <div className="mt-3 border border-black/15 bg-white p-3">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs opacity-70">{t.suggestHeight}<input inputMode="numeric" value={hCm} onChange={(e) => setHCm(e.target.value.replace(/\D/g, "").slice(0, 3))} className="mt-1 h-10 w-full border border-black/20 px-2 text-sm tabular-nums opacity-100 outline-none focus:border-black" dir="ltr" /></label>
+                <label className="text-xs opacity-70">{t.suggestWeight}<input inputMode="numeric" value={wKg} onChange={(e) => setWKg(e.target.value.replace(/\D/g, "").slice(0, 3))} className="mt-1 h-10 w-full border border-black/20 px-2 text-sm tabular-nums opacity-100 outline-none focus:border-black" dir="ltr" /></label>
+              </div>
+              {suggested && (
+                <p className="mt-3 text-sm">{t.suggestResult}: <button type="button" onClick={() => setSize(suggested)} className="ms-1 inline-flex h-8 min-w-10 cursor-pointer items-center justify-center bg-black px-2 text-sm font-bold text-white" dir="ltr">{suggested}</button></p>
+              )}
+              <p className="mt-2 text-[11px] opacity-55">{t.suggestNote}</p>
+            </div>
+          )}
+        </div>
+      )}
       <button type="button" disabled={over} onClick={() => setOpen(true)} className="mt-5 flex h-13 w-full cursor-pointer items-center justify-center gap-2 bg-[#0d0d0d] text-base font-bold text-white transition-colors hover:bg-black disabled:opacity-50">
         {t.reserve} <span dir="ltr">{size ?? ""}</span>
       </button>
       <p className="mt-3 text-xs opacity-60">{t.reserveNote}</p>
+      {jacket && <p className="mt-2 text-xs leading-relaxed opacity-75">{t.delivery}</p>}
     </div>
   );
 
@@ -343,9 +401,7 @@ export default function Iraq90({
               <p className="text-[clamp(2rem,4.4cqw,3.6rem)] leading-[1.02] font-black text-black/80 uppercase [overflow-wrap:anywhere]" dir="ltr">{ghost}</p>
               <p className="mt-3 text-base opacity-70">{t.heroSub}</p>
             </div>
-            <div className={`grid h-full min-h-0 gap-4 ${uniq.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-              {uniq.slice(0, 2).map((u, i) => <div key={i} className="h-full min-h-0"><Ph eager src={u} className="h-full w-full object-contain" /></div>)}
-            </div>
+            <Marquee urls={uniq} className="h-full min-h-0 min-w-0" />
           </div>)}
           {panel(1, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[1.1fr_minmax(16rem,0.9fr)_1.1fr] items-center gap-8 px-[5%] pt-20 pb-36">
             <div className="h-full min-h-0"><Ph eager src={g(2)} className="h-full w-full object-contain" /></div>
@@ -380,11 +436,9 @@ export default function Iraq90({
 
       {/* MOBILE: stacked */}
       <section className="relative pt-16 @3xl:hidden">
-          <div className={`mx-auto grid h-[min(34rem,78svh)] gap-2 px-3 ${uniq.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-            {uniq.slice(0, 2).map((u, i) => <div key={i} className="h-full min-h-0"><Ph eager src={u} className="h-full w-full object-contain" /></div>)}
-          </div>
+          <Marquee urls={uniq} className="h-[min(30rem,70svh)]" />
 
-        <div className="px-5">
+        <div className="mt-6 px-5">
           <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr">{ghost}</p>
           <p className="mt-2 text-sm opacity-70">{t.heroSub}</p>
         </div>
@@ -402,7 +456,7 @@ export default function Iraq90({
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2 @3xl:grid-cols-4">
           {closeUps.map((u, i) => (
-            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph src={u} className={`h-full w-full ${jacket ? "object-cover" : "object-contain"}`} /></div>
+            <div key={i} className="aspect-[3/4] overflow-hidden bg-white"><Ph src={u} className="h-full w-full object-contain" /></div>
           ))}
         </div>
       </section>
@@ -438,7 +492,6 @@ export default function Iraq90({
         {jacket && (
           <>
             <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-aref-ruqaa), var(--font-noto-ar), serif" }} className="text-5xl leading-snug @3xl:text-6xl">{SLOGAN_AR}</p>
-            <p className="mt-3 text-xs opacity-55">{t.sloganSub}</p>
           </>
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}

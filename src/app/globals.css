@@ -853,3 +853,8 @@ body.admin-font-inter {
   --font-display-active: var(--font-noto-ar), system-ui, sans-serif;
   --font-body-active: var(--font-noto-ar), system-ui, sans-serif;
 }
+
+/* Pre-order drop page: photos slide right to left. */
+@keyframes po-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.po-marquee { animation: po-marquee 46s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .po-marquee { animation: none; } }
