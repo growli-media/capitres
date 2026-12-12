@@ -6,7 +6,11 @@ import { CheckCircle, MagnifyingGlass, PaperPlaneTilt, ShieldCheck, Trash, Uploa
 import { glassButtonPrimary, glassButtonSecondary, glassCard, glassInput, glassTextarea } from "../../glass";
 import type { Contact, ImportSummary } from "@/lib/manychat/store";
 import { readSheet, sheetRows, type ParsedSheet } from "@/lib/manychat/shared";
+import LookThumb from "@/components/preorder/LookThumb";
+import { OFFER_DESIGNS, type OfferDesign } from "@/components/preorder/types";
 import { importSheet, markAgreed, removeContacts, sendBatch } from "./actions";
+
+export interface PickProduct { slug: string; title: string; image: string | null; price: number; hidden: boolean }
 
 const PAGE = 50;
 const field = `h-11 w-full px-3 ${glassInput}`;
@@ -27,7 +31,7 @@ function Chip({ tone, children }: { tone: "green" | "slate" | "amber" | "red"; c
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${c}`}>{children}</span>;
 }
 
-export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; mock: boolean }) {
+export default function ManychatTool({ contacts, mock, products }: { contacts: Contact[]; mock: boolean; products: PickProduct[] }) {
   const router = useRouter();
 
   // ---------- upload ----------
@@ -112,6 +116,19 @@ export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; 
   const [confirmDel, setConfirmDel] = useState(false);
   const doAgree = async () => { await markAgreed(picked); router.refresh(); };
 
+  // ---------- the private pre-order link each person gets ----------
+  const [withLink, setWithLink] = useState(true);
+  const [slug, setSlug] = useState("");
+  const [design, setDesign] = useState<OfferDesign>("classic");
+  const [lang, setLang] = useState<"en" | "ar" | "ku">("en");
+  const [discount, setDiscount] = useState("10000");
+  const [days, setDays] = useState("7");
+  const [deposit, setDeposit] = useState("30");
+  const [maxQty, setMaxQty] = useState("3");
+  const product = products.find((p) => p.slug === slug) ?? null;
+  const offer = withLink && product ? { slug: product.slug, design, lang, discount: Number(discount) || 0, days: Number(days) || 7, maxQty: Number(maxQty) || 3, deposit: Number(deposit) || 0 } : null;
+  const linkReady = !withLink || !!product;
+
   // ---------- send ----------
   const [text, setText] = useState("");
   const [sure, setSure] = useState(false);
@@ -121,12 +138,12 @@ export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; 
 
   const start = async (only?: string[]) => {
     const targets = only ?? sendable;
-    if (!text.trim() || targets.length === 0) return;
+    if (!text.trim() || targets.length === 0 || !linkReady) return;
     if (!only) campaign.current = `c-${Date.now().toString(36)}`;
     setRun({ total: targets.length, done: 0, sent: 0, test: 0, failed: [], skipped: 0, finished: false });
     for (let i = 0; i < targets.length; i += 10) {
       const part = targets.slice(i, i + 10);
-      const res = await sendBatch({ phones: part, text, campaign: campaign.current }).catch(() => null);
+      const res = await sendBatch({ phones: part, text, campaign: campaign.current, offer }).catch(() => null);
       setRun((r) => {
         if (!r) return r;
         const n = { ...r, done: r.done + part.length };
@@ -141,7 +158,9 @@ export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; 
     router.refresh();
   };
   const sample = byPhone.get(sendable[0] ?? picked[0] ?? "");
-  const sampleText = text.replace(/\{name\}/gi, (sample?.name || "Ali").split(/\s+/)[0]);
+  const sampleLink = `capitres.com/${lang}/o?c=XXXXXXXXXXXX`;
+  const sampleBase = text.replace(/\{name\}/gi, (sample?.name || "Ali").split(/\s+/)[0]);
+  const sampleText = withLink && product ? (/\{link\}/i.test(sampleBase) ? sampleBase.replace(/\{link\}/gi, sampleLink) : `${sampleBase}\n${sampleLink}`) : sampleBase;
 
   const agreedCount = contacts.filter((c) => c.optIn).length;
   const messaged = contacts.filter((c) => c.sent > 0).length;
@@ -309,13 +328,80 @@ export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; 
         )}
       </section>
 
-      {/* Send */}
+      {/* Link: product + look */}
       <section className={`${glassCard} p-6`}>
         <div className="flex items-start gap-3">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B3445] text-xs font-bold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">3</span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Choose the product and the look</h2>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Everyone you message gets their own private pre-order link (with their name on it) for the product and look you pick here. It works once and closes by itself.</p>
+          </div>
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} className="h-4 w-4 cursor-pointer" /> Add a link
+          </label>
+        </div>
+
+        {withLink ? (
+          <div className="mt-5 space-y-6">
+            <div>
+              <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Product</p>
+              {products.length === 0 ? <p className="text-sm text-slate-500">No products found.</p> : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {products.map((p) => {
+                    const on = p.slug === slug;
+                    return (
+                      <button key={p.slug} type="button" aria-pressed={on} onClick={() => setSlug(p.slug)} className={`relative cursor-pointer overflow-hidden rounded-2xl border text-start transition-all ${on ? "border-[#1B3445] ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
+                        <div className="aspect-[3/4] bg-slate-200/60 dark:bg-white/5">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {p.image && <img src={p.image} alt="" className="h-full w-full object-cover" />}
+                        </div>
+                        {p.hidden && <span className="absolute start-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700">Hidden</span>}
+                        {on && <span className="absolute end-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]"><CheckCircle size={14} weight="fill" /></span>}
+                        <p className="truncate px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">{p.title}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Look</p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {[...OFFER_DESIGNS].sort((a, b) => (a.id === "classic" ? -1 : b.id === "classic" ? 1 : 0)).map((o) => {
+                  const on = o.id === design;
+                  return (
+                    <button key={o.id} type="button" aria-pressed={on} onClick={() => setDesign(o.id)} className={`cursor-pointer rounded-2xl border p-3 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
+                      <LookThumb design={o.id} image={product?.image ?? null} />
+                      <span className="mt-2 block px-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Page language</span>
+                <select value={lang} onChange={(e) => setLang(e.target.value as "en" | "ar" | "ku")} className={field}><option value="en">English</option><option value="ar">Arabic</option><option value="ku">Kurdish</option></select></label>
+              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Valid for (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit (%)</span><input value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Max pieces each</span><input value={maxQty} onChange={(e) => setMaxQty(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+            </div>
+            {!product && <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300"><WarningCircle size={16} /> Pick a product to continue.</p>}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-slate-500">No link: only your text is sent.</p>
+        )}
+      </section>
+
+      {/* Send */}
+      <section className={`${glassCard} p-6`}>
+        <div className="flex items-start gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B3445] text-xs font-bold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">4</span>
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Write the message and send</h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Keep it short. Type <code>{"{name}"}</code> to put each person&apos;s first name in. The text fills the blank in your approved WhatsApp template.</p>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Keep it short. Type <code>{"{name}"}</code> for each person&apos;s first name{withLink ? <> and <code>{"{link}"}</code> for their private link (added at the end if you leave it out)</> : null}. The text fills the blank in your approved WhatsApp template.</p>
           </div>
         </div>
 
@@ -323,7 +409,11 @@ export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; 
           <div>
             <textarea ref={textArea} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={6} placeholder="Hi {name}, our new jacket is out. Your private link is ready…" className={glassTextarea} />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <button type="button" onClick={() => { const el = textArea.current; const at = el?.selectionStart ?? text.length; setText(text.slice(0, at) + "{name}" + text.slice(at)); el?.focus(); }} className="h-8 cursor-pointer rounded-full bg-slate-900/[0.05] px-3 font-semibold hover:bg-slate-900/10 dark:bg-white/[0.06]">+ {"{name}"}</button>
+              <span className="flex gap-2">
+                {(["{name}", ...(withLink ? ["{link}"] : [])]).map((tag) => (
+                  <button key={tag} type="button" onClick={() => { const el = textArea.current; const at = el?.selectionStart ?? text.length; setText(text.slice(0, at) + tag + text.slice(at)); el?.focus(); }} className="h-8 cursor-pointer rounded-full bg-slate-900/[0.05] px-3 font-semibold hover:bg-slate-900/10 dark:bg-white/[0.06]">+ {tag}</button>
+                ))}
+              </span>
               <span className="tabular-nums">{text.length} / 600</span>
             </div>
           </div>
@@ -341,7 +431,7 @@ export default function ManychatTool({ contacts, mock }: { contacts: Contact[]; 
         </label>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!sure || !text.trim() || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
+          <button type="button" disabled={!sure || !text.trim() || !linkReady || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
             <PaperPlaneTilt size={18} weight="fill" /> {sendable.length ? `Send to ${sendable.length.toLocaleString("en-US")} ${sendable.length === 1 ? "person" : "people"}` : "Select people first"}
           </button>
           {sendable.length === 0 && picked.length === 0 && <span className="text-sm text-slate-500">Pick people in step 2.</span>}

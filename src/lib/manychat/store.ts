@@ -78,7 +78,7 @@ export async function getContactsByPhone(phones: string[]): Promise<Map<string, 
   return new Map(rows.map((r) => [r.payload.phone, { name: r.payload.name ?? "", optIn: !!r.payload.optIn }]));
 }
 
-export async function recordSend(entry: { phone: string; campaign: string; ok: boolean; mock: boolean; error?: string }): Promise<void> {
+export async function recordSend(entry: { phone: string; campaign: string; ok: boolean; mock: boolean; error?: string; code?: string }): Promise<void> {
   await sql`insert into records (kind, payload) values ('manychat-send', ${jsonb(entry)})`;
 }
 
@@ -90,3 +90,11 @@ export async function alreadySent(campaign: string, phones: string[]): Promise<S
 }
 
 export { firstName };
+
+/** Pre-order links already made for this campaign (so a retry reuses the person's link instead of making a second one). */
+export async function campaignLinks(campaign: string, phones: string[]): Promise<Map<string, string>> {
+  const rows = await sql<{ phone: string; code: string }[]>`
+    select payload->>'phone' as phone, payload->>'code' as code from records
+    where kind = 'manychat-send' and payload->>'campaign' = ${campaign} and payload->>'code' is not null and payload->>'phone' = any(${phones})`;
+  return new Map(rows.map((r) => [r.phone, r.code]));
+}

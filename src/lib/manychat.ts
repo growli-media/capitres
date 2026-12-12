@@ -72,7 +72,7 @@ export function isBroadcastMock(): boolean {
 /** Sends one customer the broadcast message: finds or creates them in ManyChat (with WhatsApp opt-in), fills the custom
  * fields customer_name and broadcast_text, then starts the flow whose namespace is MANYCHAT_BROADCAST_FLOW_NS (that flow
  * holds the approved WhatsApp template). Returns an error text on failure. */
-export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string }): Promise<{ ok: boolean; mock: boolean; error?: string }> {
+export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string; link?: string }): Promise<{ ok: boolean; mock: boolean; error?: string }> {
   if (isBroadcastMock()) {
     console.log(`[manychat:mock] broadcast → ${input.phone} (${input.name}): ${input.text}`);
     return { ok: true, mock: true };
@@ -100,6 +100,7 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
       fields: [
         { field_name: "customer_name", field_value: input.name || "" },
         { field_name: "broadcast_text", field_value: input.text },
+        ...(input.link ? [{ field_name: "preorder_link", field_value: input.link }] : []),
       ],
     });
     await call("/sending/sendFlow", { subscriber_id: id, flow_ns: process.env.MANYCHAT_BROADCAST_FLOW_NS });

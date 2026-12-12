@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/permissions";
 import { logAdminActivity } from "@/lib/admin/activity";
-import { deleteContacts, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, type ImportSummary } from "@/lib/manychat/store";
+import { catalog } from "@/lib/catalog";
+import { createPreorderLink } from "@/lib/preorder/store";
+import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
+import { campaignLinks, deleteContacts, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, type ImportSummary } from "@/lib/manychat/store";
 import { firstName, normalizePhone, type SheetRow } from "@/lib/manychat/shared";
 import { isBroadcastMock, sendBroadcastWhatsApp } from "@/lib/manychat";
 
@@ -50,27 +53,59 @@ export async function markAgreed(list: string[]): Promise<{ ok: boolean; count: 
 
 export interface BatchResult { phone: string; status: "sent" | "test" | "failed" | "skipped"; error?: string }
 
+export interface OfferInput { slug: string; design: string; lang: string; discount: number; days: number; maxQty: number; deposit: number }
+const num = (n: unknown, min: number, max: number, d: number) => { const v = Math.round(Number(n)); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
+const SITE = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://capitres.com").replace(/\/$/, "");
+
 /** Sends one small batch (the page calls this again and again so you can watch the progress). Only people marked as
- * agreed are messaged, and nobody gets the same campaign twice. */
-export async function sendBatch(input: { phones: string[]; text: string; campaign: string }): Promise<{ ok: boolean; error?: string; results: BatchResult[] }> {
+ * agreed are messaged, and nobody gets the same campaign twice. With an `offer`, each person gets their own private
+ * pre-order link for the chosen product and look, and {link} in the message becomes that link. */
+export async function sendBatch(input: { phones: string[]; text: string; campaign: string; offer?: OfferInput | null }): Promise<{ ok: boolean; error?: string; results: BatchResult[] }> {
   await requirePermission("promo_codes");
   const text = String(input.text ?? "").trim().slice(0, 600);
   const campaign = String(input.campaign ?? "").slice(0, 60);
   if (!text || !campaign) return { ok: false, error: "Write the message first.", results: [] };
   const list = phones(input.phones).slice(0, 12);
-  const [known, done] = await Promise.all([getContactsByPhone(list), alreadySent(campaign, list)]);
+
+  let offer: { slug: string; design: ReturnType<typeof asDesign>; lang: OfferLang; discount: number; days: number; maxQty: number; deposit: number } | null = null;
+  if (input.offer) {
+    const product = await catalog.getProduct(String(input.offer.slug)).catch(() => undefined);
+    const design = asDesign(input.offer.design);
+    if (!product || product.giftCard) return { ok: false, error: "Choose a product for the link.", results: [] };
+    if (!design) return { ok: false, error: "Choose a look for the link.", results: [] };
+    const lang = (["en", "ar", "ku"].includes(input.offer.lang) ? input.offer.lang : "en") as OfferLang;
+    offer = { slug: product.slug, design, lang, discount: num(input.offer.discount, 0, 100000, 10000), days: num(input.offer.days, 1, 30, 7), maxQty: num(input.offer.maxQty, 1, 10, 3), deposit: num(input.offer.deposit, 0, 100, 0) };
+  }
+
+  const [known, done, oldLinks] = await Promise.all([getContactsByPhone(list), alreadySent(campaign, list), campaignLinks(campaign, list)]);
+  const mock = isBroadcastMock();
   const results: BatchResult[] = [];
   for (const phone of list) {
     const c = known.get(phone);
     if (!c || !c.optIn) { results.push({ phone, status: "skipped", error: "Has not agreed to receive messages" }); continue; }
     if (done.has(phone)) { results.push({ phone, status: "skipped", error: "Already got this message" }); continue; }
-    const body = text.replace(/\{name\}/gi, firstName(c.name) || "").replace(/\s{2,}/g, " ").trim();
-    const r = await sendBroadcastWhatsApp({ phone, name: firstName(c.name), text: body });
-    await recordSend({ phone, campaign, ok: r.ok, mock: r.mock, error: r.error }).catch(() => {});
+    let link: string | undefined, code: string | undefined;
+    if (offer) {
+      try {
+        // In test mode no real link (or discount code) is created.
+        code = mock ? "TESTLINK0000" : (oldLinks.get(phone) ?? (await createPreorderLink({ name: firstName(c.name).slice(0, 30), phone, productSlug: offer.slug, design: offer.design!, lang: offer.lang, discount: offer.discount, days: offer.days, maxQty: offer.maxQty, deposit: offer.deposit })).code);
+        link = `${SITE()}/${offer.lang}/o?c=${code}`;
+      } catch {
+        results.push({ phone, status: "failed", error: "Could not make the pre-order link" });
+        continue;
+      }
+    }
+    let body = text.replace(/\{name\}/gi, firstName(c.name) || "");
+    if (link) body = /\{link\}/i.test(body) ? body.replace(/\{link\}/gi, link) : `${body}\n${link}`;
+    body = body.replace(/[ \t]{2,}/g, " ").trim();
+    const r = await sendBroadcastWhatsApp({ phone, name: firstName(c.name), text: body, link });
+    await recordSend({ phone, campaign, ok: r.ok, mock: r.mock, error: r.error, code }).catch(() => {});
     results.push({ phone, status: r.ok ? (r.mock ? "test" : "sent") : "failed", error: r.error });
   }
   return { ok: true, results };
 }
+
+const asDesign = (v: unknown) => (isOfferDesign(v) ? v : null);
 
 export async function manychatStatus(): Promise<{ mock: boolean }> {
   await requirePermission("promo_codes");
