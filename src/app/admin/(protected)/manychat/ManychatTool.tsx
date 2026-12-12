@@ -8,6 +8,7 @@ import type { Contact, ImportSummary } from "@/lib/manychat/store";
 import { normalizePhone, readSheet, sheetRows, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
 import LookThumb from "@/components/preorder/LookThumb";
 import { OFFER_DESIGNS, type OfferDesign } from "@/components/preorder/types";
+import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
 import { editContact, importSheet, markAgreed, removeContacts, sendBatch } from "./actions";
 
 export interface PickProduct { slug: string; title: string; image: string | null; price: number; hidden: boolean }
@@ -30,6 +31,39 @@ function Chip({ tone, children }: { tone: "green" | "slate" | "amber" | "red"; c
   const c = { green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", slate: "bg-slate-500/15 text-slate-600 dark:text-slate-300", amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300", red: "bg-red-500/15 text-red-600 dark:text-red-300" }[tone];
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${c}`}>{children}</span>;
 }
+
+type Lang3 = "en" | "ar" | "ku";
+/** Ready-made messages. Click one to put it in the box, then change anything you like. */
+const TEMPLATES: { id: string; title: Record<Lang3, string>; text: Record<Lang3, string>; link: boolean }[] = [
+  { id: "vip", link: true,
+    title: { en: "VIP invite", ar: "دعوة VIP", ku: "بانگهێشتی VIP" },
+    text: {
+      en: "Hi {name}, you're one of the first to see our new drop. 🔥 We saved a private pre-order link just for you, with your own price. It stays open for 2 hours once you open it: {link}",
+      ar: "هلا {name}، إنت من أوائل الناس اللي تشوف قطعتنا الجديدة 🔥 خصصنالك رابط طلب مسبق خاص بيك وبسعرك. ينفتح لمدة ساعتين من تدخل عليه: {link}",
+      ku: "سڵاو {name}، تۆ یەکێکی لە یەکەمین کەسەکان کە پارچە نوێیەکەمان دەبینیت 🔥 لینکێکی تایبەتی پێشوەختەمان بۆ ئامادە کردوویت، بە نرخی تایبەت بەخۆت. دوای کردنەوەی دوو کاتژمێر کراوە دەمێنێتەوە: {link}",
+    } },
+  { id: "drop", link: true,
+    title: { en: "New drop is out", ar: "الدروب نزل", ku: "کۆلێکشن هات" },
+    text: {
+      en: "{name}, the new Capitres drop is here. Pre-orders are open and your private link is ready: {link}",
+      ar: "{name}، الدروب الجديد من Capitres نزل. الطلب المسبق مفتوح ورابطك الخاص جاهز: {link}",
+      ku: "{name}، کۆلێکشنی نوێی Capitres هات. پێشوەختە داواکردن کراوەیە و لینکە تایبەتەکەت ئامادەیە: {link}",
+    } },
+  { id: "last", link: true,
+    title: { en: "Last call", ar: "تذكير أخير", ku: "بیرخستنەوەی کۆتایی" },
+    text: {
+      en: "Hi {name}, a quick reminder: your private pre-order link is still open. Don't miss your size. {link}",
+      ar: "هلا {name}، تذكير بسيط: رابط الطلب المسبق الخاص بيك للحين مفتوح. لا يفوتك قياسك. {link}",
+      ku: "سڵاو {name}، بیرخستنەوەیەکی کورت: لینکی تایبەتی پێشوەختەت هێشتا کراوەیە. قەبارەکەت لەدەست مەدە. {link}",
+    } },
+  { id: "thanks", link: false,
+    title: { en: "Thank you", ar: "شكراً", ku: "سوپاس" },
+    text: {
+      en: "Thank you for being part of Capitres, {name}. More football-inspired pieces are on the way.",
+      ar: "شكراً {name} لأنك من عيلة Capitres. قطع جديدة مستوحاة من كرة القدم جاية بالطريق.",
+      ku: "سوپاس {name} کە بەشێکیت لە Capitres. پارچەی نوێی بە ئیلهامی تۆپی پێ بەڕێوەن.",
+    } },
+];
 
 const newCampaignId = () => `c-${Date.now().toString(36)}`;
 
@@ -186,11 +220,12 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
   const product = products.find((p) => p.slug === slug) ?? null;
   const offer = withLink && product ? { slug: product.slug, design, lang, discount: Number(discount) || 0, days: Number(days) || 7, maxQty: Number(maxQty) || 3, deposit: Number(deposit) || 0 } : null;
   const linkReady = !withLink || !!product;
+  const recommended: OfferDesign = slug === IRAQ90_SLUG ? "iraq90swipe" : "classic";
 
   // ---------- send ----------
   const [text, setText] = useState("");
   const [sure, setSure] = useState(false);
-  const [run, setRun] = useState<{ total: number; done: number; sent: number; test: number; failed: { phone: string; error?: string }[]; skipped: number; finished: boolean } | null>(null);
+  const [run, setRun] = useState<{ total: number; done: number; sent: number; test: number; failed: { phone: string; error?: string }[]; skipped: number; skipReasons: string[]; finished: boolean } | null>(null);
   const campaign = useRef("");
   const textArea = useRef<HTMLTextAreaElement>(null);
 
@@ -198,7 +233,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
     const targets = only ?? sendable;
     if (!text.trim() || targets.length === 0 || !linkReady) return;
     if (!only) campaign.current = newCampaignId();
-    setRun({ total: targets.length, done: 0, sent: 0, test: 0, failed: [], skipped: 0, finished: false });
+    setRun({ total: targets.length, done: 0, sent: 0, test: 0, failed: [], skipped: 0, skipReasons: [], finished: false });
     for (let i = 0; i < targets.length; i += 10) {
       const part = targets.slice(i, i + 10);
       const res = await sendBatch({ phones: part, text, campaign: campaign.current, offer }).catch(() => null);
@@ -207,7 +242,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
         const n = { ...r, done: r.done + part.length };
         if (!res || !res.ok) { n.failed = [...r.failed, ...part.map((phone) => ({ phone, error: res?.error ?? "Connection lost" }))]; return n; }
         for (const x of res.results) {
-          if (x.status === "sent") n.sent++; else if (x.status === "test") n.test++; else if (x.status === "skipped") n.skipped++; else n.failed = [...n.failed, { phone: x.phone, error: x.error }];
+          if (x.status === "sent") n.sent++; else if (x.status === "test") n.test++; else if (x.status === "skipped") { n.skipped++; if (x.error && !n.skipReasons.includes(x.error)) n.skipReasons = [...n.skipReasons, x.error]; } else n.failed = [...n.failed, { phone: x.phone, error: x.error }];
         }
         return n;
       });
@@ -216,6 +251,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
     router.refresh();
   };
   const sample = byPhone.get(sendable[0] ?? picked[0] ?? "");
+  const tpText = (tp: (typeof TEMPLATES)[number]) => (withLink ? tp.text[lang] : tp.text[lang].replace(/\s*\{link\}/g, "").replace(/[:：]\s*$/, "."));
   const sampleLink = `capitres.com/${lang}/o?c=XXXXXXXXXXXX`;
   const sampleBase = text.replace(/\{name\}/gi, (sample?.name || "Ali").split(/\s+/)[0]);
   const sampleText = withLink && product ? (/\{link\}/i.test(sampleBase) ? sampleBase.replace(/\{link\}/gi, sampleLink) : `${sampleBase}\n${sampleLink}`) : sampleBase;
@@ -453,7 +489,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
                   {products.map((p) => {
                     const on = p.slug === slug;
                     return (
-                      <button key={p.slug} type="button" aria-pressed={on} onClick={() => setSlug(p.slug)} className={`relative cursor-pointer overflow-hidden rounded-2xl border text-start transition-all ${on ? "border-[#1B3445] ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
+                      <button key={p.slug} type="button" aria-pressed={on} onClick={() => { setSlug(p.slug); setDesign(p.slug === IRAQ90_SLUG ? "iraq90swipe" : "classic"); }} className={`relative cursor-pointer overflow-hidden rounded-2xl border text-start transition-all ${on ? "border-[#1B3445] ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
                         <div className="aspect-[3/4] bg-slate-200/60 dark:bg-white/5">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           {p.image && <img src={p.image} alt="" className="h-full w-full object-cover" />}
@@ -471,12 +507,12 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
             <div>
               <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Look</p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {[...OFFER_DESIGNS].sort((a, b) => (a.id === "classic" ? -1 : b.id === "classic" ? 1 : 0)).map((o) => {
+                {[...OFFER_DESIGNS].sort((a, b) => (a.id === recommended ? -1 : b.id === recommended ? 1 : 0)).map((o) => {
                   const on = o.id === design;
                   return (
                     <button key={o.id} type="button" aria-pressed={on} onClick={() => setDesign(o.id)} className={`cursor-pointer rounded-2xl border p-3 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
                       <LookThumb design={o.id} image={product?.image ?? null} />
-                      <span className="mt-2 block px-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}</span>
+                      <span className="mt-2 flex items-center gap-2 px-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{o.name}{o.id === recommended && <span className="rounded-full bg-[#1B3445] px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase dark:bg-[#8FC7EF] dark:text-[#0B1620]">Recommended</span>}</span>
                     </button>
                   );
                 })}
@@ -510,7 +546,20 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <textarea ref={textArea} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={6} placeholder="Hi {name}, our new jacket is out. Your private link is ready…" className={glassTextarea} />
+            <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Ready-made messages</p>
+            <div className="mb-3 grid gap-2 sm:grid-cols-2">
+              {TEMPLATES.map((tp) => {
+                const body = tpText(tp);
+                const on = text === body;
+                return (
+                  <button key={tp.id} type="button" aria-pressed={on} onClick={() => setText(body)} className={`cursor-pointer rounded-2xl border p-3 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">{tp.title[lang]}</span>
+                    <span className="mt-1 line-clamp-2 block text-xs text-slate-500 dark:text-slate-400" dir={lang === "en" ? "ltr" : "rtl"}>{body}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <textarea ref={textArea} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={6} placeholder="Click a ready-made message above, or write your own…" className={glassTextarea} dir="auto" />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
               <span className="flex gap-2">
                 {(["{name}", ...(withLink ? ["{link}"] : [])]).map((tag) => (
@@ -545,9 +594,9 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
             <div className="h-2 overflow-hidden rounded-full bg-slate-300/50 dark:bg-white/10"><div className="h-full rounded-full bg-[#1B3445] transition-all dark:bg-[#8FC7EF]" style={{ width: `${(run.done / run.total) * 100}%` }} /></div>
             <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
               {run.finished ? "Finished. " : `Sending… ${run.done} of ${run.total}. Keep this page open. `}
-              {run.sent > 0 && <b>{run.sent} sent. </b>}
+              {run.sent > 0 && <b>{run.sent} handed to ManyChat. </b>}
               {run.test > 0 && <b>{run.test} saved as test. </b>}
-              {run.skipped > 0 && <span>{run.skipped} skipped. </span>}
+              {run.skipped > 0 && <span>{run.skipped} skipped{run.skipReasons.length ? ` (${run.skipReasons.join(", ")})` : ""}. </span>}
               {run.failed.length > 0 && <span className="text-red-600 dark:text-red-300">{run.failed.length} failed.</span>}
             </p>
             {run.finished && run.failed.length > 0 && (
