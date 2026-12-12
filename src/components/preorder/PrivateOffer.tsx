@@ -744,7 +744,7 @@ export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Off
     <div lang={lang} data-intro={showIntro ? "on" : undefined} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">
       <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />
       <Offer {...rest} timeLeft={left} />
-      {showIntro && <Intro lang={lang} who={rest.name.trim() || t.friend} title={rest.product.title[lang] || rest.product.title.en} hours={own ? 1 : 2} left={left} accent={BAR_THEME[rest.design].accent} onDone={done} />}
+      {showIntro && <Intro lang={lang} who={rest.name.trim() || t.friend} title={rest.product.title[lang] || rest.product.title.en} hours={2} left={left} accent={BAR_THEME[rest.design].accent} onDone={done} />}
     </div>
   );
 }

@@ -10,7 +10,7 @@ export const OFFER_DESIGNS: { id: OfferDesign; name: string; note: string }[] = 
   { id: "poster", name: "Poster", note: "Matchday-poster blue, giant name, tilted photo, full order flow." },
   { id: "pitch", name: "Pitch", note: "Deep pitch green with chalk markings. Starting eleven energy." },
   { id: "gazette", name: "Gazette", note: "Newsprint front page, big headline, black and white photo." },
-  { id: "iraq90", name: "Drop · slides", note: "Editorial drop page for any product: four slides with arrows, close-ups, details, one-hour timer." },
+  { id: "iraq90", name: "Drop · slides", note: "Editorial drop page for any product: four slides with arrows, close-ups, details, two-hour timer." },
   { id: "iraq90swipe", name: "Drop · swipe up", note: "Same drop page, but the four pages swipe up one by one, like the homepage." },
   { id: "vault", name: "Vault", note: "Black with a thin gold frame. Quiet, numbered, very exclusive." },
 ];
