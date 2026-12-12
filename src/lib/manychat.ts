@@ -100,7 +100,13 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
       fields: [
         { field_name: "customer_name", field_value: input.name || "" },
         { field_name: "broadcast_text", field_value: input.text },
-        ...(input.link ? [{ field_name: "preorder_link", field_value: input.link }] : []),
+        // The full link, plus its two parts for a WhatsApp template button with a changing end:
+        // preorder_code = the person's code, preorder_path = "en/o?c=<code>" (use it after https://capitres.com/).
+        ...(input.link ? [
+          { field_name: "preorder_link", field_value: input.link },
+          { field_name: "preorder_path", field_value: input.link.replace(/^https?:\/\/[^/]+\//, "") },
+          { field_name: "preorder_code", field_value: input.link.split("c=")[1] ?? "" },
+        ] : []),
       ],
     });
     await call("/sending/sendFlow", { subscriber_id: id, flow_ns: process.env.MANYCHAT_BROADCAST_FLOW_NS });
