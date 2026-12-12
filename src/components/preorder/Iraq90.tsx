@@ -32,14 +32,14 @@ const C: Record<OfferLang, Copy> = {
       ["ألوان الكتف", "ثلاث قطع قماش مقصوصة ومخيّطة، ولا وحدة منها مطبوعة. 13 سم أحمر و11 سم أبيض بزاوية 45°، وبخياط flat-felled مقوّاة. الأحمر مصبوغ من الخيط نفسه، حتى يبقى لونه ثابت غسلة بعد غسلة."],
       ["العلامات", "حرف C و90s مطرّز بغرزة ساتان على الصدر ورا الرگبة."],
       ["الاسم", "IRAQ على الظهر بحروف twill مقصوصة وحدة وحدة، كل حرف مرتفع 1–2 ملم عن القماش، وحافته مطرّزة بغرزة ساتان كثيفة."],
-      ["اللمسة الأخيرة", "الأكمام مجمعه بثلاث صفوف مطاط. حبل بقفل أسود بالحافة حتى تضبط الشكل اللي تريده."],
+      ["اللمسة الأخيرة", "الأكمام مجمعه بثلاث صفوف مطاط. حبل بقفل أسود بالحافة حتى تضبط الشكل اللي تريده"],
     ],
     price: "سعر الدعوة", was: "بدل", spots: "سعر الدعوة لأول ٥٠ حجز · المتبقي أقل من ٥", size: "القياس", pieceDetails: "تفاصيل القطعة",
     reserve: "احجز قطعتك · قياس", reserveNote: "أصحاب الحجز يستلمون أول دفعة.",
     close: "من قريب", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
       ["الخارج", "قماش تفتا 100%، 180–210 GSM. مصبوغ بعد الخياطة، والفرق البسيط باللون جزء من القطعة."],
-      ["الداخل", "بطانة Bemberg سودة، ناعمة مثل الحرير وباردة باللمس."],
+      ["الداخل", "بطانة Bemberg سودة، ناعمة مثل الحرير وباردة باللمس، "],
       ["الإغلاق", "سحّاب أسود مطفي يفتح من جهة واحده، تحت غطاء كامل بكبسات مخفية."],
       ["القصّة", "Oversized وboxy بأكتاف نازلة. قصّة وحدة للبنات والولد."],
     ],
@@ -54,7 +54,7 @@ const C: Record<OfferLang, Copy> = {
   en: {
     tag: "Private invite", first: "First 50 bookings", heroSub: "Pre-order open now",
     storyTitle: "Cut wide. Built slow.",
-    storyBody: "An oversized, boxy jacket with dropped shoulders and a funnel collar that stands up to 11 cm. The shell is taffeta fabric, dyed after it's sewn, so every piece takes its colour a little differently. Inside, black Bemberg cupro sits gentle on the skin.",
+    storyBody: "An oversized, boxy jacket with dropped shoulders and a funnel collar that stands up to 11 cm. The shell is taffeta Fabric, dyed after it's sewn, so every piece takes its colour a little differently. Inside, black Bemberg cupro sits gentl on the skin.",
     slogan: "That's how we are. We are Iraq.", sloganSub: "",
     detailsTitle: "Details",
     details: [
@@ -67,8 +67,8 @@ const C: Record<OfferLang, Copy> = {
     reserve: "Reserve yours · size", reserveNote: "Reservations get the first batch.",
     close: "Close-up", closeUp: "CLOSE-UP", team: "TEAM SHEET",
     teamRows: [
-      ["Shell", "100% taffeta fabric, 180–210 GSM. Garment-dyed, so a slight tonal variation is part of the piece."],
-      ["Inside", "Black Bemberg cupro, silk-like and gentle to the touch."],
+      ["Shell", "100% taffeta Fabric, 180–210 GSM. Garment-dyed, so a slight tonal variation is part of the piece."],
+      ["Inside", "Black Bemberg cupro, silk-like and gentl to the touch."],
       ["Close", "One-way matte black zip under a full storm flap with hidden snaps."],
       ["Cut", "Oversized and boxy with dropped shoulders. One fit, made for men and women."],
     ],
@@ -83,7 +83,7 @@ const C: Record<OfferLang, Copy> = {
   ku: {
     tag: "بانگهێشتی تایبەت", first: "بۆ یەکەمین ٥٠ حەجز", heroSub: "پێشوەختە داواکردن ئێستا کراوەیە",
     storyTitle: "فراوان دەبڕدرێت. بە هێمنی دروست دەکرێت.",
-    storyBody: "چاکەتێکی فراوان و بۆکسی، شانی داکەوتوو و یەخەیەکی بەرز تا 11 سم. قوماشەکەی تەفتای و دوای دوورین ڕەنگ دەکرێت، بۆیە هەر پارچەیەک ڕەنگی تایبەتی خۆی هەیە. لە ناوەوە ئاستەری Bemberg ی ڕەش، فێنک لەسەر پێست.",
+    storyBody: "چاکەتێکی فراوان و بۆکسی، شانی داکەوتوو و یەخەیەکی بەرز تا 11 سم. قوماشەکەی تەفتاى و دوای دوورین ڕەنگ دەکرێت، بۆیە هەر پارچەیەک ڕەنگی تایبەتی خۆی هەیە. لە ناوەوە ئاستەری Bemberg ی ڕەش، فێنک لەسەر پێست.",
     slogan: "ئێمە ئاوایین، ئێمە عێراقین", sloganSub: "",
     detailsTitle: "وردەکارییەکان",
     details: [
@@ -98,7 +98,7 @@ const C: Record<OfferLang, Copy> = {
     teamRows: [
       ["دەرەوە", "تەفتای 100%، 180–210 GSM. دوای دوورین ڕەنگ کراوە، جیاوازیی کەمی ڕەنگ بەشێکە لە پارچەکە."],
       ["ناوەوە", "ئاستەری Bemberg ی ڕەش، وەک ئاوریشم نەرم و فێنک، لەگەڵ گیرفانێکی ناوەوە."],
-      ["داخستن", "زنجیرەی یەک ئاراستەی ڕەشی مات، لە ژێر قەپاغێکی تەواو بە دوگمەی شاراوە."],
+      ["داخستن", "زنجیرەی يك ئاراستەی ڕەشی مات، لە ژێر قەپاغێکی تەواو بە دوگمەی شاراوە."],
       ["بڕین", "فراوان و بۆکسی بە شانی داکەوتوو. یەک قەبارە بۆ پیاو و ئافرەت."],
     ],
     guide: "SIZE GUIDE (CM)",
