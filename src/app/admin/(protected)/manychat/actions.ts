@@ -6,28 +6,37 @@ import { logAdminActivity } from "@/lib/admin/activity";
 import { catalog } from "@/lib/catalog";
 import { createPreorderLink } from "@/lib/preorder/store";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
-import { campaignLinks, deleteContacts, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, updateContact, type ImportSummary } from "@/lib/manychat/store";
+import { campaignLinks, deleteContacts, deleteList, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, updateContact, type ImportSummary } from "@/lib/manychat/store";
 import { firstName, normalizePhone, type SheetRow } from "@/lib/manychat/shared";
 import { isBroadcastMock, sendBroadcastWhatsApp } from "@/lib/manychat";
 
-const clean = (rows: SheetRow[]): SheetRow[] => (Array.isArray(rows) ? rows : []).slice(0, 20000).map((r) => ({ name: String(r?.name ?? "").slice(0, 80), phone: String(r?.phone ?? "").slice(0, 40) }));
+const clean = (rows: SheetRow[]): SheetRow[] => (Array.isArray(rows) ? rows : []).slice(0, 20000).map((r) => ({ name: String(r?.name ?? "").slice(0, 80), phone: String(r?.phone ?? "").slice(0, 40), segment: String(r?.segment ?? "").slice(0, 40), size: String(r?.size ?? "").slice(0, 40) }));
 
 export type ImportResult = { ok: true; summary: ImportSummary } | { ok: false; error: string };
 
 /** Preview (commit false) or save (commit true) a customer sheet. Duplicates, inside the sheet and against everyone already
  * saved, are skipped and counted. */
-export async function importSheet(input: { rows: SheetRow[]; optIn: boolean; source: string; commit: boolean }): Promise<ImportResult> {
+export async function importSheet(input: { rows: SheetRow[]; optIn: boolean; source: string; commit: boolean; replace?: boolean }): Promise<ImportResult> {
   await requirePermission("promo_codes");
   try {
-    const summary = await importRows(clean(input.rows), { optIn: !!input.optIn, source: String(input.source ?? "").slice(0, 80), commit: !!input.commit });
+    const summary = await importRows(clean(input.rows), { optIn: !!input.optIn, source: String(input.source ?? "").slice(0, 80), commit: !!input.commit, replace: !!input.replace });
     if (input.commit) {
-      await logAdminActivity(`ManyChat: imported ${summary.added} new contacts (${summary.duplicatesOld + summary.duplicatesFile} duplicates skipped)`).catch(() => {});
+      await logAdminActivity(`ManyChat: imported ${summary.added} new contacts${summary.removed && input.replace ? `, replaced ${summary.removed} old ones` : ""} (${summary.duplicatesOld + summary.duplicatesFile} duplicates skipped)`).catch(() => {});
       revalidatePath("/admin/manychat");
     }
     return { ok: true, summary };
   } catch {
     return { ok: false, error: "Could not read the sheet. Try again in a moment." };
   }
+}
+
+export async function removeList(list: string): Promise<{ ok: boolean; removed: number }> {
+  await requirePermission("promo_codes");
+  if (list !== "iraq" && list !== "abroad") return { ok: false, removed: 0 };
+  const removed = await deleteList(list).catch(() => 0);
+  await logAdminActivity(`ManyChat: removed the whole ${list} list (${removed} contacts)`).catch(() => {});
+  revalidatePath("/admin/manychat");
+  return { ok: true, removed };
 }
 
 const phones = (list: string[]) => (Array.isArray(list) ? list : []).map((p) => String(p)).filter((p) => normalizePhone(p) === p).slice(0, 20000);

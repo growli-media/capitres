@@ -2,14 +2,14 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, Check, MagnifyingGlass, PencilSimple, Plus, PaperPlaneTilt, ShieldCheck, Trash, UploadSimple, UsersThree, WarningCircle, WhatsappLogo, X } from "@phosphor-icons/react";
+import { CheckCircle, Check, MagnifyingGlass, Globe, MapPin, PencilSimple, Plus, PaperPlaneTilt, ShieldCheck, Trash, UploadSimple, UsersThree, WarningCircle, WhatsappLogo, X } from "@phosphor-icons/react";
 import { glassButtonPrimary, glassButtonSecondary, glassCard, glassInput, glassTextarea } from "../../glass";
 import type { Contact, ImportSummary } from "@/lib/manychat/store";
-import { normalizePhone, readSheet, sheetRows, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
+import { LISTS, normalizePhone, readSheet, segmentLabel, sheetRows, type ListKey, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
 import LookThumb from "@/components/preorder/LookThumb";
 import { OFFER_DESIGNS, type OfferDesign } from "@/components/preorder/types";
 import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
-import { editContact, importSheet, markAgreed, removeContacts, sendBatch } from "./actions";
+import { editContact, importSheet, markAgreed, removeContacts, removeList, sendBatch } from "./actions";
 
 export interface PickProduct { slug: string; title: string; image: string | null; price: number; hidden: boolean }
 
@@ -89,8 +89,18 @@ function parseHandLines(text: string): SheetRow[] {
   return out;
 }
 
-export default function ManychatTool({ contacts, mock, products }: { contacts: Contact[]; mock: boolean; products: PickProduct[] }) {
+export default function ManychatTool({ contacts: allContacts, mock, products }: { contacts: Contact[]; mock: boolean; products: PickProduct[] }) {
   const router = useRouter();
+
+  // ---------- lists (Iraq / Abroad) ----------
+  const [active, setActive] = useState<ListKey>("iraq");
+  const contacts = useMemo(() => allContacts.filter((c) => c.list === active), [allContacts, active]);
+  const listName = LISTS.find((l) => l.key === active)?.label ?? "";
+  const [seg, setSeg] = useState("");
+  const segments = useMemo(() => { const m = new Map<string, number>(); for (const c of contacts) if (c.segment) m.set(c.segment, (m.get(c.segment) ?? 0) + 1); return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])); }, [contacts]);
+  const [replace, setReplace] = useState(false);
+  const [confirmList, setConfirmList] = useState(false);
+  const pickList = (k: ListKey) => { setActive(k); setSeg(""); setPage(0); setSel(new Set()); setConfirmDel(false); setConfirmList(false); setRun(null); };
 
   // ---------- upload ----------
   const fileInput = useRef<HTMLInputElement>(null);
@@ -106,10 +116,10 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
 
   const rows = useMemo(() => (sheet ? sheetRows(sheet, nameCol, phoneCol) : []), [sheet, nameCol, phoneCol]);
 
-  const runPreview = async (r: { name: string; phone: string }[], optIn: boolean) => {
+  const runPreview = async (r: SheetRow[], optIn: boolean, rep = replace) => {
     if (r.length === 0) { setPreview(null); return; }
     setBusy(true);
-    const res = await importSheet({ rows: r, optIn, source: fileName, commit: false });
+    const res = await importSheet({ rows: r, optIn, source: fileName, commit: false, replace: rep });
     setBusy(false);
     setPreview(res.ok ? res.summary : null);
     if (!res.ok) setNote({ ok: false, text: res.error });
@@ -132,11 +142,12 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
 
   const confirm = async () => {
     setBusy(true);
-    const res = await importSheet({ rows, optIn: agreed, source: fileName, commit: true });
+    const res = await importSheet({ rows, optIn: agreed, source: fileName, commit: true, replace });
     setBusy(false);
     if (res.ok) {
       const s = res.summary;
-      setNote({ ok: true, text: `Added ${s.added} new ${s.added === 1 ? "contact" : "contacts"}. ${s.duplicatesOld + s.duplicatesFile} duplicates skipped${s.updated ? `, ${s.updated} updated` : ""}.` });
+      setNote({ ok: true, text: `Added ${s.added} new ${s.added === 1 ? "contact" : "contacts"} (Iraq ${s.perList.iraq}, Abroad ${s.perList.abroad}).${s.removed && replace ? ` Removed ${s.removed} old ones first.` : ""} ${s.duplicatesOld + s.duplicatesFile} duplicates skipped${s.updated ? `, ${s.updated} updated` : ""}.` });
+      setReplace(false);
       setSheet(null); setPreview(null); setFileName("");
       router.refresh();
     } else setNote({ ok: false, text: res.error });
@@ -188,9 +199,10 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
       if (filter === "can" && !c.optIn) return false;
       if (filter === "new" && !(c.optIn && c.sent === 0)) return false;
       if (filter === "no" && c.optIn) return false;
+      if (seg && c.segment !== seg) return false;
       return !t || c.name.toLowerCase().includes(t) || c.phone.includes(t.replace(/\s/g, ""));
     });
-  }, [contacts, q, filter]);
+  }, [contacts, q, filter, seg]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const cur = Math.min(page, pages - 1);
   const slice = shown.slice(cur * PAGE, cur * PAGE + PAGE);
@@ -207,12 +219,17 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
   };
   const [confirmDel, setConfirmDel] = useState(false);
   const doAgree = async () => { await markAgreed(picked); router.refresh(); };
+  const selectReady = () => setSel(new Set(shown.filter((c) => c.optIn).map((c) => c.phone)));
+  const doRemoveList = async () => {
+    if (!confirmList) { setConfirmList(true); return; }
+    await removeList(active); setSel(new Set()); setConfirmList(false); router.refresh();
+  };
 
   // ---------- the private pre-order link each person gets ----------
   const [withLink, setWithLink] = useState(true);
   const [slug, setSlug] = useState("");
   const [design, setDesign] = useState<OfferDesign>("classic");
-  const [lang, setLang] = useState<"en" | "ar" | "ku">("en");
+  const [lang, setLang] = useState<"en" | "ar" | "ku">("ar");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
   const [deposit, setDeposit] = useState("30");
@@ -223,7 +240,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
   const recommended: OfferDesign = slug === IRAQ90_SLUG ? "iraq90swipe" : "classic";
 
   // ---------- send ----------
-  const [text, setText] = useState("");
+  const [text, setText] = useState(TEMPLATES[0].text.ar);
   const [sure, setSure] = useState(false);
   const [run, setRun] = useState<{ total: number; done: number; sent: number; test: number; failed: { phone: string; error?: string }[]; skipped: number; skipReasons: string[]; finished: boolean } | null>(null);
   const campaign = useRef("");
@@ -268,8 +285,26 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
         </div>
       )}
 
+      {/* Lists */}
+      <div className="grid gap-3 sm:grid-cols-2" role="tablist" aria-label="Lists">
+        {LISTS.map((l) => {
+          const mine = allContacts.filter((c) => c.list === l.key);
+          const on = l.key === active;
+          const Icon = l.key === "iraq" ? MapPin : Globe;
+          return (
+            <button key={l.key} type="button" role="tab" aria-selected={on} onClick={() => pickList(l.key)} className={`flex cursor-pointer items-center gap-4 rounded-[28px] border p-5 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445] text-white shadow-lg dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/20" : `border-slate-300/60 hover:border-slate-400 dark:border-white/15 ${glassCard}`}`}>
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${on ? "bg-white/15" : "bg-[#1B3445]/10 text-[#2A4A61] dark:bg-[#8FC7EF]/15 dark:text-[#8FC7EF]"}`}><Icon size={26} /></span>
+              <span className="min-w-0">
+                <span className="block text-lg font-bold tracking-tight">{l.label}</span>
+                <span className={`block text-sm ${on ? "opacity-80" : "text-slate-500 dark:text-slate-400"}`}>{mine.length.toLocaleString("en-US")} {mine.length === 1 ? "person" : "people"} · {mine.filter((c) => c.optIn).length.toLocaleString("en-US")} can be messaged</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat icon={UsersThree} label="Contacts" value={contacts.length} note="saved numbers" />
+        <Stat icon={UsersThree} label={`${listName} contacts`} value={contacts.length} note="saved numbers" />
         <Stat icon={ShieldCheck} label="Can be messaged" value={agreedCount} note="agreed to receive messages" />
         <Stat icon={WhatsappLogo} label="Already messaged" value={messaged} note="got at least one message" />
         <Stat icon={CheckCircle} label="Not messaged yet" value={contacts.filter((c) => c.optIn && c.sent === 0).length} note="agreed, waiting" />
@@ -320,14 +355,21 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
               <div className="rounded-2xl bg-slate-900/[0.04] p-4 dark:bg-white/[0.05]">
                 <div className="flex flex-wrap items-center gap-2">
                   <Chip tone="green">{preview.added.toLocaleString("en-US")} new</Chip>
+                  {preview.perList.iraq > 0 && <Chip tone="slate">Iraq: {preview.perList.iraq.toLocaleString("en-US")}</Chip>}
+                  {preview.perList.abroad > 0 && <Chip tone="slate">Abroad: {preview.perList.abroad.toLocaleString("en-US")}</Chip>}
                   <Chip tone="slate">{preview.duplicatesOld.toLocaleString("en-US")} already saved</Chip>
                   {preview.duplicatesFile > 0 && <Chip tone="slate">{preview.duplicatesFile.toLocaleString("en-US")} repeated in this file</Chip>}
                   {preview.invalid > 0 && <Chip tone="red">{preview.invalid.toLocaleString("en-US")} not a valid number</Chip>}
                 </div>
                 {preview.invalidSamples.length > 0 && <p className="mt-2 text-xs text-slate-500">Not valid, for example: {preview.invalidSamples.join(" · ")}</p>}
-                <p className="mt-2 text-xs text-slate-500">Duplicates are removed automatically. Only the {preview.added.toLocaleString("en-US")} new numbers will be added.</p>
+                <p className="mt-2 text-xs text-slate-500">{replace && preview.removed > 0 ? `The ${preview.removed.toLocaleString("en-US")} people now saved in the same list(s) are removed first, then these ${preview.added.toLocaleString("en-US")} are added.` : `Duplicates are removed automatically. Only the ${preview.added.toLocaleString("en-US")} new numbers will be added.`} Numbers starting +964 go to Iraq, all others to Abroad.</p>
               </div>
             )}
+
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-red-400/40 p-4 text-sm dark:border-red-300/30">
+              <input type="checkbox" checked={replace} onChange={(e) => { setReplace(e.target.checked); void runPreview(rows, agreed, e.target.checked); }} className="mt-0.5 h-4 w-4 cursor-pointer" />
+              <span><b className="text-slate-900 dark:text-slate-100">Start fresh: delete the people already saved first.</b><br /><span className="text-slate-500 dark:text-slate-400">Only the list(s) this file belongs to are emptied (Iraq numbers replace the Iraq list, other numbers replace the Abroad list). Leave this off to just add new people.</span></span>
+            </label>
 
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-300/60 p-4 text-sm dark:border-white/15">
               <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); void runPreview(rows, e.target.checked); }} className="mt-0.5 h-4 w-4 cursor-pointer" />
@@ -336,7 +378,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
 
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" disabled={busy || !preview || preview.added + preview.updated === 0} onClick={() => void confirm()} className={`${glassButtonPrimary} flex h-11 cursor-pointer items-center gap-2 px-6 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
-                <CheckCircle size={16} /> {busy ? "Working…" : preview ? `Add ${preview.added.toLocaleString("en-US")} new contacts` : "Add contacts"}
+                <CheckCircle size={16} /> {busy ? "Working…" : preview ? (replace ? `Replace and add ${preview.added.toLocaleString("en-US")} contacts` : `Add ${preview.added.toLocaleString("en-US")} new contacts`) : "Add contacts"}
               </button>
               {preview && preview.added + preview.updated === 0 && <span className="text-sm text-slate-500">Nothing new in this file.</span>}
             </div>
@@ -380,8 +422,8 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
         <div className="flex items-start gap-3">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B3445] text-xs font-bold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">2</span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Choose who gets the message</h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Tick people one by one, or tick the box at the top to select everyone that matches your search.</p>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Choose who gets the message <span className="font-normal text-slate-500">· {listName} list</span></h2>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Fastest way: press <b>Select everyone who can be messaged</b>. Or tick people one by one. Switch between Iraq and Abroad with the big buttons at the top.</p>
           </div>
         </div>
 
@@ -390,6 +432,13 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
             <MagnifyingGlass size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="Search a name or number" className={`${field} !ps-9`} />
           </div>
+          {segments.length > 1 && (
+            <select value={seg} onChange={(e) => { setSeg(e.target.value); setPage(0); }} aria-label="Group" className={`${field} !h-9 !w-auto !rounded-full !px-4 text-xs font-semibold`}>
+              <option value="">All groups</option>
+              {segments.map(([k, n]) => <option key={k} value={k}>{segmentLabel(k)} ({n})</option>)}
+            </select>
+          )}
+          <button type="button" onClick={selectReady} className={`${glassButtonPrimary} h-9 cursor-pointer px-4 text-xs font-semibold`}>Select everyone who can be messaged</button>
           <div className="flex flex-wrap gap-2">
             {([["all", "All"], ["can", "Can be messaged"], ["new", "Not messaged yet"], ["no", "Not agreed"]] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => { setFilter(k); setPage(0); }} className={`h-9 cursor-pointer rounded-full px-4 text-xs font-semibold transition-colors ${filter === k ? "bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "bg-slate-900/[0.05] text-slate-600 hover:bg-slate-900/10 dark:bg-white/[0.06] dark:text-slate-300"}`}>{l}</button>
@@ -398,16 +447,17 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
         </div>
 
         {contacts.length === 0 ? (
-          <p className="mt-8 rounded-2xl bg-slate-900/[0.04] p-8 text-center text-sm text-slate-500 dark:bg-white/[0.05]">No contacts yet. Upload your first sheet above.</p>
+          <p className="mt-8 rounded-2xl bg-slate-900/[0.04] p-8 text-center text-sm text-slate-500 dark:bg-white/[0.05]">Nobody in the {listName} list yet. Upload a sheet above.</p>
         ) : (
           <>
             <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-300/50 dark:border-white/10">
-              <table className="w-full min-w-[34rem] text-sm">
+              <table className="w-full min-w-[40rem] text-sm">
                 <thead className="bg-slate-900/[0.04] text-start text-xs tracking-wide text-slate-500 uppercase dark:bg-white/[0.05]">
                   <tr>
                     <th className="w-12 px-4 py-3 text-start"><input type="checkbox" aria-label="Select all" checked={allShownSelected} onChange={toggleAll} className="h-4 w-4 cursor-pointer" /></th>
                     <th className="px-2 py-3 text-start font-medium">Name</th>
                     <th className="px-2 py-3 text-start font-medium">WhatsApp</th>
+                    <th className="px-2 py-3 text-start font-medium">Group</th>
                     <th className="px-2 py-3 text-start font-medium">Status</th>
                     <th className="px-2 py-3 text-start font-medium">Last message</th>
                     <th className="w-24 px-2 py-3" />
@@ -420,7 +470,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
                         <td className="px-4 py-2.5" />
                         <td className="px-2 py-2"><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} maxLength={60} placeholder="Name" className={`${field} !h-9`} /></td>
                         <td className="px-2 py-2"><input value={editing.newPhone} onChange={(e) => setEditing({ ...editing, newPhone: e.target.value })} inputMode="tel" dir="ltr" className={`${field} !h-9`} /></td>
-                        <td colSpan={2} className="px-2 py-2 text-xs text-red-600 dark:text-red-300">{editErr}</td>
+                        <td colSpan={3} className="px-2 py-2 text-xs text-red-600 dark:text-red-300">{editErr}</td>
                         <td className="px-2 py-2"><span className="flex gap-1.5">
                           <button type="button" aria-label="Save" onClick={() => void saveEdit()} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"><Check size={14} weight="bold" /></button>
                           <button type="button" aria-label="Cancel" onClick={() => { setEditing(null); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-500/15"><X size={14} /></button>
@@ -431,13 +481,14 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
                       <td className="px-4 py-2.5"><input type="checkbox" aria-label={`Select ${c.name || c.phone}`} checked={sel.has(c.phone)} onChange={() => toggle(c.phone)} onClick={(e) => e.stopPropagation()} className="h-4 w-4 cursor-pointer" /></td>
                       <td className="max-w-[14rem] truncate px-2 py-2.5 font-medium text-slate-900 dark:text-slate-100">{c.name || <span className="text-slate-400">No name</span>}</td>
                       <td className="px-2 py-2.5 tabular-nums text-slate-600 dark:text-slate-300" dir="ltr">{c.phone}</td>
+                      <td className="px-2 py-2.5 text-xs text-slate-500">{c.segment ? segmentLabel(c.segment) : "—"}</td>
                       <td className="px-2 py-2.5">{!c.optIn ? <Chip tone="amber">Not agreed</Chip> : c.sent > 0 ? <Chip tone="green">Messaged{c.sent > 1 ? ` ×${c.sent}` : ""}</Chip> : <Chip tone="slate">Ready</Chip>}</td>
                       <td className="px-2 py-2.5 text-slate-500">{when(c.lastSentAt)}</td>
                     <td className="px-2 py-2.5 text-end"><button type="button" aria-label={`Edit ${c.name || c.phone}`} onClick={(e) => { e.stopPropagation(); setEditing({ phone: c.phone, name: c.name, newPhone: c.phone }); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-900/10 dark:hover:bg-white/10"><PencilSimple size={15} /></button></td>
                     </tr>
                     )
                   ))}
-                  {slice.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">Nobody matches.</td></tr>}
+                  {slice.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-500">Nobody matches.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -452,6 +503,12 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
               )}
             </div>
           </>
+        )}
+
+        {contacts.length > 0 && (
+          <div className="mt-4 text-end">
+            <button type="button" onClick={() => void doRemoveList()} onBlur={() => setConfirmList(false)} className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold ${confirmList ? "bg-red-500 text-white" : "bg-slate-900/[0.05] text-slate-600 hover:bg-slate-900/10 dark:bg-white/[0.06] dark:text-slate-300"}`}><Trash size={14} /> {confirmList ? `Tap again: delete all ${contacts.length.toLocaleString("en-US")} in ${listName}` : `Delete the whole ${listName} list`}</button>
+          </div>
         )}
 
         {picked.length > 0 && (
@@ -584,9 +641,9 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" disabled={!sure || !text.trim() || !linkReady || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
-            <PaperPlaneTilt size={18} weight="fill" /> {sendable.length ? `Send to ${sendable.length.toLocaleString("en-US")} ${sendable.length === 1 ? "person" : "people"}` : "Select people first"}
+            <PaperPlaneTilt size={18} weight="fill" /> {sendable.length ? `Send to ${sendable.length.toLocaleString("en-US")} ${sendable.length === 1 ? "person" : "people"} in ${listName}` : "Select people first"}
           </button>
-          {sendable.length === 0 && picked.length === 0 && <span className="text-sm text-slate-500">Pick people in step 2.</span>}
+          {sendable.length === 0 && picked.length === 0 && <span className="text-sm text-slate-500">Press “Select everyone who can be messaged” in step 2.</span>}
         </div>
 
         {run && (

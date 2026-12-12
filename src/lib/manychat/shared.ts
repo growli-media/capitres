@@ -1,6 +1,18 @@
 /** Helpers shared by the ManyChat page (browser) and its server actions: reading a customer sheet and cleaning phone numbers. */
 
-export interface SheetRow { name: string; phone: string }
+export interface SheetRow { name: string; phone: string; segment?: string; size?: string }
+
+/** The lists people are sorted into. Iraqi numbers (+964) go to "Iraq", every other number to "Abroad". */
+export type ListKey = "iraq" | "abroad";
+export const LISTS: { key: ListKey; label: string; hint: string }[] = [
+  { key: "iraq", label: "Iraq", hint: "numbers starting +964" },
+  { key: "abroad", label: "Abroad", hint: "everyone outside Iraq" },
+];
+export const listOf = (phone: string): ListKey => (phone.startsWith("+964") ? "iraq" : "abroad");
+
+const SEGMENT_NAMES: Record<string, string> = { interested: "Interested", repeat: "Repeat buyers", royal: "Royal", "last 6 months": "Bought in last 6 months", rest: "Everyone else", diaspora: "Diaspora" };
+/** "3-last-6-months" → "Bought in last 6 months". */
+export const segmentLabel = (s: string) => { const k = s.trim().toLowerCase().replace(/^\d+\s*[-_.]\s*/, "").replace(/[-_]+/g, " "); return SEGMENT_NAMES[k] ?? (k ? k.charAt(0).toUpperCase() + k.slice(1) : ""); };
 
 /** Cleans a phone number to +CCCNNNNNNNN. Iraqi numbers may be written 0770…, 770…, 964770…, 00964770… or +964 770…;
  * other countries must come with their + or 00 prefix. Returns null when it cannot be a mobile number. */
@@ -45,7 +57,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-export interface ParsedSheet { header: string[]; body: string[][]; nameCol: number; phoneCol: number }
+export interface ParsedSheet { header: string[]; body: string[][]; nameCol: number; phoneCol: number; segmentCol: number; sizeCol: number }
 
 const PHONE_HINT = /phone|mobile|whats|number|tel|contact|هاتف|رقم|موبايل|جوال|تلفون|مۆبایل|ژمارە/i;
 const NAME_HINT = /name|customer|client|الاسم|اسم|ناو/i;
@@ -67,10 +79,15 @@ export function readSheet(text: string): ParsedSheet | null {
   }
   let nameCol = header.findIndex((h, i) => i !== phoneCol && NAME_HINT.test(h));
   if (nameCol < 0) nameCol = Array.from({ length: width }, (_, i) => i).find((i) => i !== phoneCol && body.slice(0, 50).some((r) => /\p{L}/u.test(r[i] ?? "") && !/@/.test(r[i] ?? ""))) ?? -1;
-  return { header, body, nameCol, phoneCol };
+  const segmentCol = header.findIndex((h) => /^(segment|group|category)$/i.test(h.trim()));
+  const sizeCol = header.findIndex((h) => /^(last[_ ]?size|size)$/i.test(h.trim()));
+  return { header, body, nameCol, phoneCol, segmentCol, sizeCol };
 }
 
 export const sheetRows = (s: ParsedSheet, nameCol: number, phoneCol: number): SheetRow[] =>
-  s.body.map((r) => ({ name: nameCol >= 0 ? (r[nameCol] ?? "").trim() : "", phone: phoneCol >= 0 ? (r[phoneCol] ?? "").trim() : "" })).filter((r) => r.name || r.phone);
+  s.body.map((r) => ({
+    name: nameCol >= 0 ? (r[nameCol] ?? "").trim() : "", phone: phoneCol >= 0 ? (r[phoneCol] ?? "").trim() : "",
+    segment: s.segmentCol >= 0 ? (r[s.segmentCol] ?? "").trim() : "", size: s.sizeCol >= 0 ? (r[s.sizeCol] ?? "").trim() : "",
+  })).filter((r) => r.name || r.phone);
 
 export const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? "";
