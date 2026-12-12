@@ -63,3 +63,48 @@ export async function sendRestockWhatsApp(input: { phone: string; title: string;
     return false;
   }
 }
+
+/** True when a bulk message would only be logged (no key, or no broadcast flow set). */
+export function isBroadcastMock(): boolean {
+  return !process.env.MANYCHAT_API_KEY || !process.env.MANYCHAT_BROADCAST_FLOW_NS;
+}
+
+/** Sends one customer the broadcast message: finds or creates them in ManyChat (with WhatsApp opt-in), fills the custom
+ * fields customer_name and broadcast_text, then starts the flow whose namespace is MANYCHAT_BROADCAST_FLOW_NS (that flow
+ * holds the approved WhatsApp template). Returns an error text on failure. */
+export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string }): Promise<{ ok: boolean; mock: boolean; error?: string }> {
+  if (isBroadcastMock()) {
+    console.log(`[manychat:mock] broadcast → ${input.phone} (${input.name}): ${input.text}`);
+    return { ok: true, mock: true };
+  }
+  try {
+    let id: string | number | undefined;
+    try {
+      id = (await call(`/subscriber/findBySystemField?phone=${encodeURIComponent(input.phone)}`, undefined, "GET")).data?.id;
+    } catch {
+      id = undefined;
+    }
+    if (!id) {
+      id = (
+        await call("/subscriber/createSubscriber", {
+          whatsapp_phone: input.phone,
+          first_name: input.name || undefined,
+          has_opt_in_whatsapp: true,
+          consent_phrase: "Agreed to receive messages from Capitres",
+        })
+      ).data?.id;
+    }
+    if (!id) throw new Error("Could not add this number to ManyChat");
+    await call("/subscriber/setCustomFields", {
+      subscriber_id: id,
+      fields: [
+        { field_name: "customer_name", field_value: input.name || "" },
+        { field_name: "broadcast_text", field_value: input.text },
+      ],
+    });
+    await call("/sending/sendFlow", { subscriber_id: id, flow_ns: process.env.MANYCHAT_BROADCAST_FLOW_NS });
+    return { ok: true, mock: false };
+  } catch (e) {
+    return { ok: false, mock: false, error: e instanceof Error ? e.message.slice(0, 160) : "Send failed" };
+  }
+}

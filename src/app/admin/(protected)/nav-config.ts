@@ -22,6 +22,7 @@ import {
   Path,
   Megaphone,
   Package,
+  ChatCircleDots,
 } from "@phosphor-icons/react";
 import type { AccessLevel } from "@/lib/admin/permissions";
 
@@ -66,6 +67,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/sets", label: "Sets", icon: Package, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/announcement", label: "Announcement bar", icon: Megaphone, exact: false, permission: "promo_codes", group: "growth" },
+  { href: "/admin/manychat", label: "ManyChat", icon: ChatCircleDots, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/pre-orders", label: "Pre-orders", icon: LinkSimple, exact: false, permission: null, group: "growth" },
   { href: "/admin/instagram", label: "Instagram hub", icon: InstagramLogo, exact: false, permission: null, group: "growth" },
   { href: "/admin/posts", label: "Journal", icon: Newspaper, exact: false, permission: "posts", group: "site" },

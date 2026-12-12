@@ -1,0 +1,92 @@
+import "server-only";
+import { sql, jsonb } from "@/lib/db/client";
+import { firstName, normalizePhone, type SheetRow } from "./shared";
+
+/** WhatsApp contacts for ManyChat sending. Stored in the existing records table (kind "manychat-contact", one row per
+ * phone number); every message attempt is a small "manychat-send" row. Nothing else in the database is touched. */
+export interface Contact { id: number; phone: string; name: string; optIn: boolean; addedAt: string; source: string; sent: number; lastSentAt: string | null }
+
+const MAX = 20000;
+
+export async function listContacts(): Promise<Contact[]> {
+  const rows = await sql<{ id: number; payload: { phone?: string; name?: string; optIn?: boolean; source?: string }; created_at: Date }[]>`
+    select id, payload, created_at from records where kind = 'manychat-contact' order by id desc limit ${MAX}`;
+  const sends = await sql<{ phone: string; n: string; last: Date }[]>`
+    select payload->>'phone' as phone, count(*) as n, max(created_at) as last from records
+    where kind = 'manychat-send' and payload->>'ok' = 'true' and coalesce(payload->>'mock','false') = 'false' group by 1`;
+  const by = new Map(sends.map((s) => [s.phone, s]));
+  return rows.filter((r) => r.payload?.phone).map((r) => {
+    const s = by.get(r.payload.phone as string);
+    return { id: Number(r.id), phone: r.payload.phone as string, name: r.payload.name ?? "", optIn: !!r.payload.optIn, addedAt: new Date(r.created_at).toISOString(), source: r.payload.source ?? "", sent: s ? Number(s.n) : 0, lastSentAt: s ? new Date(s.last).toISOString() : null };
+  });
+}
+
+export interface ImportSummary {
+  total: number; added: number; updated: number; duplicatesOld: number; duplicatesFile: number; invalid: number;
+  invalidSamples: string[];
+}
+
+/** Reads a sheet's rows against what is already saved. With `commit` false nothing is written (the preview). */
+export async function importRows(rows: SheetRow[], opts: { optIn: boolean; source: string; commit: boolean }): Promise<ImportSummary> {
+  const existing = await sql<{ id: number; payload: { phone?: string; name?: string; optIn?: boolean } }[]>`
+    select id, payload from records where kind = 'manychat-contact' limit ${MAX}`;
+  const have = new Map(existing.filter((e) => e.payload?.phone).map((e) => [e.payload.phone as string, e]));
+  const seen = new Set<string>();
+  const sum: ImportSummary = { total: rows.length, added: 0, updated: 0, duplicatesOld: 0, duplicatesFile: 0, invalid: 0, invalidSamples: [] };
+  const fresh: { phone: string; name: string }[] = [];
+  for (const r of rows) {
+    const phone = normalizePhone(r.phone);
+    if (!phone) { sum.invalid++; if (sum.invalidSamples.length < 5) sum.invalidSamples.push(r.phone || "(empty)"); continue; }
+    if (seen.has(phone)) { sum.duplicatesFile++; continue; }
+    seen.add(phone);
+    const old = have.get(phone);
+    if (old) {
+      sum.duplicatesOld++;
+      const fillName = !old.payload.name && !!r.name.trim();
+      const giveConsent = opts.optIn && !old.payload.optIn;
+      if (fillName || giveConsent) {
+        sum.updated++;
+        if (opts.commit) await sql`update records set payload = payload || ${jsonb({ ...(fillName ? { name: r.name.trim().slice(0, 60) } : {}), ...(giveConsent ? { optIn: true } : {}) })}::jsonb where id = ${old.id} and kind = 'manychat-contact'`;
+      }
+      continue;
+    }
+    sum.added++;
+    fresh.push({ phone, name: r.name.trim().slice(0, 60) });
+  }
+  if (opts.commit) {
+    for (let i = 0; i < fresh.length; i += 200) {
+      const part = fresh.slice(i, i + 200);
+      await sql`insert into records (kind, payload) select 'manychat-contact', x from jsonb_array_elements(${jsonb(part.map((c) => ({ phone: c.phone, name: c.name, optIn: opts.optIn, source: opts.source.slice(0, 80) })))}::jsonb) as x`;
+    }
+  }
+  return sum;
+}
+
+export async function deleteContacts(phones: string[]): Promise<number> {
+  const r = await sql`delete from records where kind = 'manychat-contact' and payload->>'phone' = any(${phones}) returning id`;
+  return r.length;
+}
+
+export async function setOptIn(phones: string[]): Promise<number> {
+  const r = await sql`update records set payload = payload || '{"optIn": true}'::jsonb where kind = 'manychat-contact' and payload->>'phone' = any(${phones}) returning id`;
+  return r.length;
+}
+
+export async function getContactsByPhone(phones: string[]): Promise<Map<string, { name: string; optIn: boolean }>> {
+  const rows = await sql<{ payload: { phone: string; name?: string; optIn?: boolean } }[]>`
+    select payload from records where kind = 'manychat-contact' and payload->>'phone' = any(${phones})`;
+  return new Map(rows.map((r) => [r.payload.phone, { name: r.payload.name ?? "", optIn: !!r.payload.optIn }]));
+}
+
+export async function recordSend(entry: { phone: string; campaign: string; ok: boolean; mock: boolean; error?: string }): Promise<void> {
+  await sql`insert into records (kind, payload) values ('manychat-send', ${jsonb(entry)})`;
+}
+
+/** Has this person already had this exact campaign (so a retry never sends twice)? */
+export async function alreadySent(campaign: string, phones: string[]): Promise<Set<string>> {
+  const rows = await sql<{ phone: string }[]>`
+    select payload->>'phone' as phone from records where kind = 'manychat-send' and payload->>'campaign' = ${campaign} and payload->>'ok' = 'true' and payload->>'phone' = any(${phones})`;
+  return new Set(rows.map((r) => r.phone));
+}
+
+export { firstName };

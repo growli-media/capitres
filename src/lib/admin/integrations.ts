@@ -34,7 +34,7 @@ export const INTEGRATIONS: Integration[] = [
   { id: "pixel", name: "Meta Pixel", group: "Marketing", powers: "Facebook and Instagram ad tracking in the browser.", required: ["NEXT_PUBLIC_META_PIXEL_ID"], where: "analytics component" },
   { id: "capi", name: "Meta Conversions API", group: "Marketing", powers: "Server-side purchase events to Meta.", required: ["META_CAPI_ACCESS_TOKEN", "NEXT_PUBLIC_META_PIXEL_ID"], where: "src/lib/analytics" },
   { id: "clarity", name: "Microsoft Clarity", group: "Marketing", powers: "Session recordings and heatmaps.", required: ["NEXT_PUBLIC_CLARITY_ID"], where: "analytics component" },
-  { id: "manychat", name: "ManyChat", group: "Planned", powers: "WhatsApp and Instagram automations, mass-send of pre-order links.", required: ["MANYCHAT_API_KEY"], where: "not built yet", planned: true, note: "Needs the client's ManyChat account." },
+  { id: "manychat", name: "ManyChat", group: "Marketing", powers: "WhatsApp and Instagram automations, mass-send of pre-order links.", required: ["MANYCHAT_API_KEY"], optional: ["MANYCHAT_BROADCAST_FLOW_NS", "MANYCHAT_RESTOCK_FLOW_NS"], where: "admin/manychat", note: "Mass messages need an approved WhatsApp template flow (MANYCHAT_BROADCAST_FLOW_NS) with the custom fields customer_name and broadcast_text." },
   { id: "bot", name: "Chatbot", group: "Planned", powers: "Answers customer questions on the site.", required: ["ANTHROPIC_API_KEY"], where: "not built yet", planned: true },
 ];
 
