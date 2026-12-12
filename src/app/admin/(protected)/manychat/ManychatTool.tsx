@@ -2,13 +2,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, MagnifyingGlass, PaperPlaneTilt, ShieldCheck, Trash, UploadSimple, UsersThree, WarningCircle, WhatsappLogo, X } from "@phosphor-icons/react";
+import { CheckCircle, Check, MagnifyingGlass, PencilSimple, Plus, PaperPlaneTilt, ShieldCheck, Trash, UploadSimple, UsersThree, WarningCircle, WhatsappLogo, X } from "@phosphor-icons/react";
 import { glassButtonPrimary, glassButtonSecondary, glassCard, glassInput, glassTextarea } from "../../glass";
 import type { Contact, ImportSummary } from "@/lib/manychat/store";
-import { readSheet, sheetRows, type ParsedSheet } from "@/lib/manychat/shared";
+import { normalizePhone, readSheet, sheetRows, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
 import LookThumb from "@/components/preorder/LookThumb";
 import { OFFER_DESIGNS, type OfferDesign } from "@/components/preorder/types";
-import { importSheet, markAgreed, removeContacts, sendBatch } from "./actions";
+import { editContact, importSheet, markAgreed, removeContacts, sendBatch } from "./actions";
 
 export interface PickProduct { slug: string; title: string; image: string | null; price: number; hidden: boolean }
 
@@ -29,6 +29,30 @@ function Stat({ icon: Icon, label, value, note }: { icon: typeof UsersThree; lab
 function Chip({ tone, children }: { tone: "green" | "slate" | "amber" | "red"; children: React.ReactNode }) {
   const c = { green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", slate: "bg-slate-500/15 text-slate-600 dark:text-slate-300", amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300", red: "bg-red-500/15 text-red-600 dark:text-red-300" }[tone];
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${c}`}>{children}</span>;
+}
+
+const newCampaignId = () => `c-${Date.now().toString(36)}`;
+
+/** "Name, number" lines (or "number name") typed or pasted by hand. */
+function parseHandLines(text: string): SheetRow[] {
+  const out: SheetRow[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const l = line.trim();
+    if (!l) continue;
+    const parts = l.split(/[,;\t]/).map((x) => x.trim()).filter(Boolean);
+    let phone = "", name = "";
+    if (parts.length >= 2) {
+      const i = parts.findIndex((x) => normalizePhone(x));
+      phone = i >= 0 ? parts[i] : parts[parts.length - 1];
+      name = parts.filter((_, k) => k !== (i >= 0 ? i : parts.length - 1)).join(" ");
+    } else {
+      const m = l.match(/(\+?[\d\u0660-\u0669][\d\s\-()\u0660-\u0669]{6,})\s*$/) ?? l.match(/^(\+?[\d\u0660-\u0669][\d\s\-()\u0660-\u0669]{6,})/);
+      phone = m ? m[1].trim() : l;
+      name = m ? l.replace(m[1], "").trim() : "";
+    }
+    out.push({ name, phone });
+  }
+  return out;
 }
 
 export default function ManychatTool({ contacts, mock, products }: { contacts: Contact[]; mock: boolean; products: PickProduct[] }) {
@@ -82,6 +106,40 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
       setSheet(null); setPreview(null); setFileName("");
       router.refresh();
     } else setNote({ ok: false, text: res.error });
+  };
+
+  // ---------- add by hand ----------
+  const [handOpen, setHandOpen] = useState(false);
+  const [handMany, setHandMany] = useState(false);
+  const [handName, setHandName] = useState("");
+  const [handPhone, setHandPhone] = useState("");
+  const [handText, setHandText] = useState("");
+  const [handAgreed, setHandAgreed] = useState(false);
+  const [handNote, setHandNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const addByHand = async () => {
+    const list = handMany ? parseHandLines(handText) : [{ name: handName, phone: handPhone }];
+    if (list.length === 0 || list.every((r) => !r.phone.trim())) { setHandNote({ ok: false, text: "Write at least one number." }); return; }
+    setBusy(true);
+    const res = await importSheet({ rows: list, optIn: handAgreed, source: "Added by hand", commit: true });
+    setBusy(false);
+    if (!res.ok) { setHandNote({ ok: false, text: res.error }); return; }
+    const s = res.summary;
+    const bad = s.invalid ? ` ${s.invalid} not a valid number.` : "";
+    const dup = s.duplicatesOld + s.duplicatesFile ? ` ${s.duplicatesOld + s.duplicatesFile} already in the list.` : "";
+    setHandNote({ ok: s.added + s.updated > 0, text: s.added + s.updated > 0 ? `Added ${s.added}.${dup}${bad}` : `Nothing added.${dup}${bad}` });
+    if (s.added > 0) { setHandName(""); setHandPhone(""); setHandText(""); router.refresh(); }
+  };
+
+  // ---------- edit one person ----------
+  const [editing, setEditing] = useState<{ phone: string; name: string; newPhone: string } | null>(null);
+  const [editErr, setEditErr] = useState("");
+  const saveEdit = async () => {
+    if (!editing) return;
+    const res = await editContact(editing);
+    if (!res.ok) { setEditErr(res.error ?? "Could not save."); return; }
+    setSel((s) => { const n = new Set(s); if (n.delete(editing.phone)) { const np = normalizePhone(editing.newPhone); if (np) n.add(np); } return n; });
+    setEditing(null); setEditErr("");
+    router.refresh();
   };
 
   // ---------- table ----------
@@ -139,7 +197,7 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
   const start = async (only?: string[]) => {
     const targets = only ?? sendable;
     if (!text.trim() || targets.length === 0 || !linkReady) return;
-    if (!only) campaign.current = `c-${Date.now().toString(36)}`;
+    if (!only) campaign.current = newCampaignId();
     setRun({ total: targets.length, done: 0, sent: 0, test: 0, failed: [], skipped: 0, finished: false });
     for (let i = 0; i < targets.length; i += 10) {
       const part = targets.slice(i, i + 10);
@@ -249,6 +307,36 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
           </div>
         )}
         {note && <p className={`mt-4 flex items-center gap-2 text-sm ${note.ok ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-300"}`}>{note.ok ? <CheckCircle size={16} /> : <WarningCircle size={16} />}{note.text}</p>}
+
+        <div className="mt-6 border-t border-slate-300/50 pt-5 dark:border-white/10">
+          <button type="button" onClick={() => setHandOpen((o) => !o)} className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100"><Plus size={16} /> Add people by hand <span className="font-normal text-slate-500">(not from Wayl)</span></button>
+          {handOpen && (
+            <div className="mt-4 space-y-4">
+              <div className="flex gap-2">
+                {([[false, "One person"], [true, "Several at once"]] as const).map(([m, l]) => (
+                  <button key={l} type="button" onClick={() => setHandMany(m)} className={`h-9 cursor-pointer rounded-full px-4 text-xs font-semibold ${handMany === m ? "bg-[#1B3445] text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]" : "bg-slate-900/[0.05] text-slate-600 dark:bg-white/[0.06] dark:text-slate-300"}`}>{l}</button>
+                ))}
+              </div>
+              {handMany ? (
+                <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">One person per line: name, number</span>
+                  <textarea value={handText} onChange={(e) => setHandText(e.target.value)} rows={5} placeholder={"Ali Hassan, 0770 123 4567\nSara, +964 750 111 2222"} className={glassTextarea} dir="auto" /></label>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Name</span><input value={handName} onChange={(e) => setHandName(e.target.value)} maxLength={60} placeholder="Ali" className={field} /></label>
+                  <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">WhatsApp number</span><input value={handPhone} onChange={(e) => setHandPhone(e.target.value)} inputMode="tel" placeholder="0770 123 4567" className={field} dir="ltr" /></label>
+                </div>
+              )}
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input type="checkbox" checked={handAgreed} onChange={(e) => setHandAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer" />
+                <span className="text-slate-600 dark:text-slate-300">They agreed to receive WhatsApp messages from Capitres.</span>
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" disabled={busy} onClick={() => void addByHand()} className={`${glassButtonPrimary} flex h-11 cursor-pointer items-center gap-2 px-6 text-sm font-semibold disabled:opacity-50`}><Plus size={16} /> Add to the list</button>
+                {handNote && <span className={`flex items-center gap-2 text-sm ${handNote.ok ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-300"}`}>{handNote.ok ? <CheckCircle size={16} /> : <WarningCircle size={16} />}{handNote.text}</span>}
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Contacts */}
@@ -286,19 +374,34 @@ export default function ManychatTool({ contacts, mock, products }: { contacts: C
                     <th className="px-2 py-3 text-start font-medium">WhatsApp</th>
                     <th className="px-2 py-3 text-start font-medium">Status</th>
                     <th className="px-2 py-3 text-start font-medium">Last message</th>
+                    <th className="w-24 px-2 py-3" />
                   </tr>
                 </thead>
                 <tbody>
                   {slice.map((c) => (
+                    editing?.phone === c.phone ? (
+                      <tr key={c.phone} className="border-t border-slate-300/40 bg-[#1B3445]/[0.07] dark:border-white/10 dark:bg-[#8FC7EF]/10">
+                        <td className="px-4 py-2.5" />
+                        <td className="px-2 py-2"><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} maxLength={60} placeholder="Name" className={`${field} !h-9`} /></td>
+                        <td className="px-2 py-2"><input value={editing.newPhone} onChange={(e) => setEditing({ ...editing, newPhone: e.target.value })} inputMode="tel" dir="ltr" className={`${field} !h-9`} /></td>
+                        <td colSpan={2} className="px-2 py-2 text-xs text-red-600 dark:text-red-300">{editErr}</td>
+                        <td className="px-2 py-2"><span className="flex gap-1.5">
+                          <button type="button" aria-label="Save" onClick={() => void saveEdit()} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"><Check size={14} weight="bold" /></button>
+                          <button type="button" aria-label="Cancel" onClick={() => { setEditing(null); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-500/15"><X size={14} /></button>
+                        </span></td>
+                      </tr>
+                    ) : (
                     <tr key={c.phone} onClick={() => toggle(c.phone)} className={`cursor-pointer border-t border-slate-300/40 transition-colors dark:border-white/10 ${sel.has(c.phone) ? "bg-[#1B3445]/[0.07] dark:bg-[#8FC7EF]/10" : "hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.04]"}`}>
                       <td className="px-4 py-2.5"><input type="checkbox" aria-label={`Select ${c.name || c.phone}`} checked={sel.has(c.phone)} onChange={() => toggle(c.phone)} onClick={(e) => e.stopPropagation()} className="h-4 w-4 cursor-pointer" /></td>
                       <td className="max-w-[14rem] truncate px-2 py-2.5 font-medium text-slate-900 dark:text-slate-100">{c.name || <span className="text-slate-400">No name</span>}</td>
                       <td className="px-2 py-2.5 tabular-nums text-slate-600 dark:text-slate-300" dir="ltr">{c.phone}</td>
                       <td className="px-2 py-2.5">{!c.optIn ? <Chip tone="amber">Not agreed</Chip> : c.sent > 0 ? <Chip tone="green">Messaged{c.sent > 1 ? ` ×${c.sent}` : ""}</Chip> : <Chip tone="slate">Ready</Chip>}</td>
                       <td className="px-2 py-2.5 text-slate-500">{when(c.lastSentAt)}</td>
+                    <td className="px-2 py-2.5 text-end"><button type="button" aria-label={`Edit ${c.name || c.phone}`} onClick={(e) => { e.stopPropagation(); setEditing({ phone: c.phone, name: c.name, newPhone: c.phone }); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-900/10 dark:hover:bg-white/10"><PencilSimple size={15} /></button></td>
                     </tr>
+                    )
                   ))}
-                  {slice.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Nobody matches.</td></tr>}
+                  {slice.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">Nobody matches.</td></tr>}
                 </tbody>
               </table>
             </div>

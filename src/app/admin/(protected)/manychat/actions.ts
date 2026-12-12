@@ -6,7 +6,7 @@ import { logAdminActivity } from "@/lib/admin/activity";
 import { catalog } from "@/lib/catalog";
 import { createPreorderLink } from "@/lib/preorder/store";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
-import { campaignLinks, deleteContacts, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, type ImportSummary } from "@/lib/manychat/store";
+import { campaignLinks, deleteContacts, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, updateContact, type ImportSummary } from "@/lib/manychat/store";
 import { firstName, normalizePhone, type SheetRow } from "@/lib/manychat/shared";
 import { isBroadcastMock, sendBroadcastWhatsApp } from "@/lib/manychat";
 
@@ -106,6 +106,16 @@ export async function sendBatch(input: { phones: string[]; text: string; campaig
 }
 
 const asDesign = (v: unknown) => (isOfferDesign(v) ? v : null);
+
+/** Edits one saved person (name and/or number). */
+export async function editContact(input: { phone: string; name: string; newPhone: string }): Promise<{ ok: boolean; error?: string }> {
+  await requirePermission("promo_codes");
+  const old = String(input.phone ?? "");
+  if (normalizePhone(old) !== old) return { ok: false, error: "This person was not found." };
+  const r = await updateContact(old, { name: String(input.name ?? ""), phone: String(input.newPhone ?? "") }).catch(() => ({ ok: false as const, error: "Could not save. Try again." }));
+  if (r.ok) { await logAdminActivity("ManyChat: edited a contact").catch(() => {}); revalidatePath("/admin/manychat"); }
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
+}
 
 export async function manychatStatus(): Promise<{ mock: boolean }> {
   await requirePermission("promo_codes");

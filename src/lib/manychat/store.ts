@@ -98,3 +98,16 @@ export async function campaignLinks(campaign: string, phones: string[]): Promise
     where kind = 'manychat-send' and payload->>'campaign' = ${campaign} and payload->>'code' is not null and payload->>'phone' = any(${phones})`;
   return new Map(rows.map((r) => [r.phone, r.code]));
 }
+
+/** Changes a saved person's name and/or number. A number that already belongs to someone else is refused. */
+export async function updateContact(oldPhone: string, next: { name: string; phone: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const phone = normalizePhone(next.phone);
+  if (!phone) return { ok: false, error: "That is not a valid WhatsApp number." };
+  const name = next.name.trim().slice(0, 60);
+  if (phone !== oldPhone) {
+    const taken = await sql`select id from records where kind = 'manychat-contact' and payload->>'phone' = ${phone} limit 1`;
+    if (taken.length > 0) return { ok: false, error: "Another person already has this number." };
+  }
+  const r = await sql`update records set payload = payload || ${jsonb({ name, phone })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${oldPhone} returning id`;
+  return r.length ? { ok: true } : { ok: false, error: "This person was not found." };
+}
