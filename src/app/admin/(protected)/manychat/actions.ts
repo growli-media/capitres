@@ -96,8 +96,9 @@ export async function sendBatch(input: { phones: string[]; text: string; campaig
       }
     }
     let body = text.replace(/\{name\}/gi, firstName(c.name) || "");
-    if (link) body = /\{link\}/i.test(body) ? body.replace(/\{link\}/gi, link) : `${body}\n${link}`;
-    body = body.replace(/[ \t]{2,}/g, " ").trim();
+    if (link) body = /\{link\}/i.test(body) ? body.replace(/\{link\}/gi, link) : `${body} ${link}`;
+    // WhatsApp template blanks must be one line: no line breaks, tabs or long runs of spaces.
+    body = body.replace(/\s+/g, " ").trim();
     const r = await sendBroadcastWhatsApp({ phone, name: firstName(c.name), text: body, link });
     await recordSend({ phone, campaign, ok: r.ok, mock: r.mock, error: r.error, code }).catch(() => {});
     results.push({ phone, status: r.ok ? (r.mock ? "test" : "sent") : "failed", error: r.error });
