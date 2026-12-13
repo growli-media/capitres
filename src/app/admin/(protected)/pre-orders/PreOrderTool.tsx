@@ -49,7 +49,7 @@ function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string
 
 /** Choose product, choose the look, enter the customer, create the link. Links are saved, expire, and carry their own
  * one-use discount code. The list below is the real list. */
-export default function PreOrderTool({ products, rows, defaultName = "" }: { products: OfferProduct[]; rows: PreorderRow[]; defaultName?: string }) {
+export default function PreOrderTool({ products, rows, defaultName = "", depositDefault = 100 }: { products: OfferProduct[]; rows: PreorderRow[]; defaultName?: string; depositDefault?: number }) {
   const router = useRouter();
   const [pending, startCreate] = useTransition();
   const [err, setErr] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export default function PreOrderTool({ products, rows, defaultName = "" }: { pro
   const [phone, setPhone] = useState("");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
-  const [deposit, setDeposit] = useState("30");
+  const [deposit, setDeposit] = useState(String(depositDefault));
 
   const [maxQty, setMaxQty] = useState("3");
   const [result, setResult] = useState<{ url: string; name: string; phone: string; days: string } | null>(null);

@@ -64,6 +64,20 @@ export async function createPreorderLink(input: NewLinkInput): Promise<PreorderL
   return link;
 }
 
+/** The deposit % the admin used last (100 = pay everything now until they choose otherwise). Kept as one small row, so a value that is
+ * set once stays for every new link, here and on the ManyChat page, until it is changed. */
+export async function getDepositDefault(): Promise<number> {
+  const r = await sql<{ payload: { deposit?: number } }[]>`select payload from records where kind = 'preorder-defaults' order by id desc limit 1`.catch(() => []);
+  const v = r[0]?.payload?.deposit;
+  return typeof v === "number" && v >= 0 && v <= 100 ? v : 100;
+}
+
+export async function setDepositDefault(deposit: number): Promise<void> {
+  const row = jsonb({ deposit });
+  const upd = await sql`update records set payload = ${row}::jsonb where kind = 'preorder-defaults' returning id`;
+  if (upd.length === 0) await sql`insert into records (kind, payload) values ('preorder-defaults', ${row}::jsonb)`;
+}
+
 const isLink = (p: unknown): p is PreorderLink =>
   !!p && typeof p === "object" && typeof (p as PreorderLink).code === "string" && isOfferDesign((p as PreorderLink).design);
 

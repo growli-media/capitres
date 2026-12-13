@@ -8,7 +8,7 @@ import type { Category } from "@/lib/catalog/types";
 import { createProduct, slugExists } from "@/lib/admin/products";
 import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
 import { requirePermission } from "@/lib/admin/permissions";
-import { createPreorderLink, revokePreorderLink } from "@/lib/preorder/store";
+import { createPreorderLink, revokePreorderLink, setDepositDefault } from "@/lib/preorder/store";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
 
 export type CreateResult = { ok: true; path: string; code: string } | { ok: false; error: string };
@@ -37,6 +37,7 @@ export async function createLink(input: { name: string; phone: string; slug: str
       maxQty: clamp(input.maxQty, 1, 10, 3),
       deposit: clamp(input.deposit, 0, 100, 0),
     });
+    await setDepositDefault(link.deposit).catch(() => {});
     await logAdminActivity(`Created a private pre-order link for ${link.name || "a customer"} (${product.title.en})`).catch(() => {});
     revalidatePath("/admin/pre-orders");
     return { ok: true, path: `/${lang}/o?c=${link.code}`, code: link.code };

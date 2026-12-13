@@ -61,7 +61,7 @@ function parseHandLines(text: string): SheetRow[] {
   return out;
 }
 
-export default function ManychatTool({ contacts: allContacts, mock, products }: { contacts: Contact[]; mock: boolean; products: PickProduct[] }) {
+export default function ManychatTool({ contacts: allContacts, mock, products, depositDefault }: { contacts: Contact[]; mock: boolean; products: PickProduct[]; depositDefault: number }) {
   const router = useRouter();
 
   // ---------- lists (Iraq / Abroad) ----------
@@ -204,7 +204,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
   const [lang, setLang] = useState<"en" | "ar" | "ku">("ar");
   const [discount, setDiscount] = useState("10000");
   const [days, setDays] = useState("7");
-  const [deposit, setDeposit] = useState("30");
+  const [deposit, setDeposit] = useState(String(depositDefault));
   const [maxQty, setMaxQty] = useState("3");
   const product = products.find((p) => p.slug === slug) ?? null;
   const offer = withLink && product ? { slug: product.slug, design, lang, discount: Number(discount) || 0, days: Number(days) || 7, maxQty: Number(maxQty) || 3, deposit: Number(deposit) || 0 } : null;
@@ -550,7 +550,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
                 <select value={lang} onChange={(e) => setLang(e.target.value as "en" | "ar" | "ku")} className={field}><option value="en">English</option><option value="ar">Arabic</option><option value="ku">Kurdish</option></select></label>
               <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Discount (IQD)</span><input value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
               <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Valid for (days)</span><input value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
-              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Deposit (%)</span><input value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
+              <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Paid now (%) · 100 = everything</span><input value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
               <label className="block text-sm"><span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Max pieces each</span><input value={maxQty} onChange={(e) => setMaxQty(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={field} /></label>
             </div>
             {!product && <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300"><WarningCircle size={16} /> Pick a product to continue.</p>}

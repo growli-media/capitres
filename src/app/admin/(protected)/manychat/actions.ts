@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/admin/permissions";
 import { logAdminActivity } from "@/lib/admin/activity";
 import { catalog } from "@/lib/catalog";
-import { createPreorderLink } from "@/lib/preorder/store";
+import { createPreorderLink, setDepositDefault } from "@/lib/preorder/store";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
 import { campaignLinks, deleteContacts, deleteList, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, updateContact, type ImportSummary } from "@/lib/manychat/store";
 import { firstName, normalizePhone, type SheetRow } from "@/lib/manychat/shared";
@@ -86,6 +86,7 @@ export async function sendBatch(input: { phones: string[]; text: string; campaig
     offer = { slug: product.slug, design, lang, discount: num(input.offer.discount, 0, 100000, 10000), days: num(input.offer.days, 1, 30, 7), maxQty: num(input.offer.maxQty, 1, 10, 3), deposit: num(input.offer.deposit, 0, 100, 0) };
   }
 
+  if (offer) await setDepositDefault(offer.deposit).catch(() => {});
   const [known, done, oldLinks] = await Promise.all([getContactsByPhone(list), alreadySent(campaign, list), campaignLinks(campaign, list)]);
   const mock = isBroadcastMock();
   const results: BatchResult[] = [];

@@ -6,7 +6,7 @@ import { catalog } from "@/lib/catalog";
 import { toOfferProduct } from "@/components/preorder/offer-product";
 import { getSession } from "@/lib/admin/auth";
 import { getUserById } from "@/lib/admin/users";
-import { listPreorderLinks } from "@/lib/preorder/store";
+import { getDepositDefault, listPreorderLinks } from "@/lib/preorder/store";
 import { sql } from "@/lib/db/client";
 import AddDropProduct from "./AddDropProduct";
 import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
@@ -34,6 +34,7 @@ export default async function PreOrdersPage() {
   const session = await getSession().catch(() => null);
   const me = session && session.kind === "user" ? await getUserById(session.id).catch(() => null) : null;
   const defaultName = me?.firstName?.trim() ?? "";
+  const depositDefault = await getDepositDefault();
 
   return (
     <div>
@@ -86,7 +87,7 @@ export default async function PreOrdersPage() {
       )}
 
       <div className="mt-6">
-        <PreOrderTool products={products} rows={overview.rows} defaultName={defaultName} />
+        <PreOrderTool products={products} rows={overview.rows} defaultName={defaultName} depositDefault={depositDefault} />
       </div>
     </div>
   );
