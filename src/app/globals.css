@@ -850,9 +850,13 @@ body.admin-font-inter {
 }
 .site-font[lang="ar"],
 .site-font[lang="ku"] {
-  --font-display-active: var(--font-noto-ar), system-ui, sans-serif;
-  --font-body-active: var(--font-noto-ar), system-ui, sans-serif;
+  /* Latin letters inside an Arabic page (a product name, an English word) stay in the site's own Latin font instead of a system font. */
+  --font-display-active: var(--font-noto-ar), var(--font-schrifted), system-ui, sans-serif;
+  --font-body-active: var(--font-noto-ar), var(--font-schrifted), system-ui, sans-serif;
 }
+/* Letter-spacing breaks the joined Arabic script into separate letters, so it is switched off on Arabic and Kurdish pages. */
+.site-font[lang="ar"] *,
+.site-font[lang="ku"] * { letter-spacing: normal !important; }
 
 /* Pre-order drop page: photos slide right to left. */
 @keyframes po-viewer-in { from { opacity: 0 } to { opacity: 1 } }

@@ -131,7 +131,7 @@ const INTRO_T: Record<OfferLang, { welcome: (who: string) => string; held: (titl
   ku: { welcome: (w) => `بەخێربێیت ${w}`, held: (t, d) => `${t} بۆ تۆ پارێزراوە بۆ ماوەی ${d}.`, one: "یەک کاتژمێر", two: "دوو کاتژمێر" },
 };
 
-/** A short black welcome (under two seconds): the logo, a clock and the name, then the clock and the time fly up into the
+/** A short black welcome (three seconds): the logo, a clock and the name, then the clock and the time fly up into the
  * timer bar at the top of the page. */
 function Intro({ lang, who, title, hours, left, accent, onDone }: { lang: OfferLang; who: string; title: string; hours: 1 | 2; left: number; accent: string; onDone: () => void }) {
   const clock = useRef<HTMLDivElement>(null);
@@ -155,8 +155,8 @@ function Intro({ lang, who, title, hours, left, accent, onDone }: { lang: OfferL
       v.style.transition = "opacity 520ms ease 60ms";
       v.style.opacity = "0";
       v.style.pointerEvents = "none";
-    }, 1050);
-    const end = window.setTimeout(onDone, 1700);
+    }, 2300);
+    const end = window.setTimeout(onDone, 3000);
     return () => { window.clearTimeout(fly); window.clearTimeout(end); };
   }, [accent, onDone]);
   const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
@@ -165,14 +165,14 @@ function Intro({ lang, who, title, hours, left, accent, onDone }: { lang: OfferL
       <div ref={veil} className="absolute inset-0 bg-black" />
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img data-fade src="/brand/logo-white.svg" alt="Capitres" className="h-6 w-auto" style={anim("po-rise", 0, 520)} />
-        <div className="mt-12" style={anim("po-fade", 140, 420)}>
+        <img data-fade src="/brand/logo-white.svg" alt="Capitres" className="h-6 w-auto" style={anim("po-rise", 0, 800)} />
+        <div className="mt-12" style={anim("po-fade", 400, 700)}>
           <div ref={clock} dir="ltr" className="flex origin-center items-center gap-[0.22em] text-[clamp(2.5rem,14vw,6rem)] leading-none font-black tabular-nums tracking-tight will-change-transform">
             <ClockIcon className="h-[1em] w-[1em]" />
             <span>{pad(h)}:{pad(m)}:{pad(s)}</span>
           </div>
         </div>
-        <div data-fade className="mt-10 flex flex-col items-center" style={anim("po-rise", 320, 520)}>
+        <div data-fade className="mt-10 flex flex-col items-center" style={anim("po-rise", 900, 800)}>
           <p className="text-2xl font-black tracking-tight">{t.welcome(who)}</p>
           <p className="mt-3 max-w-xs text-base leading-relaxed opacity-70">{t.held(title, hours === 1 ? t.one : t.two)}</p>
         </div>
@@ -199,7 +199,7 @@ function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; le
       ) : (
         <>
           <span className="text-[10px] font-semibold tracking-[0.2em] uppercase opacity-70">{label}</span>
-          <span data-timer-target dir="ltr" className={`flex items-center gap-2 py-0.5 text-lg leading-[1.35] font-bold tracking-normal ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent, fontFamily: "var(--font-schrifted), system-ui, sans-serif", fontVariantNumeric: "normal" }}>
+          <span data-timer-target dir="ltr" className={`flex items-center gap-2 py-0.5 text-lg leading-[1.35] font-bold tracking-normal ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent, fontVariantNumeric: "normal" }}>
             <ClockIcon className="h-[1em] w-[1em]" />
             <span>{pad(h)}:{pad(m)}:{pad(s)}</span>
           </span>

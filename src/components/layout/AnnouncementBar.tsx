@@ -41,7 +41,7 @@ export default function AnnouncementBar({ a, href, preview }: { a: Announcement;
         {a.accent[lang] && <span className="ms-2 font-black" style={{ color: a.accentColor }}>{a.accent[lang]}</span>}
       </span>
       {end !== null && (
-        <span dir="ltr" className="inline-flex items-center gap-1.5 leading-[1.35] tracking-normal" style={{ fontFamily: "var(--font-schrifted), system-ui, sans-serif" }} aria-live="off">
+        <span dir="ltr" className="inline-flex items-center gap-1.5 leading-[1.35] tracking-normal" aria-live="off">
           {(parts ?? [0, 0, 0, 0]).map((v, i) => (
             <span key={i} className="inline-flex items-baseline gap-0.5" style={{ opacity: parts ? 1 : 0.35 }}>
               <span className="font-black">{i === 0 ? v : pad(v)}</span>
