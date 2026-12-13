@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 import { CURRENCY_COOKIE } from "./lib/currency/cookie";
@@ -7,7 +7,21 @@ import { VISITOR_COOKIE, VISITOR_COOKIE_MAX_AGE } from "./lib/analytics/visitor-
 
 const intlMiddleware = createMiddleware(routing);
 
+/** WhatsApp / ManyChat can hand the private link over in a mangled shape: the whole "ar/o?c=CODE" squeezed into one encoded
+ * piece, or only the bare code. Both are turned back into the real private-link address. */
+function fixPrivateLink(request: NextRequest): NextResponse | null {
+  let path = request.nextUrl.pathname;
+  try { path = decodeURIComponent(path); } catch { return null; }
+  const wrapped = path.match(/^\/(en|ar|ku)\/o\?c=([A-Za-z0-9]{12})\/?$/);
+  if (wrapped && request.nextUrl.pathname !== path.replace("?", "%3F") && /%2F|%3F|%3D/i.test(request.nextUrl.pathname)) return NextResponse.redirect(new URL(`/${wrapped[1]}/o?c=${wrapped[2]}`, request.url));
+  const bare = path.match(/^\/([A-Za-z0-9]{12})\/?$/);
+  if (bare) return NextResponse.redirect(new URL(`/ar/o?c=${bare[1]}`, request.url));
+  return null;
+}
+
 export default function proxy(request: NextRequest) {
+  const fixed = fixPrivateLink(request);
+  if (fixed) return fixed;
   const response = intlMiddleware(request);
 
   // Default display currency, first visit only — never overwrite a choice
