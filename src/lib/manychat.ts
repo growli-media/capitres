@@ -131,6 +131,8 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
         ...(input.link ? [
           { field_name: "preorder_link", field_value: input.link },
           { field_name: "preorder_path", field_value: input.link.replace(/^https?:\/\/[^/]+\//, "") },
+          // The approved template's button variable (made in ManyChat as "po90_link"): the part after https://capitres.com/
+          { field_name: "po90_link", field_value: input.link.replace(/^https?:\/\/[^/]+\//, "") },
           { field_name: "preorder_code", field_value: input.link.split("c=")[1] ?? "" },
         ] : []),
       ],
