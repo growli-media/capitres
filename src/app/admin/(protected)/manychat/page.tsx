@@ -24,8 +24,7 @@ export default async function ManychatPage() {
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">ManyChat</h1>
       <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-        Upload a customer sheet (CSV), pick who you want, write a short message and send it on WhatsApp through ManyChat. A number that is already saved is never added twice, so you can upload a new sheet every day.
-      </p>
+        Add your people with their ManyChat ID, choose them, and send the approved WhatsApp message through ManyChat. English names become Arabic by themselves.</p>
       <div className="mt-6">
         <ManychatTool contacts={contacts} mock={isBroadcastMock()} products={products} depositDefault={depositDefault} />
       </div>
