@@ -9,9 +9,14 @@ import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
 import { VISITOR_COOKIE } from "@/lib/analytics/visitor-cookie";
 import { getPreorderLink, isLinkOpen, recordOrdered } from "@/lib/preorder/store";
 import { quoteOffer } from "@/lib/preorder/quote";
+import { getGesRates, getGesCountries } from "@/lib/shipping/ges";
+import { estimatePhysicalWeightKg } from "@/lib/shipping/weight";
+import { FALLBACK_SHIPPING_METHOD } from "@/lib/shipping/constants";
+import { shippingRateIntl } from "@/lib/commerce/config";
+import { iqdPerUsd } from "@/lib/money";
 import { FAILED_STATUSES } from "@/lib/admin/queries-shared";
 
-interface Input { code?: string; size?: string; qty?: number; name?: string; phone?: string; city?: string; address?: string; locale?: string }
+interface Input { code?: string; size?: string; qty?: number; name?: string; phone?: string; city?: string; address?: string; locale?: string; region?: string; shippingCountry?: string; shippingMethod?: string }
 
 /** Places the order for a private pre-order link. Everything that matters (product, price, discount, deposit, how
  * many) comes from the saved link on the server. The page can only choose a size, a quantity and its own details.
@@ -47,20 +52,52 @@ export async function POST(request: NextRequest) {
   const phone = String(input.phone ?? "").trim().slice(0, 30);
   const city = String(input.city ?? "").trim().slice(0, 60);
   const address = String(input.address ?? "").trim().slice(0, 200);
-  if (!name || !city || !address || !isValidPhoneNumber(phone, "IQ")) return NextResponse.json({ error: "details" }, { status: 400 });
+  const region: "IQ" | "INTL" = input.region === "INTL" ? "INTL" : "IQ";
+  if (!name || !city || !address || !(region === "IQ" ? isValidPhoneNumber(phone, "IQ") : isValidPhoneNumber(phone))) return NextResponse.json({ error: "details" }, { status: 400 });
   const parts = name.split(" ");
   const firstName = parts[0];
   const lastName = parts.length > 1 ? parts[parts.length - 1] : "-";
   const middleName = parts.length > 2 ? parts.slice(1, -1).join(" ") : "-";
 
   const locale = ["en", "ar", "ku"].includes(input.locale ?? "") ? (input.locale as string) : link.lang;
-  const q = quoteOffer({ unit: product.price.amount, qty, discount: link.discount, depositPct: link.deposit });
+  // Outside Iraq: the delivery price is re-asked from GES here (the page's number is only a preview), same as the shop.
+  let shippingIntl: number | undefined;
+  let shippingMethod: string | undefined;
+  let countryCode = "IQ";
+  if (region === "INTL") {
+    const toCountry = String(input.shippingCountry ?? "").trim();
+    const method = String(input.shippingMethod ?? "").trim();
+    if (!toCountry || !method) return NextResponse.json({ error: "shipping" }, { status: 400 });
+    try {
+      const quote = await getGesRates(toCountry, estimatePhysicalWeightKg(qty));
+      if (!quote.available) {
+        if (method !== FALLBACK_SHIPPING_METHOD) return NextResponse.json({ error: "shipping" }, { status: 409 });
+        const countries = await getGesCountries().catch(() => []);
+        const found = countries.find((c) => c.countryName === toCountry);
+        if (!found) return NextResponse.json({ error: "shipping" }, { status: 400 });
+        countryCode = found.countryCode;
+        shippingIntl = shippingRateIntl();
+        shippingMethod = FALLBACK_SHIPPING_METHOD;
+      } else {
+        const tier = quote.tiers.find((t) => t.name === method);
+        if (!tier) return NextResponse.json({ error: "shipping" }, { status: 409 });
+        shippingIntl = Math.round(tier.priceUsd * iqdPerUsd());
+        shippingMethod = tier.name;
+        countryCode = quote.countryCode ?? "INTL";
+      }
+    } catch (err) {
+      console.error("[preorder] GES rate check failed:", err);
+      return NextResponse.json({ error: "shipping" }, { status: 502 });
+    }
+  }
+  const q = quoteOffer({ unit: product.price.amount, qty, discount: link.discount, depositPct: link.deposit, region, shippingIntl });
   const ref = newOrderRef();
   const origin = request.nextUrl.origin;
   const confirmationUrl = `${origin}/${locale}/checkout/confirmation?ref=${ref}`;
   const mockCheckoutUrl = `${origin}/${locale}/pay-mock?ref=${ref}`;
   const webhookUrl = origin.startsWith("https://") ? `${origin}/api/webhooks/wayl` : undefined;
   const withDeposit = q.deposit > 0;
+  const where = region === "INTL" ? ` Ships abroad to ${String(input.shippingCountry).slice(0, 60)} (${shippingMethod}).` : "";
 
   let waylLink: Awaited<ReturnType<typeof createWaylPaymentLink>> | undefined;
   if (withDeposit) {
@@ -69,7 +106,7 @@ export async function POST(request: NextRequest) {
         {
           referenceId: ref,
           total: q.deposit,
-          lineItems: [{ label: `Deposit ${link.deposit}% - ${product.title.en} ${variant.size} x${qty}`, amount: q.deposit, type: "increase" }],
+          lineItems: [{ label: `${region === "INTL" ? "Full payment" : `Deposit ${link.deposit}%`} - ${product.title.en} ${variant.size} x${qty}`, amount: q.deposit, type: "increase" }],
           redirectionUrl: confirmationUrl,
           webhookUrl,
           customParameter: JSON.stringify({ locale, preorder: link.code }),
@@ -83,7 +120,7 @@ export async function POST(request: NextRequest) {
   }
 
   const note = withDeposit
-    ? `PRIVATE PRE-ORDER. Deposit ${q.deposit.toLocaleString("en-US")} IQD paid now through Wayl. ${q.rest.toLocaleString("en-US")} IQD due on delivery.`
+    ? `PRIVATE PRE-ORDER.${where} ${region === "INTL" ? "Paid in full" : "Deposit"} ${q.deposit.toLocaleString("en-US")} IQD paid now through Wayl.${q.rest > 0 ? ` ${q.rest.toLocaleString("en-US")} IQD due on delivery.` : ""}`
     : `PRIVATE PRE-ORDER. Pay on delivery: ${q.total.toLocaleString("en-US")} IQD.`;
   const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || undefined;
   const userAgent = request.headers.get("user-agent") ?? undefined;
@@ -96,9 +133,10 @@ export async function POST(request: NextRequest) {
     waylLinkId: waylLink?.id,
     paymentMethod: withDeposit ? null : "CashOnDelivery",
     mock: waylLink?.mock ?? false,
-    customer: { firstName, middleName, lastName, phone, country: "IQ", landmark: address, city, governorate: city, notes: note },
+    customer: { firstName, middleName, lastName, phone, country: countryCode, landmark: address, city, governorate: city, notes: note },
     lines: [{ productSlug: product.slug, title: product.title.en, size: variant.size, qty, unitAmount: product.price.amount }],
     totals: { subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total, ...(withDeposit ? { deposit: q.deposit, rest: q.rest } : {}) },
+    shippingMethod,
     promoCode: retry ? undefined : (link.promo ?? undefined),
     adTracking: clientIp || userAgent ? { clientIp, userAgent } : undefined,
     visitorId: request.cookies.get(VISITOR_COOKIE)?.value,
