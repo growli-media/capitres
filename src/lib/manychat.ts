@@ -1,4 +1,5 @@
 import "server-only";
+import { sql, jsonb } from "@/lib/db/client";
 
 /**
  * WhatsApp sending through ManyChat. MOCK MODE when MANYCHAT_API_KEY is
@@ -76,33 +77,54 @@ export function isBroadcastMock(): boolean {
 /** Sends one customer the broadcast message: finds or creates them in ManyChat (with WhatsApp opt-in), fills the custom
  * fields customer_name and broadcast_text, then starts the flow whose namespace is MANYCHAT_BROADCAST_FLOW_NS (that flow
  * holds the approved WhatsApp template). Returns an error text on failure. */
-export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string; link?: string }): Promise<{ ok: boolean; mock: boolean; error?: string }> {
+/** ManyChat cannot look a WhatsApp contact up by its number, so the contact id is kept here (one small row per number). */
+async function savedSubscriber(phone: string): Promise<string | undefined> {
+  const r = await sql<{ id: string }[]>`select payload->>'id' as id from records where kind = 'manychat-sub' and payload->>'phone' = ${phone} order by id desc limit 1`.catch(() => []);
+  return r[0]?.id || undefined;
+}
+async function saveSubscriber(phone: string, id: string | number): Promise<void> {
+  await sql`insert into records (kind, payload) values ('manychat-sub', ${jsonb({ phone, id: String(id) })})`.catch(() => {});
+}
+
+export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string; link?: string }, retried = false): Promise<{ ok: boolean; mock: boolean; error?: string }> {
   if (isBroadcastMock()) {
     console.log(`[manychat:mock] broadcast → ${input.phone} (${input.name}): ${input.text}`);
     return { ok: true, mock: true };
   }
   try {
-    let id: string | number | undefined;
-    try {
-      id = (await call(`/subscriber/findBySystemField?phone=${encodeURIComponent(input.phone)}`, undefined, "GET")).data?.id;
-    } catch {
-      id = undefined;
-    }
+    const found = async (path: string) => {
+      try {
+        const d = (await call(path, undefined, "GET")).data as unknown;
+        const hit = Array.isArray(d) ? d[0] : d;
+        return (hit as { id?: string | number } | undefined)?.id;
+      } catch { return undefined; }
+    };
+    // 1) the id we saved the last time, 2) ManyChat's phone lookup, 3) our own wa_number field, 4) a brand-new contact.
+    let id: string | number | undefined = await savedSubscriber(input.phone);
+    if (!id) id = await found(`/subscriber/findBySystemField?phone=${encodeURIComponent(input.phone)}`);
+    if (!id) id = await found(`/subscriber/findByCustomField?field_id=15257340&field_value=${encodeURIComponent(input.phone)}`);
     if (!id) {
-      id = (
-        await call("/subscriber/createSubscriber", {
-          whatsapp_phone: input.phone,
-          first_name: input.name || undefined,
-          has_opt_in_whatsapp: true,
-          consent_phrase: "Agreed to receive messages from Capitres",
-        })
-      ).data?.id;
+      try {
+        id = (
+          await call("/subscriber/createSubscriber", {
+            whatsapp_phone: input.phone,
+            first_name: input.name || undefined,
+            has_opt_in_whatsapp: true,
+            consent_phrase: "Agreed to receive messages from Capitres",
+          })
+        ).data?.id;
+      } catch (e) {
+        if (e instanceof Error && /already exists/i.test(e.message)) throw new Error("This number is already a contact in ManyChat, but ManyChat cannot find it by number. In ManyChat, delete that contact (or fill in its Phone field) and send again");
+        throw e;
+      }
+      if (id) await saveSubscriber(input.phone, id);
     }
     if (!id) throw new Error("Could not add this number to ManyChat");
     await call("/subscriber/setCustomFields", {
       subscriber_id: id,
       fields: [
         { field_name: "customer_name", field_value: input.name || "" },
+        { field_name: "wa_number", field_value: input.phone },
         { field_name: "broadcast_text", field_value: input.text },
         // The full link, plus its two parts for a WhatsApp template button with a changing end:
         // preorder_code = the person's code, preorder_path = "en/o?c=<code>" (use it after https://capitres.com/).
@@ -116,6 +138,11 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
     await call("/sending/sendFlow", { subscriber_id: id, flow_ns: process.env.MANYCHAT_BROADCAST_FLOW_NS });
     return { ok: true, mock: false };
   } catch (e) {
+    // A contact that was deleted in ManyChat: forget the saved id and start over once.
+    if (!retried && e instanceof Error && /does not exist/i.test(e.message)) {
+      await sql`delete from records where kind = 'manychat-sub' and payload->>'phone' = ${input.phone}`.catch(() => {});
+      return sendBroadcastWhatsApp(input, true);
+    }
     console.error("[manychat] broadcast failed", input.phone.slice(0, 7) + "…", e instanceof Error ? e.message : e);
     return { ok: false, mock: false, error: e instanceof Error ? e.message.slice(0, 240) : "Send failed" };
   }
