@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
         {
           referenceId: ref,
           total: q.deposit,
-          lineItems: [{ label: `${region === "INTL" ? "Full payment" : `Deposit ${link.deposit}%`} - ${product.title.en} ${variant.size} x${qty}`, amount: q.deposit, type: "increase" }],
+          lineItems: [{ label: `${q.rest === 0 ? "Full payment" : `Deposit ${link.deposit}%`} - ${product.title.en} ${variant.size} x${qty}`, amount: q.deposit, type: "increase" }],
           redirectionUrl: confirmationUrl,
           webhookUrl,
           customParameter: JSON.stringify({ locale, preorder: link.code }),
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
   }
 
   const note = withDeposit
-    ? `PRIVATE PRE-ORDER.${where} ${region === "INTL" ? "Paid in full" : "Deposit"} ${q.deposit.toLocaleString("en-US")} IQD paid now through Wayl.${q.rest > 0 ? ` ${q.rest.toLocaleString("en-US")} IQD due on delivery.` : ""}`
+    ? `PRIVATE PRE-ORDER.${where} ${q.rest === 0 ? "Paid in full" : "Deposit"} ${q.deposit.toLocaleString("en-US")} IQD paid now through Wayl.${q.rest > 0 ? ` ${q.rest.toLocaleString("en-US")} IQD due on delivery.` : ""}`
     : `PRIVATE PRE-ORDER. Pay on delivery: ${q.total.toLocaleString("en-US")} IQD.`;
   const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || undefined;
   const userAgent = request.headers.get("user-agent") ?? undefined;

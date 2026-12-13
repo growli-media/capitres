@@ -44,7 +44,7 @@ const O: Record<OfferLang, Record<string, string>> = {
     country: "Country", selectCountry: "Choose your country", calcShip: "Calculating delivery...", tryAgain: "Try again",
     shipNote: "Standard delivery", pickShip: "Choose a delivery option", errShipping: "We could not confirm the delivery price. Please choose your country again.",
     payAllBody: "Delivery outside Iraq is paid with your order, so the full amount is paid online now. We only start making your piece once it is paid.",
-    confirmPay: "Confirm and pay", pickCountry: "Choose your country first",
+    confirmPay: "Confirm and pay", payTitle: "Payment", fullBody: "The full amount is paid securely online now. We only start making your piece once it is paid.", thanksFull: "We will message you on WhatsApp with your payment link. Once it is paid, we start making yours.", pickCountry: "Choose your country first",
     errUsed: "This private offer has already been used.", errStock: "Sorry, that size just sold out.", errDetails: "Please check your details. Use an Iraqi phone number.", errClosed: "This offer has ended.", errGeneric: "Something went wrong. Please try again.",
   },
   ar: {
@@ -67,7 +67,7 @@ const O: Record<OfferLang, Record<string, string>> = {
     country: "البلد", selectCountry: "اختر بلدك", calcShip: "جاري حساب التوصيل...", tryAgain: "حاول مرة أخرى",
     shipNote: "توصيل عادي", pickShip: "اختر خيار التوصيل", errShipping: "لم نتمكن من تأكيد سعر التوصيل. اختر بلدك من جديد.",
     payAllBody: "التوصيل خارج العراق يُدفع مع الطلب، لذلك يُدفع المبلغ كاملاً أونلاين الآن. لا نبدأ بتجهيز قطعتك إلا بعد الدفع.",
-    confirmPay: "تأكيد ودفع", pickCountry: "اختر بلدك أولاً",
+    confirmPay: "تأكيد ودفع", payTitle: "الدفع", fullBody: "يُدفع المبلغ كاملاً أونلاين بشكل آمن الآن. لا نبدأ بتجهيز قطعتك إلا بعد الدفع.", thanksFull: "سنراسلك على واتساب برابط الدفع. وبعد الدفع نبدأ بتجهيز قطعتك.", pickCountry: "اختر بلدك أولاً",
     errUsed: "تم استخدام هذا العرض الخاص من قبل.", errStock: "عذراً، نفد هذا المقاس للتو.", errDetails: "يرجى التحقق من بياناتك. استخدم رقم هاتف عراقي.", errClosed: "انتهى هذا العرض.", errGeneric: "حدث خطأ ما. حاول مرة أخرى.",
   },
   ku: {
@@ -90,7 +90,7 @@ const O: Record<OfferLang, Record<string, string>> = {
     country: "وڵات", selectCountry: "وڵاتەکەت هەڵبژێرە", calcShip: "نرخی گەیاندن دەژمێردرێت...", tryAgain: "دووبارە هەوڵ بدەرەوە",
     shipNote: "گەیاندنی ئاسایی", pickShip: "جۆری گەیاندن هەڵبژێرە", errShipping: "نەتوانرا نرخی گەیاندن پشتڕاست بکرێتەوە. تکایە وڵاتەکەت دووبارە هەڵبژێرە.",
     payAllBody: "گەیاندن بۆ دەرەوەی عێراق لەگەڵ داواکارییەکەدا دەدرێت، بۆیە هەموو بڕەکە ئێستا ئۆنلاین دەدرێت. تەنها دوای پارەدان دەست بە دروستکردنی پارچەکەت دەکەین.",
-    confirmPay: "پشتڕاستکردنەوە و پارەدان", pickCountry: "سەرەتا وڵات هەڵبژێرە",
+    confirmPay: "پشتڕاستکردنەوە و پارەدان", payTitle: "پارەدان", fullBody: "هەموو بڕەکە ئێستا بە سەلامەتی ئۆنلاین دەدرێت. تەنها دوای پارەدان دەست بە دروستکردنی پارچەکەت دەکەین.", thanksFull: "لە واتساپ لینکی پارەدانت بۆ دەنێرین. دوای پارەدان دەست بە دروستکردنی پارچەکەت دەکەین.", pickCountry: "سەرەتا وڵات هەڵبژێرە",
     errUsed: "ئەم پێشنیارە تایبەتە پێشتر بەکارهاتووە.", errStock: "ببورە، ئەم قەبارەیە تازە تەواو بوو.", errDetails: "تکایە زانیارییەکانت بپشکنە. ژمارەی مۆبایلی عێراقی بەکاربهێنە.", errClosed: "ئەم پێشنیارە کۆتایی هات.", errGeneric: "هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   },
 };
@@ -169,6 +169,8 @@ export default function OrderPanel({
   const total = q.total;
   const dep = q.deposit;
   const rest = q.rest;
+  /** Everything is paid now (100% deposit, or an order abroad): no "deposit" wording anywhere. */
+  const full = dep > 0 && rest === 0;
   const piecesWord = qty === 1 ? t.piece : t.pieces;
 
   const buy = () => {
@@ -203,11 +205,11 @@ export default function OrderPanel({
     return (
       <div className={`${skin.panel} p-6 text-center`} role="status">
         <p className="text-lg font-bold">{t.thanks}</p>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed opacity-70">{t.thanksBody}</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed opacity-70">{full ? t.thanksFull : t.thanksBody}</p>
         <div className={`mt-5 border-t pt-4 text-sm ${skin.rule}`}>
           <p className="font-semibold">{title}</p>
           <p className="mt-1 opacity-70">{size ? `${size} · ` : ""}{qty} {piecesWord} · {fmt(total)} {t.iqd}</p>
-          {dep > 0 && <p className="mt-1 opacity-70">{t.depositNow}: {fmt(dep)} {t.iqd}</p>}
+          {dep > 0 && !full && <p className="mt-1 opacity-70">{t.depositNow}: {fmt(dep)} {t.iqd}</p>}
         </div>
         <p className="mt-4 text-[11px] opacity-50">{t.demo}</p>
       </div>
@@ -228,10 +230,10 @@ export default function OrderPanel({
           <div className={row}><span className="min-w-0 truncate">{title}{size ? ` · ${size}` : ""}</span><span className="tabular-nums">× {qty}</span></div>
           <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.delivery}</span><span className="tabular-nums">{q.shipping > 0 ? `${fmt(q.shipping)} ${t.iqd}` : t.free}</span></div>
           <div className={`${row} border-t ${skin.rule}`}><span>{t.total}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
-          {dep > 0 && <div className={`${row} border-t ${skin.rule}`}><span>{t.depositNow}</span><span className="font-bold tabular-nums">{fmt(dep)} {t.iqd}</span></div>}
+          {dep > 0 && !full && <div className={`${row} border-t ${skin.rule}`}><span>{t.depositNow}</span><span className="font-bold tabular-nums">{fmt(dep)} {t.iqd}</span></div>}
         </div>
         {err && <p role="alert" className="text-sm font-semibold text-[#c0392b]">{err}</p>}
-        <button type="submit" disabled={busy} className={`${skin.primary} disabled:opacity-60`}>{busy ? t.sending : intl ? t.confirmPay : dep > 0 ? t.confirm : t.confirmFree}</button>
+        <button type="submit" disabled={busy} className={`${skin.primary} disabled:opacity-60`}>{busy ? t.sending : full ? t.confirmPay : dep > 0 ? t.confirm : t.confirmFree}</button>
         <button type="button" onClick={() => setStep("pick")} className={skin.ghost}>{t.back}</button>
         {!orderCode && <p className="text-center text-[11px] opacity-50">{t.demo}</p>}
       </form>
@@ -308,7 +310,7 @@ export default function OrderPanel({
         {(qty > 1 || real > product.price) && real > price && <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.youSave}</span><span className="tabular-nums">{fmt((real - price) * qty)} {t.iqd}</span></div>}
         <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.delivery}</span><span className="tabular-nums">{intl && !tier ? "—" : q.shipping > 0 ? `${fmt(q.shipping)} ${t.iqd}` : t.free}</span></div>
         <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.total} · {qty} {piecesWord}</span><span className="font-bold tabular-nums">{fmt(total)} {t.iqd}</span></div>
-        {dep > 0 && (
+        {dep > 0 && !full && (
           <>
             <div className={`${row} border-t ${skin.rule}`}><span className="font-semibold">{t.depositNow} <span className="text-xs font-normal opacity-60">({depositPct}%)</span></span><span className="text-lg font-black tabular-nums">{fmt(dep)} {t.iqd}</span></div>
             {rest > 0 && <div className={`${row} border-t ${skin.rule}`}><span className="opacity-65">{t.rest}</span><span className="tabular-nums opacity-80">{fmt(rest)} {t.iqd}</span></div>}
@@ -317,8 +319,8 @@ export default function OrderPanel({
       </div>
 
       <div className={`${skin.note} px-4 py-3`}>
-        <p className="text-xs font-bold tracking-wide">{intl ? t.delivery : t.whatDeposit}</p>
-        <p className="mt-1 text-[13px] leading-relaxed opacity-75">{intl ? t.payAllBody : dep > 0 ? fill(t.depositBody, { p: depositPct, r: fmt(rest) }) : t.noDepositBody}</p>
+        <p className="text-xs font-bold tracking-wide">{intl ? t.delivery : full ? t.payTitle : t.whatDeposit}</p>
+        <p className="mt-1 text-[13px] leading-relaxed opacity-75">{intl ? t.payAllBody : full ? t.fullBody : dep > 0 ? fill(t.depositBody, { p: depositPct, r: fmt(rest) }) : t.noDepositBody}</p>
       </div>
 
       <div>
