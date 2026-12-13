@@ -176,10 +176,12 @@ export default function OrderPanel({
   const buy = () => {
     if (needSize && !size) { setTried(true); return; }
     if (intl && !tier) { setTried(true); return; }
+    // Paying everything online: Wayl asks for the details, so go straight to payment.
+    if (full) { void submit(); return; }
     setStep("form");
   };
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
     if (!orderCode) return setStep("done");
     if (busy) return;
     setBusy(true);
@@ -324,7 +326,8 @@ export default function OrderPanel({
       </div>
 
       <div>
-        <button type="button" onClick={buy} className={skin.primary}>{t.buyNow}</button>
+        {err && <p role="alert" className="mb-3 text-sm font-semibold text-[#c0392b]">{err}</p>}
+        <button type="button" onClick={buy} disabled={busy} className={`${skin.primary} disabled:opacity-60`}>{busy ? t.sending : full ? t.confirmPay : t.buyNow}</button>
         <p className="mt-3 text-center text-[11px] opacity-50">{t.secure}</p>
       </div>
     </div>

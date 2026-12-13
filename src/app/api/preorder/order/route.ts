@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
   const city = String(input.city ?? "").trim().slice(0, 60);
   const address = String(input.address ?? "").trim().slice(0, 200);
   const region: "IQ" | "INTL" = input.region === "INTL" ? "INTL" : "IQ";
-  if (!name || !city || !address || !(region === "IQ" ? isValidPhoneNumber(phone, "IQ") : isValidPhoneNumber(phone))) return NextResponse.json({ error: "details" }, { status: 400 });
+  const detailsOk = !!name && !!city && !!address && (region === "IQ" ? isValidPhoneNumber(phone, "IQ") : isValidPhoneNumber(phone));
   const parts = name.split(" ");
   const firstName = parts[0];
   const lastName = parts.length > 1 ? parts[parts.length - 1] : "-";
@@ -91,6 +91,10 @@ export async function POST(request: NextRequest) {
     }
   }
   const q = quoteOffer({ unit: product.price.amount, qty, discount: link.discount, depositPct: link.deposit, region, shippingIntl });
+  // Paying everything online: Wayl's own page asks for the name, phone and address (the webhook fills them in, like the
+  // shop checkout), so nothing is asked here. Only an order with cash on delivery inside Iraq needs the details.
+  const direct = q.deposit > 0 && q.rest === 0;
+  if (!direct && !detailsOk) return NextResponse.json({ error: "details" }, { status: 400 });
   const ref = newOrderRef();
   const origin = request.nextUrl.origin;
   const confirmationUrl = `${origin}/${locale}/checkout/confirmation?ref=${ref}`;
@@ -133,7 +137,7 @@ export async function POST(request: NextRequest) {
     waylLinkId: waylLink?.id,
     paymentMethod: withDeposit ? null : "CashOnDelivery",
     mock: waylLink?.mock ?? false,
-    customer: { firstName, middleName, lastName, phone, country: countryCode, landmark: address, city, governorate: city, notes: note },
+    customer: direct ? { country: countryCode, notes: note } : { firstName, middleName, lastName, phone, country: countryCode, landmark: address, city, governorate: city, notes: note },
     lines: [{ productSlug: product.slug, title: product.title.en, size: variant.size, qty, unitAmount: product.price.amount }],
     totals: { subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total, ...(withDeposit ? { deposit: q.deposit, rest: q.rest } : {}) },
     shippingMethod,
