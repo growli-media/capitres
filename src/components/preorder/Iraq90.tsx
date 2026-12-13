@@ -528,7 +528,7 @@ export default function Iraq90({
       <div className="flex items-start justify-between gap-4">
         <div>
           {jacket ? (
-            <p className="text-[clamp(1.8rem,7cqw,2.6rem)] leading-[0.95] font-black tracking-tight uppercase" dir="ltr">IRAQ &apos;90<br />V2 JACKET</p>
+            <p className="text-[clamp(1.8rem,7cqw,2.6rem)] leading-[0.95] font-black tracking-tight uppercase" dir="ltr" style={{ fontFamily: "var(--font-schrifted), system-ui, sans-serif" }}>IRAQ &apos;90<br />V2 JACKET</p>
           ) : (
             <p className="text-[clamp(1.4rem,5.5cqw,2.2rem)] leading-[1.05] font-black tracking-tight">{product.title[lang]}</p>
           )}
@@ -624,7 +624,7 @@ export default function Iraq90({
           {/* Regular products: every photo is shown whole (never cropped, never stacked on another), whatever the window size. */}
           {panel(0, <div className="absolute inset-0 grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(14rem,0.8fr)_1.6fr] items-center gap-8 px-[5%] pt-20 pb-36">
             <div className="min-w-0">
-              <p className="text-[clamp(2rem,4.4cqw,3.6rem)] leading-[1.02] font-black text-black/80 uppercase [overflow-wrap:anywhere]" dir="ltr">{ghost}</p>
+              <p className="text-[clamp(2rem,4.4cqw,3.6rem)] leading-[1.02] font-black text-black/80 uppercase [overflow-wrap:anywhere]" dir="ltr" style={{ fontFamily: "var(--font-schrifted), system-ui, sans-serif" }}>{ghost}</p>
               <p className="mt-3 text-base opacity-70">{t.heroSub}</p>
             </div>
             <Marquee urls={uniq} arrows className="h-full min-h-0 min-w-0" />
@@ -665,7 +665,7 @@ export default function Iraq90({
           <Marquee urls={uniq} className="h-[min(30rem,70svh)]" />
 
         <div className="mt-6 px-5">
-          <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr">{ghost}</p>
+          <p className="text-4xl leading-none font-black text-black/70 uppercase" dir="ltr" style={{ fontFamily: "var(--font-schrifted), system-ui, sans-serif" }}>{ghost}</p>
           <p className="mt-2 text-sm opacity-70">{t.heroSub}</p>
         </div>
         <div className="mt-10 px-5">{story}</div>
@@ -749,7 +749,7 @@ export default function Iraq90({
               <h2 className="text-xl font-black">{t.panelTitle}</h2>
               <button type="button" aria-label={t.closeBtn} onClick={() => setOpen(false)} className="-me-2 flex h-10 w-10 cursor-pointer items-center justify-center text-2xl hover:opacity-60">×</button>
             </div>
-            <p className="mb-5 text-sm font-bold" dir="ltr">{title}</p>
+            <p className="mb-5 text-sm font-bold" dir="ltr" style={{ fontFamily: "var(--font-schrifted), system-ui, sans-serif" }}>{title}</p>
             <OrderPanel lang={lang} product={product} price={price} discount={discount} depositPct={deposit} maxQty={maxQty} who={who} skin={SKIN} title={title} orderCode={href ? code : undefined} initialSize={size} />
           </div>
         </div>
