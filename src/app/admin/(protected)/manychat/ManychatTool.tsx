@@ -148,7 +148,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products, de
   };
 
   // ---------- edit one person ----------
-  const [editing, setEditing] = useState<{ phone: string; name: string; newPhone: string } | null>(null);
+  const [editing, setEditing] = useState<{ phone: string; name: string; newPhone: string; mcId: string } | null>(null);
   const [editErr, setEditErr] = useState("");
   const saveEdit = async () => {
     if (!editing) return;
@@ -442,7 +442,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products, de
                         <td className="px-4 py-2.5" />
                         <td className="px-2 py-2"><input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} maxLength={60} placeholder="Name" className={`${field} !h-9`} /></td>
                         <td className="px-2 py-2"><input value={editing.newPhone} onChange={(e) => setEditing({ ...editing, newPhone: e.target.value })} inputMode="tel" dir="ltr" className={`${field} !h-9`} /></td>
-                        <td colSpan={3} className="px-2 py-2 text-xs text-red-600 dark:text-red-300">{editErr}</td>
+                        <td colSpan={3} className="px-2 py-2 text-xs text-red-600 dark:text-red-300"><input value={editing.mcId} onChange={(e) => setEditing({ ...editing, mcId: e.target.value.replace(/\D/g, "") })} inputMode="numeric" dir="ltr" placeholder="ManyChat ID (only if this number is already in ManyChat)" className={`${field} !h-9`} />{editErr}</td>
                         <td className="px-2 py-2"><span className="flex gap-1.5">
                           <button type="button" aria-label="Save" onClick={() => void saveEdit()} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"><Check size={14} weight="bold" /></button>
                           <button type="button" aria-label="Cancel" onClick={() => { setEditing(null); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-500/15"><X size={14} /></button>
@@ -456,7 +456,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products, de
                       <td className="px-2 py-2.5 text-xs text-slate-500">{c.segment ? segmentLabel(c.segment) : "—"}</td>
                       <td className="px-2 py-2.5">{!c.optIn ? <Chip tone="amber">Not agreed</Chip> : c.sent > 0 ? <Chip tone="green">Messaged{c.sent > 1 ? ` ×${c.sent}` : ""}</Chip> : <Chip tone="slate">Ready</Chip>}</td>
                       <td className="px-2 py-2.5 text-slate-500">{when(c.lastSentAt)}</td>
-                    <td className="px-2 py-2.5 text-end"><button type="button" aria-label={`Edit ${c.name || c.phone}`} onClick={(e) => { e.stopPropagation(); setEditing({ phone: c.phone, name: c.name, newPhone: c.phone }); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-900/10 dark:hover:bg-white/10"><PencilSimple size={15} /></button></td>
+                    <td className="px-2 py-2.5 text-end"><button type="button" aria-label={`Edit ${c.name || c.phone}`} onClick={(e) => { e.stopPropagation(); setEditing({ phone: c.phone, name: c.name, newPhone: c.phone, mcId: c.mcId }); setEditErr(""); }} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-900/10 dark:hover:bg-white/10"><PencilSimple size={15} /></button></td>
                     </tr>
                     )
                   ))}

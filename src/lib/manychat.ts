@@ -86,7 +86,7 @@ async function saveSubscriber(phone: string, id: string | number): Promise<void>
   await sql`insert into records (kind, payload) values ('manychat-sub', ${jsonb({ phone, id: String(id) })})`.catch(() => {});
 }
 
-export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string; link?: string }, retried = false): Promise<{ ok: boolean; mock: boolean; error?: string }> {
+export async function sendBroadcastWhatsApp(input: { phone: string; name: string; text: string; link?: string; subscriberId?: string }, retried = false): Promise<{ ok: boolean; mock: boolean; error?: string }> {
   if (isBroadcastMock()) {
     console.log(`[manychat:mock] broadcast → ${input.phone} (${input.name}): ${input.text}`);
     return { ok: true, mock: true };
@@ -100,7 +100,7 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
       } catch { return undefined; }
     };
     // 1) the id we saved the last time, 2) ManyChat's phone lookup, 3) our own wa_number field, 4) a brand-new contact.
-    let id: string | number | undefined = await savedSubscriber(input.phone);
+    let id: string | number | undefined = input.subscriberId || (await savedSubscriber(input.phone));
     if (!id) id = await found(`/subscriber/findBySystemField?phone=${encodeURIComponent(input.phone)}`);
     if (!id) id = await found(`/subscriber/findByCustomField?field_id=15257340&field_value=${encodeURIComponent(input.phone)}`);
     if (!id) {

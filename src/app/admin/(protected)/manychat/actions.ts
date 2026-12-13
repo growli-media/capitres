@@ -109,7 +109,7 @@ export async function sendBatch(input: { phones: string[]; text: string; campaig
     if (link) body = /\{link\}/i.test(body) ? body.replace(/\{link\}/gi, link) : `${body} ${link}`;
     // WhatsApp template blanks must be one line: no line breaks, tabs or long runs of spaces.
     body = body.replace(/\s+/g, " ").trim();
-    const r = await sendBroadcastWhatsApp({ phone, name: firstName(c.name), text: body, link });
+    const r = await sendBroadcastWhatsApp({ phone, name: firstName(c.name), text: body, link, subscriberId: c.mcId || undefined });
     await recordSend({ phone, campaign, ok: r.ok, mock: r.mock, error: r.error, code }).catch(() => {});
     results.push({ phone, status: r.ok ? (r.mock ? "test" : "sent") : "failed", error: r.error });
   }
@@ -119,11 +119,11 @@ export async function sendBatch(input: { phones: string[]; text: string; campaig
 const asDesign = (v: unknown) => (isOfferDesign(v) ? v : null);
 
 /** Edits one saved person (name and/or number). */
-export async function editContact(input: { phone: string; name: string; newPhone: string }): Promise<{ ok: boolean; error?: string }> {
+export async function editContact(input: { phone: string; name: string; newPhone: string; mcId?: string }): Promise<{ ok: boolean; error?: string }> {
   await requirePermission("promo_codes");
   const old = String(input.phone ?? "");
   if (normalizePhone(old) !== old) return { ok: false, error: "This person was not found." };
-  const r = await updateContact(old, { name: String(input.name ?? ""), phone: String(input.newPhone ?? "") }).catch(() => ({ ok: false as const, error: "Could not save. Try again." }));
+  const r = await updateContact(old, { name: String(input.name ?? ""), phone: String(input.newPhone ?? ""), mcId: String(input.mcId ?? "") }).catch(() => ({ ok: false as const, error: "Could not save. Try again." }));
   if (r.ok) { await logAdminActivity("ManyChat: edited a contact").catch(() => {}); revalidatePath("/admin/manychat"); }
   return r.ok ? { ok: true } : { ok: false, error: r.error };
 }

@@ -4,12 +4,12 @@ import { arabicFirstName, firstName, listOf, normalizePhone, type ListKey, type 
 
 /** WhatsApp contacts for ManyChat sending. Stored in the existing records table (kind "manychat-contact", one row per
  * phone number); every message attempt is a small "manychat-send" row. Nothing else in the database is touched. */
-export interface Contact { id: number; phone: string; name: string; optIn: boolean; addedAt: string; source: string; sent: number; lastSentAt: string | null; list: ListKey; segment: string; size: string }
+export interface Contact { id: number; phone: string; name: string; optIn: boolean; addedAt: string; source: string; sent: number; lastSentAt: string | null; list: ListKey; segment: string; size: string; mcId: string }
 
 const MAX = 20000;
 
 export async function listContacts(): Promise<Contact[]> {
-  const rows = await sql<{ id: number; payload: { phone?: string; name?: string; optIn?: boolean; source?: string; segment?: string; size?: string }; created_at: Date }[]>`
+  const rows = await sql<{ id: number; payload: { phone?: string; name?: string; optIn?: boolean; source?: string; segment?: string; size?: string; mcId?: string }; created_at: Date }[]>`
     select id, payload, created_at from records where kind = 'manychat-contact' order by id desc limit ${MAX}`;
   const sends = await sql<{ phone: string; n: string; last: Date }[]>`
     select payload->>'phone' as phone, count(*) as n, max(created_at) as last from records
@@ -17,7 +17,7 @@ export async function listContacts(): Promise<Contact[]> {
   const by = new Map(sends.map((s) => [s.phone, s]));
   return rows.filter((r) => r.payload?.phone).map((r) => {
     const s = by.get(r.payload.phone as string);
-    return { id: Number(r.id), phone: r.payload.phone as string, name: r.payload.name ?? "", optIn: !!r.payload.optIn, addedAt: new Date(r.created_at).toISOString(), source: r.payload.source ?? "", sent: s ? Number(s.n) : 0, lastSentAt: s ? new Date(s.last).toISOString() : null, list: listOf(r.payload.phone as string), segment: r.payload.segment ?? "", size: r.payload.size ?? "" };
+    return { id: Number(r.id), phone: r.payload.phone as string, name: r.payload.name ?? "", optIn: !!r.payload.optIn, addedAt: new Date(r.created_at).toISOString(), source: r.payload.source ?? "", sent: s ? Number(s.n) : 0, lastSentAt: s ? new Date(s.last).toISOString() : null, list: listOf(r.payload.phone as string), segment: r.payload.segment ?? "", size: r.payload.size ?? "", mcId: r.payload.mcId ?? "" };
   });
 }
 
@@ -88,10 +88,10 @@ export async function setOptIn(phones: string[]): Promise<number> {
   return r.length;
 }
 
-export async function getContactsByPhone(phones: string[]): Promise<Map<string, { name: string; optIn: boolean }>> {
-  const rows = await sql<{ payload: { phone: string; name?: string; optIn?: boolean } }[]>`
+export async function getContactsByPhone(phones: string[]): Promise<Map<string, { name: string; optIn: boolean; mcId: string }>> {
+  const rows = await sql<{ payload: { phone: string; name?: string; optIn?: boolean; mcId?: string } }[]>`
     select payload from records where kind = 'manychat-contact' and payload->>'phone' = any(${phones})`;
-  return new Map(rows.map((r) => [r.payload.phone, { name: r.payload.name ?? "", optIn: !!r.payload.optIn }]));
+  return new Map(rows.map((r) => [r.payload.phone, { name: r.payload.name ?? "", optIn: !!r.payload.optIn, mcId: r.payload.mcId ?? "" }]));
 }
 
 export async function recordSend(entry: { phone: string; campaign: string; ok: boolean; mock: boolean; error?: string; code?: string }): Promise<void> {
@@ -116,7 +116,7 @@ export async function campaignLinks(campaign: string, phones: string[]): Promise
 }
 
 /** Changes a saved person's name and/or number. A number that already belongs to someone else is refused. */
-export async function updateContact(oldPhone: string, next: { name: string; phone: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function updateContact(oldPhone: string, next: { name: string; phone: string; mcId?: string }): Promise<{ ok: true } | { ok: false; error: string }> {
   const phone = normalizePhone(next.phone);
   if (!phone) return { ok: false, error: "That is not a valid WhatsApp number." };
   const name = next.name.trim().slice(0, 60);
@@ -124,6 +124,6 @@ export async function updateContact(oldPhone: string, next: { name: string; phon
     const taken = await sql`select id from records where kind = 'manychat-contact' and payload->>'phone' = ${phone} limit 1`;
     if (taken.length > 0) return { ok: false, error: "Another person already has this number." };
   }
-  const r = await sql`update records set payload = payload || ${jsonb({ name, phone })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${oldPhone} returning id`;
+  const r = await sql`update records set payload = payload || ${jsonb({ name, phone, mcId: (next.mcId ?? "").replace(/\D/g, "").slice(0, 20) })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${oldPhone} returning id`;
   return r.length ? { ok: true } : { ok: false, error: "This person was not found." };
 }
