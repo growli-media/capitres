@@ -91,3 +91,65 @@ export const sheetRows = (s: ParsedSheet, nameCol: number, phoneCol: number): Sh
   })).filter((r) => r.name || r.phone);
 
 export const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? "";
+
+/** Does this name contain English (Latin) letters? Those are the ones we offer to turn into Arabic. */
+export const hasLatin = (n: string) => /[A-Za-z]/.test(n) && !/[؀-ۿ]/.test(n);
+
+// Common Iraqi / Arabic names written in English letters (several spellings each).
+const NAME_DICT: Record<string, string> = {
+  noor: "نور", nour: "نور", marwan: "مروان", ahmed: "أحمد", ahmad: "أحمد", ali: "علي", fouad: "فؤاد", fuad: "فؤاد", osama: "أسامة", usama: "أسامة",
+  mohammed: "محمد", mohammad: "محمد", muhammad: "محمد", mohamed: "محمد", mohamad: "محمد", maria: "ماريا", mariam: "مريم", maryam: "مريم",
+  aqeel: "عقيل", aqil: "عقيل", marwah: "مروة", marwa: "مروة", yousif: "يوسف", yousef: "يوسف", youssef: "يوسف", yusuf: "يوسف", yusif: "يوسف",
+  mohsin: "محسن", mohsen: "محسن", hussien: "حسين", hussein: "حسين", hussain: "حسين", hussin: "حسين", aws: "أوس", aus: "أوس", jylan: "جيلان", gylan: "جيلان",
+  rawan: "روان", ruwan: "روان", lana: "لانا", teena: "تينا", tina: "تينا", mustafa: "مصطفى", mostafa: "مصطفى", fawaz: "فواز", harith: "حارث", haris: "حارث",
+  dina: "دينا", jaafar: "جعفر", jafar: "جعفر", jaffar: "جعفر", mays: "ميس", maysa: "ميساء", tuqa: "تقى", toqa: "تقى", hashim: "هاشم", hashem: "هاشم",
+  moaamar: "معمر", muamar: "معمر", ameer: "أمير", amir: "أمير", zahraa: "زهراء", zahra: "زهراء", bilal: "بلال", sami: "سامي", samy: "سامي",
+  dikran: "ديكران", hussam: "حسام", husam: "حسام", jeremy: "جيريمي", haider: "حيدر", hayder: "حيدر", haidar: "حيدر", jumana: "جمانة", juman: "جمانة",
+  laith: "ليث", layth: "ليث", batool: "بتول", batoul: "بتول", aram: "آرام", zaid: "زيد", zayd: "زيد", ellen: "إيلين", abdullah: "عبدالله", abdalla: "عبدالله",
+  rosita: "روزيتا", baghdad: "بغداد", hasan: "حسن", hassan: "حسن", hassen: "حسن", ibrahim: "إبراهيم", ebrahim: "إبراهيم", omar: "عمر", umar: "عمر",
+  sara: "سارة", sarah: "سارة", fatima: "فاطمة", fatma: "فاطمة", abbas: "عباس", karim: "كريم", kareem: "كريم", saif: "سيف", sayf: "سيف", sajjad: "سجاد", sajad: "سجاد",
+  ammar: "عمار", yasser: "ياسر", yasir: "ياسر", hiba: "هبة", heba: "هبة", huda: "هدى", hoda: "هدى", raghad: "رغد", rand: "رند", reem: "ريم", rim: "ريم",
+  rana: "رنا", salam: "سلام", sarmad: "سرمد", tariq: "طارق", tarek: "طارق", taha: "طه", thamer: "ثامر", zainab: "زينب", zeinab: "زينب", zaynab: "زينب",
+  nabil: "نبيل", nadia: "نادية", firas: "فراس", faris: "فارس", fares: "فارس", khalid: "خالد", khaled: "خالد", hamza: "حمزة", hamid: "حامد", hadi: "هادي",
+  jassim: "جاسم", jasim: "جاسم", jaber: "جابر", kamal: "كمال", kadhim: "كاظم", kazim: "كاظم", majid: "ماجد", mahdi: "مهدي", mahdy: "مهدي", manar: "منار",
+  mohannad: "مهند", muhanad: "مهند", mazin: "مازن", muntadhar: "منتظر", muntather: "منتظر", murtadha: "مرتضى", murtada: "مرتضى", nada: "ندى",
+  rami: "رامي", ramy: "رامي", rayan: "ريان", ryan: "ريان", riyadh: "رياض", riyad: "رياض", safa: "صفا", samir: "سمير", shams: "شمس", shahad: "شهد",
+  yahya: "يحيى", yara: "يارا", younis: "يونس", yunus: "يونس", aya: "آية", ayah: "آية", amira: "أميرة", anwar: "أنور", alaa: "علاء", bassam: "بسام",
+  basim: "باسم", bashir: "بشير", dalia: "داليا", dana: "دانا", diyar: "ديار", eman: "إيمان", iman: "إيمان", hawra: "حوراء", hawraa: "حوراء", layla: "ليلى",
+  lina: "لينا", mona: "منى", noura: "نورة", ola: "علا", qasim: "قاسم", qassim: "قاسم", qusay: "قصي", shaima: "شيماء", tabarak: "تبارك", yassin: "ياسين",
+  yaseen: "ياسين", ziad: "زياد", zeyad: "زياد", ziyad: "زياد", ayman: "أيمان", sally: "سالي", lara: "لارا", nour_: "نور", ahlam: "أحلام", wissam: "وسام",
+  wisam: "وسام", al: "ال", abd: "عبد", abdul: "عبد", aiad: "إياد", iyad: "إياد", ayad: "إياد", assal: "أصال", ihsan: "إحسان", mahmoud: "محمود", mahmood: "محمود", hamed: "حامد", hameed: "حميد", saad: "سعد", saeed: "سعيد", said: "سعيد", sajda: "سجى",
+};
+
+const DIGRAPHS: [string, string][] = [["sh", "ش"], ["kh", "خ"], ["gh", "غ"], ["th", "ث"], ["ch", "تش"], ["ph", "ف"], ["aa", "ا"], ["ee", "ي"], ["ii", "ي"], ["oo", "و"], ["ou", "و"], ["uu", "و"]];
+const LETTERS: Record<string, string> = { b: "ب", c: "ك", d: "د", f: "ف", g: "ج", h: "ه", j: "ج", k: "ك", l: "ل", m: "م", n: "ن", p: "ب", q: "ق", r: "ر", s: "س", t: "ت", v: "ف", w: "و", x: "كس", y: "ي", z: "ز" };
+
+function guessWord(w: string): string {
+  const s = w.toLowerCase().replace(/[^a-z]/g, "");
+  let out = "";
+  for (let i = 0; i < s.length; ) {
+    const two = s.slice(i, i + 2);
+    const di = DIGRAPHS.find(([k]) => k === two);
+    if (di) { out += di[1]; i += 2; continue; }
+    const c = s[i];
+    if ("aeiou".includes(c)) {
+      if (i === 0) out += c === "a" ? "أ" : c === "i" || c === "e" ? "إ" : "أ";
+      else if (i === s.length - 1) out += c === "a" ? "ا" : c === "i" ? "ي" : c === "u" ? "و" : "";
+      // vowels in the middle are not written in Arabic
+    } else out += LETTERS[c] ?? "";
+    i++;
+  }
+  return out;
+}
+
+/** English-letter name → Arabic. `sure` is true only when every word was found in the name list; a guess must be checked by a person. */
+export function toArabicName(name: string): { text: string; sure: boolean } {
+  let sure = true;
+  const text = name.trim().split(/\s+/).map((w) => {
+    const hit = NAME_DICT[w.toLowerCase().replace(/[^a-z]/g, "")];
+    if (hit) return hit;
+    if (/[A-Za-z]/.test(w)) { sure = false; return guessWord(w) || w; }
+    return w;
+  }).join(" ");
+  return { text, sure };
+}

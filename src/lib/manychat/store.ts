@@ -126,3 +126,13 @@ export async function updateContact(oldPhone: string, next: { name: string; phon
   const r = await sql`update records set payload = payload || ${jsonb({ name, phone })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${oldPhone} returning id`;
   return r.length ? { ok: true } : { ok: false, error: "This person was not found." };
 }
+
+/** Renames saved people (name only; the number stays). */
+export async function setNames(items: { phone: string; name: string }[]): Promise<number> {
+  let n = 0;
+  for (const it of items) {
+    const r = await sql`update records set payload = payload || ${jsonb({ name: it.name })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${it.phone} returning id`;
+    n += r.length;
+  }
+  return n;
+}

@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { CheckCircle, Check, MagnifyingGlass, Globe, MapPin, PencilSimple, Plus, PaperPlaneTilt, ShieldCheck, Trash, UploadSimple, UsersThree, WarningCircle, WhatsappLogo, X } from "@phosphor-icons/react";
 import { glassButtonPrimary, glassButtonSecondary, glassCard, glassInput, glassTextarea } from "../../glass";
 import type { Contact, ImportSummary } from "@/lib/manychat/store";
-import { LISTS, normalizePhone, readSheet, segmentLabel, sheetRows, type ListKey, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
+import { LISTS, hasLatin, toArabicName, normalizePhone, readSheet, segmentLabel, sheetRows, type ListKey, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
 import LookThumb from "@/components/preorder/LookThumb";
 import { OFFER_DESIGNS, type OfferDesign } from "@/components/preorder/types";
 import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
-import { editContact, importSheet, markAgreed, removeContacts, removeList, sendBatch } from "./actions";
+import { editContact, importSheet, markAgreed, removeContacts, removeList, renameContacts, sendBatch } from "./actions";
 
 export interface PickProduct { slug: string; title: string; image: string | null; price: number; hidden: boolean }
 
@@ -34,7 +34,11 @@ function Chip({ tone, children }: { tone: "green" | "slate" | "amber" | "red"; c
 
 type Lang3 = "en" | "ar" | "ku";
 /** Ready-made messages. Click one to put it in the box, then change anything you like. */
+const PO90_AR = "يا هلا {name}، نتمنى تكون بخير.\nحابين نبلغك إنه تم اختيارك من القائمة المختصرة للحجز المسبق للنسخة الجديدة من جاكيت التسعينات.\nسعر الحجز مخفّض: 65 ألف بدل سعر الإطلاق الرسمي 75 ألف، مع توصيل مجاني داخل العراق.\nانضم لفريقنا واحجز نسختك الخاصة من خلال الرابط.";
 const TEMPLATES: { id: string; title: Record<Lang3, string>; text: Record<Lang3, string>; link: boolean }[] = [
+  { id: "po90", link: true,
+    title: { en: "90s Jacket pre-order (Meta template)", ar: "حجز جاكيت التسعينات (قالب Meta)", ku: "90s Jacket (Meta)" },
+    text: { en: PO90_AR, ar: PO90_AR, ku: PO90_AR } },
   { id: "vip", link: true,
     title: { en: "VIP invite", ar: "دعوة VIP", ku: "بانگهێشتی VIP" },
     text: {
@@ -218,6 +222,19 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
     await removeContacts(picked); setSel(new Set()); setConfirmDel(false); router.refresh();
   };
   const [confirmDel, setConfirmDel] = useState(false);
+  const [namesOpen, setNamesOpen] = useState(false);
+  const [fix, setFix] = useState<{ phone: string; en: string; ar: string; sure: boolean; on: boolean }[]>([]);
+  const [fixDone, setFixDone] = useState("");
+  const latinCount = contacts.filter((c) => hasLatin(c.name)).length;
+  const openNames = () => {
+    setFix(contacts.filter((c) => hasLatin(c.name)).map((c) => { const t = toArabicName(c.name); return { phone: c.phone, en: c.name, ar: t.text, sure: t.sure, on: true }; }));
+    setFixDone(""); setNamesOpen(true);
+  };
+  const saveNames = async () => {
+    const items = fix.filter((f) => f.on && f.ar.trim()).map((f) => ({ phone: f.phone, name: f.ar.trim() }));
+    const r = await renameContacts(items);
+    setFixDone(r.ok ? `Saved ${r.count} Arabic names.` : "Nothing was saved."); setNamesOpen(false); router.refresh();
+  };
   const doAgree = async () => { await markAgreed(picked); router.refresh(); };
   const selectReady = () => setSel(new Set(shown.filter((c) => c.optIn).map((c) => c.phone)));
   const doRemoveList = async () => {
@@ -241,6 +258,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
 
   // ---------- send ----------
   const [text, setText] = useState(TEMPLATES[0].text.ar);
+  const [metaOk, setMetaOk] = useState(false);
   const [sure, setSure] = useState(false);
   const [run, setRun] = useState<{ total: number; done: number; sent: number; test: number; failed: { phone: string; error?: string }[]; skipped: number; skipReasons: string[]; finished: boolean } | null>(null);
   const campaign = useRef("");
@@ -271,7 +289,9 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
   const tpText = (tp: (typeof TEMPLATES)[number]) => (withLink ? tp.text[lang] : tp.text[lang].replace(/\s*\{link\}/g, "").replace(/[:：]\s*$/, "."));
   const sampleLink = `capitres.com/${lang}/o?c=XXXXXXXXXXXX`;
   const sampleBase = text.replace(/\{name\}/gi, (sample?.name || "Ali").split(/\s+/)[0]);
-  const sampleText = withLink && product ? (/\{link\}/i.test(sampleBase) ? sampleBase.replace(/\{link\}/gi, sampleLink) : `${sampleBase}\n${sampleLink}`) : sampleBase;
+  const linkInText = /\{link\}/i.test(sampleBase);
+  const sampleText = withLink && linkInText ? sampleBase.replace(/\{link\}/gi, sampleLink) : sampleBase;
+  const showButton = withLink && !linkInText;
 
   const agreedCount = contacts.filter((c) => c.optIn).length;
   const messaged = contacts.filter((c) => c.sent > 0).length;
@@ -505,6 +525,34 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
           </>
         )}
 
+        {latinCount > 0 && !namesOpen && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+            <span className="text-amber-900 dark:text-amber-200">{latinCount.toLocaleString("en-US")} {latinCount === 1 ? "name is" : "names are"} written in English letters.</span>
+            <button type="button" onClick={openNames} className={`${glassButtonPrimary} ms-auto h-9 cursor-pointer px-4 text-xs font-semibold`}>Turn them into Arabic</button>
+          </div>
+        )}
+        {fixDone && <p className="mt-3 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-300"><CheckCircle size={16} />{fixDone}</p>}
+        {namesOpen && (
+          <div className="mt-4 rounded-2xl border border-slate-300/60 p-4 dark:border-white/15">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Check the Arabic names, fix any, then save</p>
+            <p className="mt-0.5 text-xs text-slate-500">Nothing is sent. Names marked “check” were guessed, so look at them. Untick a row to keep that name as it is.</p>
+            <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-slate-300/50 dark:border-white/10">
+              {fix.map((f, i) => (
+                <div key={f.phone} className="flex items-center gap-3 border-b border-slate-300/40 px-3 py-2 last:border-0 dark:border-white/10">
+                  <input type="checkbox" checked={f.on} onChange={(e) => setFix(fix.map((x, k) => (k === i ? { ...x, on: e.target.checked } : x)))} className="h-4 w-4 cursor-pointer" aria-label={`Change ${f.en}`} />
+                  <span className="w-36 shrink-0 truncate text-sm text-slate-600 dark:text-slate-300" dir="ltr">{f.en}</span>
+                  <input value={f.ar} onChange={(e) => setFix(fix.map((x, k) => (k === i ? { ...x, ar: e.target.value, sure: true } : x)))} dir="rtl" maxLength={60} className={`${field} !h-9 flex-1`} />
+                  {f.sure ? <Chip tone="green">ok</Chip> : <Chip tone="amber">check</Chip>}
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => void saveNames()} className={`${glassButtonPrimary} h-10 cursor-pointer px-5 text-sm font-semibold`}>Save {fix.filter((f) => f.on).length} names</button>
+              <button type="button" onClick={() => setNamesOpen(false)} className={`${glassButtonSecondary} h-10 cursor-pointer px-5 text-sm`}>Cancel</button>
+            </div>
+          </div>
+        )}
+
         {contacts.length > 0 && (
           <div className="mt-4 text-end">
             <button type="button" onClick={() => void doRemoveList()} onBlur={() => setConfirmList(false)} className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold ${confirmList ? "bg-red-500 text-white" : "bg-slate-900/[0.05] text-slate-600 hover:bg-slate-900/10 dark:bg-white/[0.06] dark:text-slate-300"}`}><Trash size={14} /> {confirmList ? `Tap again: delete all ${contacts.length.toLocaleString("en-US")} in ${listName}` : `Delete the whole ${listName} list`}</button>
@@ -630,17 +678,23 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
             <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">How it looks</p>
             <div className="rounded-2xl bg-[#e7e0d4] p-4 dark:bg-[#1a2630]">
               <div className="ms-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-[#111] shadow-sm dark:bg-[#005c4b] dark:text-white">{sampleText || <span className="opacity-50">Your message appears here</span>}</div>
+              {showButton && <div className="ms-auto mt-1 max-w-[90%] rounded-2xl bg-white/80 px-4 py-2.5 text-center text-sm font-semibold text-[#0a7cff] dark:bg-white/10 dark:text-[#6cb6ff]" dir="auto">🔗 {sampleLink}</div>}
             </div>
           </div>
         </div>
 
-        <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm">
+        <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-amber-500/40 p-4 text-sm">
+          <input type="checkbox" checked={metaOk} onChange={(e) => setMetaOk(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer" />
+          <span><b className="text-slate-900 dark:text-slate-100">Meta approved the WhatsApp template.</b><br /><span className="text-slate-500 dark:text-slate-400">Check in ManyChat that the template shows “Approved” and the flow is published. Until then WhatsApp refuses the messages, so Send stays locked.</span></span>
+        </label>
+
+        <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer" />
           <span className="text-slate-600 dark:text-slate-300">I checked the message and the people I selected{mock ? " (test mode: nothing will really be sent)" : ""}.</span>
         </label>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!sure || !text.trim() || !linkReady || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
+          <button type="button" disabled={!metaOk || !sure || !text.trim() || !linkReady || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
             <PaperPlaneTilt size={18} weight="fill" /> {sendable.length ? `Send to ${sendable.length.toLocaleString("en-US")} ${sendable.length === 1 ? "person" : "people"} in ${listName}` : "Select people first"}
           </button>
           {sendable.length === 0 && picked.length === 0 && <span className="text-sm text-slate-500">Press “Select everyone who can be messaged” in step 2.</span>}
