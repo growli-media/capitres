@@ -112,6 +112,7 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
     await call("/sending/sendFlow", { subscriber_id: id, flow_ns: process.env.MANYCHAT_BROADCAST_FLOW_NS });
     return { ok: true, mock: false };
   } catch (e) {
-    return { ok: false, mock: false, error: e instanceof Error ? e.message.slice(0, 160) : "Send failed" };
+    console.error("[manychat] broadcast failed", input.phone.slice(0, 7) + "…", e instanceof Error ? e.message : e);
+    return { ok: false, mock: false, error: e instanceof Error ? e.message.slice(0, 240) : "Send failed" };
   }
 }

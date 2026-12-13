@@ -254,7 +254,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
   const product = products.find((p) => p.slug === slug) ?? null;
   const offer = withLink && product ? { slug: product.slug, design, lang, discount: Number(discount) || 0, days: Number(days) || 7, maxQty: Number(maxQty) || 3, deposit: Number(deposit) || 0 } : null;
   const linkReady = !withLink || !!product;
-  const recommended: OfferDesign = slug === IRAQ90_SLUG ? "iraq90swipe" : "classic";
+  const recommended: OfferDesign = slug === IRAQ90_SLUG ? "iraq90" : "classic";
 
   // ---------- send ----------
   const [text, setText] = useState(TEMPLATES[0].text.ar);
@@ -594,7 +594,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
                   {products.map((p) => {
                     const on = p.slug === slug;
                     return (
-                      <button key={p.slug} type="button" aria-pressed={on} onClick={() => { setSlug(p.slug); setDesign(p.slug === IRAQ90_SLUG ? "iraq90swipe" : "classic"); }} className={`relative cursor-pointer overflow-hidden rounded-2xl border text-start transition-all ${on ? "border-[#1B3445] ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
+                      <button key={p.slug} type="button" aria-pressed={on} onClick={() => { setSlug(p.slug); setDesign(p.slug === IRAQ90_SLUG ? "iraq90" : "classic"); }} className={`relative cursor-pointer overflow-hidden rounded-2xl border text-start transition-all ${on ? "border-[#1B3445] ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
                         <div className="aspect-[3/4] bg-slate-200/60 dark:bg-white/5">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           {p.image && <img src={p.image} alt="" className="h-full w-full object-cover" />}
