@@ -114,8 +114,19 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
           })
         ).data?.id;
       } catch (e) {
-        if (e instanceof Error && /already exists/i.test(e.message)) throw new Error("This number is already a contact in ManyChat, but ManyChat cannot find it by number. In ManyChat, delete that contact (or fill in its Phone field) and send again");
-        throw e;
+        if (e instanceof Error && /already exists/i.test(e.message)) {
+          // The number is already a contact (e.g. made by an earlier send). ManyChat has no lookup by number, but it does
+          // find people by name and shows each one's WhatsApp number, so match on both: never a different person.
+          for (const nm of [...new Set([input.name, input.name.split(/\s+/)[0]].filter(Boolean))]) {
+            try {
+              const list = (await call(`/subscriber/findByName?name=${encodeURIComponent(nm)}`, undefined, "GET")).data as unknown as { id?: string | number; whatsapp_phone?: string }[] | undefined;
+              const hit = (Array.isArray(list) ? list : []).find((x) => (x.whatsapp_phone ?? "").replace(/\D/g, "") === input.phone.replace(/\D/g, ""));
+              if (hit?.id) { id = hit.id; break; }
+            } catch { /* try the next name */ }
+          }
+        }
+        if (!id && e instanceof Error && /already exists/i.test(e.message)) throw new Error("This number is already a contact in ManyChat, but I could not match it by name. In ManyChat, open that contact and make its name the same as in the list (or delete the contact), then send again");
+        if (!id) throw e;
       }
       if (id) await saveSubscriber(input.phone, id);
     }
