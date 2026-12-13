@@ -199,7 +199,7 @@ function TimerBar({ design, left, label, ended, top }: { design: OfferDesign; le
       ) : (
         <>
           <span className="text-[10px] font-semibold tracking-[0.2em] uppercase opacity-70">{label}</span>
-          <span data-timer-target dir="ltr" className={`flex items-center gap-2 text-lg leading-none font-bold tabular-nums ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent }}>
+          <span data-timer-target dir="ltr" className={`flex items-center gap-2 py-0.5 text-lg leading-[1.35] font-bold tracking-normal ${urgent ? "animate-pulse" : ""}`} style={{ color: urgent ? "#ff8a7a" : th.accent, fontFamily: "var(--font-schrifted), system-ui, sans-serif", fontVariantNumeric: "normal" }}>
             <ClockIcon className="h-[1em] w-[1em]" />
             <span>{pad(h)}:{pad(m)}:{pad(s)}</span>
           </span>
