@@ -6,7 +6,7 @@ import { logAdminActivity } from "@/lib/admin/activity";
 import { catalog } from "@/lib/catalog";
 import { createPreorderLink } from "@/lib/preorder/store";
 import { isOfferDesign, type OfferLang } from "@/components/preorder/types";
-import { campaignLinks, deleteContacts, deleteList, setNames, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, updateContact, type ImportSummary } from "@/lib/manychat/store";
+import { campaignLinks, deleteContacts, deleteList, getContactsByPhone, importRows, recordSend, alreadySent, setOptIn, updateContact, type ImportSummary } from "@/lib/manychat/store";
 import { firstName, normalizePhone, type SheetRow } from "@/lib/manychat/shared";
 import { isBroadcastMock, sendBroadcastWhatsApp } from "@/lib/manychat";
 
@@ -130,14 +130,4 @@ export async function editContact(input: { phone: string; name: string; newPhone
 export async function manychatStatus(): Promise<{ mock: boolean }> {
   await requirePermission("promo_codes");
   return { mock: isBroadcastMock() };
-}
-
-/** Saves new (Arabic) names for people. Only the name changes. */
-export async function renameContacts(items: { phone: string; name: string }[]): Promise<{ ok: boolean; count: number }> {
-  await requirePermission("promo_codes");
-  const clean = (Array.isArray(items) ? items : []).slice(0, 5000).map((i) => ({ phone: String(i?.phone ?? ""), name: String(i?.name ?? "").trim().slice(0, 60) })).filter((i) => normalizePhone(i.phone) === i.phone && i.name);
-  const count = clean.length ? await setNames(clean).catch(() => 0) : 0;
-  if (count) await logAdminActivity(`ManyChat: changed ${count} names to Arabic`).catch(() => {});
-  revalidatePath("/admin/manychat");
-  return { ok: count > 0, count };
 }

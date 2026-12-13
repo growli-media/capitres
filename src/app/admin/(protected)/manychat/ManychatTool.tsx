@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { CheckCircle, Check, MagnifyingGlass, Globe, MapPin, PencilSimple, Plus, PaperPlaneTilt, ShieldCheck, Trash, UploadSimple, UsersThree, WarningCircle, WhatsappLogo, X } from "@phosphor-icons/react";
 import { glassButtonPrimary, glassButtonSecondary, glassCard, glassInput, glassTextarea } from "../../glass";
 import type { Contact, ImportSummary } from "@/lib/manychat/store";
-import { LISTS, hasLatin, toArabicName, normalizePhone, readSheet, segmentLabel, sheetRows, type ListKey, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
+import { LISTS, normalizePhone, readSheet, segmentLabel, sheetRows, type ListKey, type ParsedSheet, type SheetRow } from "@/lib/manychat/shared";
 import LookThumb from "@/components/preorder/LookThumb";
 import { OFFER_DESIGNS, type OfferDesign } from "@/components/preorder/types";
 import { IRAQ90_SLUG } from "@/components/preorder/iraq90-config";
-import { editContact, importSheet, markAgreed, removeContacts, removeList, renameContacts, sendBatch } from "./actions";
+import { editContact, importSheet, markAgreed, removeContacts, removeList, sendBatch } from "./actions";
 
 export interface PickProduct { slug: string; title: string; image: string | null; price: number; hidden: boolean }
 
@@ -32,42 +32,10 @@ function Chip({ tone, children }: { tone: "green" | "slate" | "amber" | "red"; c
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${c}`}>{children}</span>;
 }
 
-type Lang3 = "en" | "ar" | "ku";
 /** Ready-made messages. Click one to put it in the box, then change anything you like. */
 const PO90_AR = "يا هلا {name}، نتمنى تكون بخير.\nحابين نبلغك إنه تم اختيارك من القائمة المختصرة للحجز المسبق للنسخة الجديدة من جاكيت التسعينات.\nسعر الحجز مخفّض: 65 ألف بدل سعر الإطلاق الرسمي 75 ألف، مع توصيل مجاني داخل العراق.\nانضم لفريقنا واحجز نسختك الخاصة من خلال الرابط.";
-const TEMPLATES: { id: string; title: Record<Lang3, string>; text: Record<Lang3, string>; link: boolean }[] = [
-  { id: "po90", link: true,
-    title: { en: "90s Jacket pre-order (Meta template)", ar: "حجز جاكيت التسعينات (قالب Meta)", ku: "90s Jacket (Meta)" },
-    text: { en: PO90_AR, ar: PO90_AR, ku: PO90_AR } },
-  { id: "vip", link: true,
-    title: { en: "VIP invite", ar: "دعوة VIP", ku: "بانگهێشتی VIP" },
-    text: {
-      en: "Hi {name}, you're one of the first to see our new drop. 🔥 We saved a private pre-order link just for you, with your own price. It stays open for 2 hours once you open it: {link}",
-      ar: "هلا {name}، إنت من أوائل الناس اللي تشوف قطعتنا الجديدة 🔥 خصصنالك رابط طلب مسبق خاص بيك وبسعرك. ينفتح لمدة ساعتين من تدخل عليه: {link}",
-      ku: "سڵاو {name}، تۆ یەکێکی لە یەکەمین کەسەکان کە پارچە نوێیەکەمان دەبینیت 🔥 لینکێکی تایبەتی پێشوەختەمان بۆ ئامادە کردوویت، بە نرخی تایبەت بەخۆت. دوای کردنەوەی دوو کاتژمێر کراوە دەمێنێتەوە: {link}",
-    } },
-  { id: "drop", link: true,
-    title: { en: "New drop is out", ar: "الدروب نزل", ku: "کۆلێکشن هات" },
-    text: {
-      en: "{name}, the new Capitres drop is here. Pre-orders are open and your private link is ready: {link}",
-      ar: "{name}، الدروب الجديد من Capitres نزل. الطلب المسبق مفتوح ورابطك الخاص جاهز: {link}",
-      ku: "{name}، کۆلێکشنی نوێی Capitres هات. پێشوەختە داواکردن کراوەیە و لینکە تایبەتەکەت ئامادەیە: {link}",
-    } },
-  { id: "last", link: true,
-    title: { en: "Last call", ar: "تذكير أخير", ku: "بیرخستنەوەی کۆتایی" },
-    text: {
-      en: "Hi {name}, a quick reminder: your private pre-order link is still open. Don't miss your size. {link}",
-      ar: "هلا {name}، تذكير بسيط: رابط الطلب المسبق الخاص بيك للحين مفتوح. لا يفوتك قياسك. {link}",
-      ku: "سڵاو {name}، بیرخستنەوەیەکی کورت: لینکی تایبەتی پێشوەختەت هێشتا کراوەیە. قەبارەکەت لەدەست مەدە. {link}",
-    } },
-  { id: "thanks", link: false,
-    title: { en: "Thank you", ar: "شكراً", ku: "سوپاس" },
-    text: {
-      en: "Thank you for being part of Capitres, {name}. More football-inspired pieces are on the way.",
-      ar: "شكراً {name} لأنك من عيلة Capitres. قطع جديدة مستوحاة من كرة القدم جاية بالطريق.",
-      ku: "سوپاس {name} کە بەشێکیت لە Capitres. پارچەی نوێی بە ئیلهامی تۆپی پێ بەڕێوەن.",
-    } },
-];
+/** The one WhatsApp template Meta approved. Its words are fixed by Meta; only the name and the link button change per person. */
+const APPROVED_TEXT = PO90_AR;
 
 const newCampaignId = () => `c-${Date.now().toString(36)}`;
 
@@ -222,19 +190,6 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
     await removeContacts(picked); setSel(new Set()); setConfirmDel(false); router.refresh();
   };
   const [confirmDel, setConfirmDel] = useState(false);
-  const [namesOpen, setNamesOpen] = useState(false);
-  const [fix, setFix] = useState<{ phone: string; en: string; ar: string; sure: boolean; on: boolean }[]>([]);
-  const [fixDone, setFixDone] = useState("");
-  const latinCount = contacts.filter((c) => hasLatin(c.name)).length;
-  const openNames = () => {
-    setFix(contacts.filter((c) => hasLatin(c.name)).map((c) => { const t = toArabicName(c.name); return { phone: c.phone, en: c.name, ar: t.text, sure: t.sure, on: true }; }));
-    setFixDone(""); setNamesOpen(true);
-  };
-  const saveNames = async () => {
-    const items = fix.filter((f) => f.on && f.ar.trim()).map((f) => ({ phone: f.phone, name: f.ar.trim() }));
-    const r = await renameContacts(items);
-    setFixDone(r.ok ? `Saved ${r.count} Arabic names.` : "Nothing was saved."); setNamesOpen(false); router.refresh();
-  };
   const doAgree = async () => { await markAgreed(picked); router.refresh(); };
   const selectReady = () => setSel(new Set(shown.filter((c) => c.optIn).map((c) => c.phone)));
   const doRemoveList = async () => {
@@ -243,7 +198,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
   };
 
   // ---------- the private pre-order link each person gets ----------
-  const [withLink, setWithLink] = useState(true);
+  const withLink = true;
   const [slug, setSlug] = useState("");
   const [design, setDesign] = useState<OfferDesign>("classic");
   const [lang, setLang] = useState<"en" | "ar" | "ku">("ar");
@@ -257,12 +212,10 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
   const recommended: OfferDesign = slug === IRAQ90_SLUG ? "iraq90" : "classic";
 
   // ---------- send ----------
-  const [text, setText] = useState(TEMPLATES[0].text.ar);
-  const [metaOk, setMetaOk] = useState(false);
+  const text = APPROVED_TEXT;
   const [sure, setSure] = useState(false);
   const [run, setRun] = useState<{ total: number; done: number; sent: number; test: number; failed: { phone: string; error?: string }[]; skipped: number; skipReasons: string[]; finished: boolean } | null>(null);
   const campaign = useRef("");
-  const textArea = useRef<HTMLTextAreaElement>(null);
 
   const start = async (only?: string[]) => {
     const targets = only ?? sendable;
@@ -286,9 +239,8 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
     router.refresh();
   };
   const sample = byPhone.get(sendable[0] ?? picked[0] ?? "");
-  const tpText = (tp: (typeof TEMPLATES)[number]) => (withLink ? tp.text[lang] : tp.text[lang].replace(/\s*\{link\}/g, "").replace(/[:：]\s*$/, "."));
   const sampleLink = `capitres.com/${lang}/o?c=XXXXXXXXXXXX`;
-  const sampleBase = text.replace(/\{name\}/gi, (sample?.name || "Ali").split(/\s+/)[0]);
+  const sampleBase = text.replace(/\{name\}/gi, (sample?.name || "علي").split(/\s+/)[0]);
   const linkInText = /\{link\}/i.test(sampleBase);
   const sampleText = withLink && linkInText ? sampleBase.replace(/\{link\}/gi, sampleLink) : sampleBase;
   const showButton = withLink && !linkInText;
@@ -525,34 +477,6 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
           </>
         )}
 
-        {latinCount > 0 && !namesOpen && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-            <span className="text-amber-900 dark:text-amber-200">{latinCount.toLocaleString("en-US")} {latinCount === 1 ? "name is" : "names are"} written in English letters.</span>
-            <button type="button" onClick={openNames} className={`${glassButtonPrimary} ms-auto h-9 cursor-pointer px-4 text-xs font-semibold`}>Turn them into Arabic</button>
-          </div>
-        )}
-        {fixDone && <p className="mt-3 flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-300"><CheckCircle size={16} />{fixDone}</p>}
-        {namesOpen && (
-          <div className="mt-4 rounded-2xl border border-slate-300/60 p-4 dark:border-white/15">
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Check the Arabic names, fix any, then save</p>
-            <p className="mt-0.5 text-xs text-slate-500">Nothing is sent. Names marked “check” were guessed, so look at them. Untick a row to keep that name as it is.</p>
-            <div className="mt-3 max-h-96 overflow-y-auto rounded-xl border border-slate-300/50 dark:border-white/10">
-              {fix.map((f, i) => (
-                <div key={f.phone} className="flex items-center gap-3 border-b border-slate-300/40 px-3 py-2 last:border-0 dark:border-white/10">
-                  <input type="checkbox" checked={f.on} onChange={(e) => setFix(fix.map((x, k) => (k === i ? { ...x, on: e.target.checked } : x)))} className="h-4 w-4 cursor-pointer" aria-label={`Change ${f.en}`} />
-                  <span className="w-36 shrink-0 truncate text-sm text-slate-600 dark:text-slate-300" dir="ltr">{f.en}</span>
-                  <input value={f.ar} onChange={(e) => setFix(fix.map((x, k) => (k === i ? { ...x, ar: e.target.value, sure: true } : x)))} dir="rtl" maxLength={60} className={`${field} !h-9 flex-1`} />
-                  {f.sure ? <Chip tone="green">ok</Chip> : <Chip tone="amber">check</Chip>}
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => void saveNames()} className={`${glassButtonPrimary} h-10 cursor-pointer px-5 text-sm font-semibold`}>Save {fix.filter((f) => f.on).length} names</button>
-              <button type="button" onClick={() => setNamesOpen(false)} className={`${glassButtonSecondary} h-10 cursor-pointer px-5 text-sm`}>Cancel</button>
-            </div>
-          </div>
-        )}
-
         {contacts.length > 0 && (
           <div className="mt-4 text-end">
             <button type="button" onClick={() => void doRemoveList()} onBlur={() => setConfirmList(false)} className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold ${confirmList ? "bg-red-500 text-white" : "bg-slate-900/[0.05] text-slate-600 hover:bg-slate-900/10 dark:bg-white/[0.06] dark:text-slate-300"}`}><Trash size={14} /> {confirmList ? `Tap again: delete all ${contacts.length.toLocaleString("en-US")} in ${listName}` : `Delete the whole ${listName} list`}</button>
@@ -580,9 +504,6 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Choose the product and the look</h2>
             <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Everyone you message gets their own private pre-order link (with their name on it) for the product and look you pick here. It works once and closes by itself.</p>
           </div>
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-            <input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} className="h-4 w-4 cursor-pointer" /> Add a link
-          </label>
         </div>
 
         {withLink ? (
@@ -644,49 +565,30 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
         <div className="flex items-start gap-3">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B3445] text-xs font-bold text-white dark:bg-[#8FC7EF] dark:text-[#0B1620]">4</span>
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Write the message and send</h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Keep it short. Type <code>{"{name}"}</code> for each person&apos;s first name{withLink ? <> and <code>{"{link}"}</code> for their private link (added at the end if you leave it out)</> : null}. The text fills the blank in your approved WhatsApp template.</p>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Send the message</h2>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Everyone gets this approved WhatsApp message with their own name and their own private link button.</p>
           </div>
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Ready-made messages</p>
-            <div className="mb-3 grid gap-2 sm:grid-cols-2">
-              {TEMPLATES.map((tp) => {
-                const body = tpText(tp);
-                const on = text === body;
-                return (
-                  <button key={tp.id} type="button" aria-pressed={on} onClick={() => setText(body)} className={`cursor-pointer rounded-2xl border p-3 text-start transition-all ${on ? "border-[#1B3445] bg-[#1B3445]/10 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]" : "border-slate-300/60 hover:border-slate-400 dark:border-white/15"}`}>
-                    <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">{tp.title[lang]}</span>
-                    <span className="mt-1 line-clamp-2 block text-xs text-slate-500 dark:text-slate-400" dir={lang === "en" ? "ltr" : "rtl"}>{body}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <textarea ref={textArea} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={6} placeholder="Click a ready-made message above, or write your own…" className={glassTextarea} dir="auto" />
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <span className="flex gap-2">
-                {(["{name}", ...(withLink ? ["{link}"] : [])]).map((tag) => (
-                  <button key={tag} type="button" onClick={() => { const el = textArea.current; const at = el?.selectionStart ?? text.length; setText(text.slice(0, at) + tag + text.slice(at)); el?.focus(); }} className="h-8 cursor-pointer rounded-full bg-slate-900/[0.05] px-3 font-semibold hover:bg-slate-900/10 dark:bg-white/[0.06]">+ {tag}</button>
-                ))}
-              </span>
-              <span className="tabular-nums">{text.length} / 600</span>
+            <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Message</p>
+            <div className="rounded-2xl border border-[#1B3445] bg-[#1B3445]/10 p-4 ring-2 ring-[#1B3445] dark:border-[#8FC7EF] dark:bg-[#8FC7EF]/10 dark:ring-[#8FC7EF]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">90s Jacket pre-order</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><ShieldCheck size={14} weight="fill" /> Approved by Meta</span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-slate-700 dark:text-slate-200" dir="rtl">{text.replace(/\{name\}/gi, "الاسم")}</p>
             </div>
           </div>
           <div>
             <p className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">How it looks</p>
             <div className="rounded-2xl bg-[#e7e0d4] p-4 dark:bg-[#1a2630]">
-              <div className="ms-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-[#111] shadow-sm dark:bg-[#005c4b] dark:text-white">{sampleText || <span className="opacity-50">Your message appears here</span>}</div>
-              {showButton && <div className="ms-auto mt-1 max-w-[90%] rounded-2xl bg-white/80 px-4 py-2.5 text-center text-sm font-semibold text-[#0a7cff] dark:bg-white/10 dark:text-[#6cb6ff]" dir="auto">🔗 {sampleLink}</div>}
+              <div className="ms-auto max-w-[90%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-[#111] shadow-sm dark:bg-[#005c4b] dark:text-white" dir="rtl">{sampleText}</div>
+              {showButton && <div className="ms-auto mt-1 max-w-[90%] rounded-2xl bg-white/80 px-4 py-2.5 text-center text-sm font-semibold text-[#0a7cff] dark:bg-white/10 dark:text-[#6cb6ff]" dir="ltr">🔗 {sampleLink}</div>}
             </div>
           </div>
         </div>
-
-        <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-amber-500/40 p-4 text-sm">
-          <input type="checkbox" checked={metaOk} onChange={(e) => setMetaOk(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer" />
-          <span><b className="text-slate-900 dark:text-slate-100">Meta approved the WhatsApp template.</b><br /><span className="text-slate-500 dark:text-slate-400">Check in ManyChat that the template shows “Approved” and the flow is published. Until then WhatsApp refuses the messages, so Send stays locked.</span></span>
-        </label>
 
         <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 h-4 w-4 cursor-pointer" />
@@ -694,7 +596,7 @@ export default function ManychatTool({ contacts: allContacts, mock, products }: 
         </label>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!metaOk || !sure || !text.trim() || !linkReady || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
+          <button type="button" disabled={!sure || !text.trim() || !linkReady || sendable.length === 0 || (!!run && !run.finished)} onClick={() => void start()} className={`${glassButtonPrimary} flex h-12 cursor-pointer items-center gap-2 px-7 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50`}>
             <PaperPlaneTilt size={18} weight="fill" /> {sendable.length ? `Send to ${sendable.length.toLocaleString("en-US")} ${sendable.length === 1 ? "person" : "people"} in ${listName}` : "Select people first"}
           </button>
           {sendable.length === 0 && picked.length === 0 && <span className="text-sm text-slate-500">Press “Select everyone who can be messaged” in step 2.</span>}

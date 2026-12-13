@@ -1,6 +1,6 @@
 import "server-only";
 import { sql, jsonb } from "@/lib/db/client";
-import { firstName, listOf, normalizePhone, type ListKey, type SheetRow } from "./shared";
+import { arabicFirstName, firstName, listOf, normalizePhone, type ListKey, type SheetRow } from "./shared";
 
 /** WhatsApp contacts for ManyChat sending. Stored in the existing records table (kind "manychat-contact", one row per
  * phone number); every message attempt is a small "manychat-send" row. Nothing else in the database is touched. */
@@ -47,19 +47,20 @@ export async function importRows(rows: SheetRow[], opts: { optIn: boolean; sourc
     if (seen.has(phone)) { sum.duplicatesFile++; continue; }
     seen.add(phone);
     const old = have.get(phone);
+    const nm = arabicFirstName(r.name).slice(0, 60);
     if (old) {
       sum.duplicatesOld++;
-      const fillName = !old.payload.name && !!r.name.trim();
+      const fillName = !old.payload.name && !!nm;
       const giveConsent = opts.optIn && !old.payload.optIn;
       const fillSegment = !old.payload.segment && !!r.segment?.trim();
       if (fillName || giveConsent || fillSegment) {
         sum.updated++;
-        if (opts.commit) await sql`update records set payload = payload || ${jsonb({ ...(fillName ? { name: r.name.trim().slice(0, 60) } : {}), ...(giveConsent ? { optIn: true } : {}), ...(fillSegment ? { segment: r.segment!.trim().slice(0, 40), size: (r.size ?? "").trim().slice(0, 40) } : {}) })}::jsonb where id = ${old.id} and kind = 'manychat-contact'`;
+        if (opts.commit) await sql`update records set payload = payload || ${jsonb({ ...(fillName ? { name: nm } : {}), ...(giveConsent ? { optIn: true } : {}), ...(fillSegment ? { segment: r.segment!.trim().slice(0, 40), size: (r.size ?? "").trim().slice(0, 40) } : {}) })}::jsonb where id = ${old.id} and kind = 'manychat-contact'`;
       }
       continue;
     }
     sum.added++; sum.perList[listOf(phone)]++;
-    fresh.push({ phone, name: r.name.trim().slice(0, 60), segment: (r.segment ?? "").trim().slice(0, 40), size: (r.size ?? "").trim().slice(0, 40) });
+    fresh.push({ phone, name: nm, segment: (r.segment ?? "").trim().slice(0, 40), size: (r.size ?? "").trim().slice(0, 40) });
   }
   if (opts.commit) {
     if (doomed.length) await sql`delete from records where kind = 'manychat-contact' and id = any(${doomed.map((d) => d.id)})`;
@@ -125,14 +126,4 @@ export async function updateContact(oldPhone: string, next: { name: string; phon
   }
   const r = await sql`update records set payload = payload || ${jsonb({ name, phone })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${oldPhone} returning id`;
   return r.length ? { ok: true } : { ok: false, error: "This person was not found." };
-}
-
-/** Renames saved people (name only; the number stays). */
-export async function setNames(items: { phone: string; name: string }[]): Promise<number> {
-  let n = 0;
-  for (const it of items) {
-    const r = await sql`update records set payload = payload || ${jsonb({ name: it.name })}::jsonb where kind = 'manychat-contact' and payload->>'phone' = ${it.phone} returning id`;
-    n += r.length;
-  }
-  return n;
 }

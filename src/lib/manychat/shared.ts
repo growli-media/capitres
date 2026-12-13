@@ -121,35 +121,10 @@ const NAME_DICT: Record<string, string> = {
   wisam: "وسام", al: "ال", abd: "عبد", abdul: "عبد", aiad: "إياد", iyad: "إياد", ayad: "إياد", assal: "أصال", ihsan: "إحسان", mahmoud: "محمود", mahmood: "محمود", hamed: "حامد", hameed: "حميد", saad: "سعد", saeed: "سعيد", said: "سعيد", sajda: "سجى",
 };
 
-const DIGRAPHS: [string, string][] = [["sh", "ش"], ["kh", "خ"], ["gh", "غ"], ["th", "ث"], ["ch", "تش"], ["ph", "ف"], ["aa", "ا"], ["ee", "ي"], ["ii", "ي"], ["oo", "و"], ["ou", "و"], ["uu", "و"]];
-const LETTERS: Record<string, string> = { b: "ب", c: "ك", d: "د", f: "ف", g: "ج", h: "ه", j: "ج", k: "ك", l: "ل", m: "م", n: "ن", p: "ب", q: "ق", r: "ر", s: "س", t: "ت", v: "ف", w: "و", x: "كس", y: "ي", z: "ز" };
-
-function guessWord(w: string): string {
-  const s = w.toLowerCase().replace(/[^a-z]/g, "");
-  let out = "";
-  for (let i = 0; i < s.length; ) {
-    const two = s.slice(i, i + 2);
-    const di = DIGRAPHS.find(([k]) => k === two);
-    if (di) { out += di[1]; i += 2; continue; }
-    const c = s[i];
-    if ("aeiou".includes(c)) {
-      if (i === 0) out += c === "a" ? "أ" : c === "i" || c === "e" ? "إ" : "أ";
-      else if (i === s.length - 1) out += c === "a" ? "ا" : c === "i" ? "ي" : c === "u" ? "و" : "";
-      // vowels in the middle are not written in Arabic
-    } else out += LETTERS[c] ?? "";
-    i++;
-  }
-  return out;
-}
-
-/** English-letter name → Arabic. `sure` is true only when every word was found in the name list; a guess must be checked by a person. */
-export function toArabicName(name: string): { text: string; sure: boolean } {
-  let sure = true;
-  const text = name.trim().split(/\s+/).map((w) => {
-    const hit = NAME_DICT[w.toLowerCase().replace(/[^a-z]/g, "")];
-    if (hit) return hit;
-    if (/[A-Za-z]/.test(w)) { sure = false; return guessWord(w) || w; }
-    return w;
-  }).join(" ");
-  return { text, sure };
+/** English-letter name → Arabic first name, but only when the name is a known one. Nicknames, handles and unknown spellings stay exactly as written. */
+export function arabicFirstName(name: string): string {
+  const n = name.trim();
+  if (!hasLatin(n)) return n;
+  const first = n.split(/\s+/)[0] ?? "";
+  return NAME_DICT[first.toLowerCase().replace(/[^a-z]/g, "")] ?? n;
 }
