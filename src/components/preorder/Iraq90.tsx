@@ -599,7 +599,7 @@ export default function Iraq90({
     <div className="border-s-2 ps-5" style={{ borderColor: RED }}>
       <h2 className="text-[clamp(1.6rem,5.5cqw,2.4rem)] leading-tight font-black">{t.storyTitle}</h2>
       <p className="mt-3 max-w-md text-sm leading-[1.9] opacity-75">{t.storyBody}</p>
-      {jacket && <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-aref-ruqaa), var(--font-noto-ar), serif" }} className="mt-4 text-2xl leading-snug opacity-30">{SLOGAN_AR}</p>}
+      {jacket && <p lang="ar" dir="rtl" className="mt-4 text-2xl leading-snug opacity-30">{SLOGAN_AR}</p>}
     </div>
   );
 
@@ -717,7 +717,7 @@ export default function Iraq90({
       <section className="relative px-5 pt-20 pb-40 text-center @3xl:pt-28">
         {jacket && (
           <>
-            <p lang="ar" dir="rtl" style={{ fontFamily: "var(--font-aref-ruqaa), var(--font-noto-ar), serif" }} className="text-5xl leading-snug @3xl:text-6xl">{SLOGAN_AR}</p>
+            <p lang="ar" dir="rtl" className="text-5xl leading-snug @3xl:text-6xl">{SLOGAN_AR}</p>
           </>
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
