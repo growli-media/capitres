@@ -20,8 +20,12 @@ async function call(path: string, body?: unknown, method: "GET" | "POST" = "POST
     headers: { Authorization: `Bearer ${process.env.MANYCHAT_API_KEY}`, "Content-Type": "application/json" },
     body: method === "POST" ? JSON.stringify(body) : undefined,
   });
-  const json = (await res.json().catch(() => ({}))) as { status?: string; data?: { id?: string | number }; message?: string };
-  if (!res.ok || json.status === "error") throw new Error(json.message ?? `ManyChat ${res.status}`);
+  const json = (await res.json().catch(() => ({}))) as { status?: string; data?: { id?: string | number }; message?: string; details?: unknown };
+  if (!res.ok || json.status === "error") {
+    // ManyChat's reason is inside "details"; keep it so a failed send says what is wrong and in which step.
+    const why = json.details ? JSON.stringify(json.details).replace(/[{}[\]"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) : "";
+    throw new Error(`${path.split("?")[0].replace("/subscriber/", "").replace("/sending/", "")}: ${json.message ?? `ManyChat ${res.status}`}${why ? ` (${why})` : ""}`);
+  }
   return json;
 }
 
