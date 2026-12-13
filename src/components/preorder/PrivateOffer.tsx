@@ -83,9 +83,9 @@ const anim = (name: string, delay = 0, dur = 900): CSSProperties => ({
 });
 
 /** Length of one private session. */
-const SESSION_SECONDS = 2 * 60 * 60;
+const SESSION_SECONDS = 60 * 60;
 
-/** Seconds left of the two-hour session. On a real customer link (`persist`) the deadline is saved in the browser, so a
+/** Seconds left of the one-hour session. On a real customer link (`persist`) the deadline is saved in the browser, so a
  * refresh keeps counting instead of starting over. In the admin preview it restarts every time you press Replay. */
 function useSessionTimer(resetKey: number, seconds: number = SESSION_SECONDS, fixedLeft?: number) {
   const [left, setLeft] = useState(fixedLeft ?? seconds);
@@ -258,7 +258,7 @@ function Offer({
   deposit?: number;
   /** Most pieces one person can order. */
   maxQty?: number;
-  /** Seconds left of the two-hour session (shown in the page's own clock). */
+  /** Seconds left of the one-hour session (shown in the page's own clock). */
   timeLeft: number;
 }) {
   const t = T[lang];
@@ -725,12 +725,12 @@ function Offer({
   );
 }
 
-/** The private customer page: the chosen look, with a two-hour timer pinned at the top that is visible from the first
+/** The private customer page: the chosen look, with a one-hour timer pinned at the top that is visible from the first
  * moment. `stickyTop` keeps it clear of the phone preview's status bar. */
 export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Offer>, "timeLeft"> & { days?: number; stickyTop?: number; /** Seconds left of this link's countdown (from the server). */ secondsLeft?: number }) {
   const { days: _days, stickyTop = 0, secondsLeft, ...rest0 } = props;
   const rest = rest0;
-  void _days; // the link's own validity (days) is a separate setting; the page timer is always two hours
+  void _days; // the link's own validity (days) is a separate setting; the page timer is always one hour
   const t = T[rest.lang ?? "en"];
   const own = rest.design === "iraq90" || rest.design === "iraq90swipe";
   const left = useSessionTimer(rest.replayKey ?? 0, own ? IRAQ90_SESSION_SECONDS : SESSION_SECONDS, secondsLeft);
@@ -744,7 +744,7 @@ export default function PrivateOffer(props: Omit<React.ComponentProps<typeof Off
     <div lang={lang} data-intro={showIntro ? "on" : undefined} className="site-font flex min-h-full flex-col [&>.po-root]:flex-1">
       <TimerBar design={rest.design} left={left} label={t.held} ended={t.ended} top={stickyTop} />
       <Offer {...rest} timeLeft={left} />
-      {showIntro && <Intro lang={lang} who={rest.name.trim() || t.friend} title={rest.product.title[lang] || rest.product.title.en} hours={2} left={left} accent={BAR_THEME[rest.design].accent} onDone={done} />}
+      {showIntro && <Intro lang={lang} who={rest.name.trim() || t.friend} title={rest.product.title[lang] || rest.product.title.en} hours={1} left={left} accent={BAR_THEME[rest.design].accent} onDone={done} />}
     </div>
   );
 }

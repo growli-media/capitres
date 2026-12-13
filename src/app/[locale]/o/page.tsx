@@ -53,7 +53,7 @@ export default async function PreOrderPage({
   // whoever opens it again, on any phone.
   const opened = got?.opened ? got.openedAt : null;
   if (!got?.opened) await recordOpened(live.code).catch(() => {});
-  const leftSecs = secondsLeft(opened, live.expiresAt, live.design === "iraq90" || live.design === "iraq90swipe" ? IRAQ90_SESSION_SECONDS : 2 * 60 * 60);
+  const leftSecs = secondsLeft(opened, live.expiresAt, live.design === "iraq90" || live.design === "iraq90swipe" ? IRAQ90_SESSION_SECONDS : 60 * 60);
   const pageLang = (["en", "ar", "ku"].includes(locale) ? locale : live.lang) as OfferLang;
 
   return (
