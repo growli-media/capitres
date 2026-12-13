@@ -151,12 +151,14 @@ export async function sendBroadcastWhatsApp(input: { phone: string; name: string
     await call("/sending/sendFlow", { subscriber_id: id, flow_ns: process.env.MANYCHAT_BROADCAST_FLOW_NS });
     return { ok: true, mock: false };
   } catch (e) {
-    // A contact that was deleted in ManyChat: forget the saved id and start over once.
-    if (!retried && e instanceof Error && /does not exist/i.test(e.message)) {
+    // A contact that was deleted (or switched off) in ManyChat: forget the saved id and start over once.
+    if (!retried && e instanceof Error && /does not exist|not active/i.test(e.message)) {
       await sql`delete from records where kind = 'manychat-sub' and payload->>'phone' = ${input.phone}`.catch(() => {});
       return sendBroadcastWhatsApp(input, true);
     }
     console.error("[manychat] broadcast failed", input.phone.slice(0, 7) + "…", e instanceof Error ? e.message : e);
-    return { ok: false, mock: false, error: e instanceof Error ? e.message.slice(0, 240) : "Send failed" };
+    const msg = e instanceof Error ? e.message : "Send failed";
+    const friendly = /not active/i.test(msg) ? "ManyChat says this person is not active (they were deleted there, or they stopped messages). Ask for them to message you first, or add them again in ManyChat" : msg;
+    return { ok: false, mock: false, error: friendly.slice(0, 240) };
   }
 }
