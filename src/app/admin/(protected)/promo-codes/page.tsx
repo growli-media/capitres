@@ -7,15 +7,43 @@ import PromoCodeRowActions from "./PromoCodeRowActions";
 import { CreatedToast } from "../components/CreatedToast";
 import { glassCard, glassButtonPrimary, glassTone } from "../../glass";
 import { requirePermission } from "@/lib/admin/permissions";
+import { sql } from "@/lib/db/client";
+import { PAID_STATUSES } from "@/lib/admin/queries";
 
 export const metadata: Metadata = { title: "Promo codes" };
 
 function discountLabel(p: AdminPromoCode): string {
-  if (p.type === "free-shipping") return "Free shipping";
-  if (p.type === "percent") return `${p.value}% off`;
-  if (p.type === "bogo") return `Buy ${p.buyQty} get ${p.getQty} (${p.getDiscountPercent}% off)`;
-  return `${(p.value ?? 0).toLocaleString("en-US")} IQD off`;
+  const ship = p.shippingPercent ?? (p.type === "free-shipping" ? 100 : 0);
+  const shipText = ship >= 100 ? "free delivery" : ship > 0 ? `${ship}% off delivery` : "";
+  if (p.type === "free-shipping") return ship >= 100 ? "Free shipping" : `${ship}% off delivery`;
+  const main =
+    p.type === "percent" ? `${p.value}% off`
+    : p.type === "bogo" ? `Buy ${p.buyQty} get ${p.getQty} (${p.getDiscountPercent}% off)`
+    : `${(p.value ?? 0).toLocaleString("en-US")} IQD off`;
+  return shipText ? `${main} + ${shipText}` : main;
 }
+
+/** The rules in one line, e.g. "2+ pieces · 50,000+ IQD". */
+function rulesLabel(p: AdminPromoCode): string | null {
+  const r: string[] = [];
+  if (p.minQty) r.push(`${p.minQty}+ pieces`);
+  if (p.minSubtotal) r.push(`${p.minSubtotal.toLocaleString("en-US")}+ IQD`);
+  return r.length ? r.join(" · ") : null;
+}
+
+interface CodeStats { orders: number; discount: number; revenue: number }
+/** Per code: orders, discount given away and money from paid orders, so every code can be tracked. */
+async function loadStats(): Promise<Record<string, CodeStats>> {
+  const rows = await sql<{ promo_code: string; orders: string; discount: string; revenue: string }[]>`
+    select promo_code, count(*)::text as orders,
+           coalesce(sum((totals->>'discount')::numeric), 0)::text as discount,
+           coalesce(sum(case when status = any(${PAID_STATUSES}) then (totals->>'total')::numeric else 0 end), 0)::text as revenue
+    from orders where promo_code is not null and deleted_at is null and mock = false
+    group by promo_code
+  `.catch(() => []);
+  return Object.fromEntries(rows.map((r) => [r.promo_code, { orders: Number(r.orders), discount: Number(r.discount), revenue: Number(r.revenue) }]));
+}
+const iqd = (n: number) => `${Math.round(n).toLocaleString("en-US")} IQD`;
 
 function regionLabel(p: AdminPromoCode): string | null {
   if (p.region === "IQ") return "Iraq only";
@@ -62,9 +90,10 @@ const STATUS_TONE: Record<Status, string> = {
 
 export default async function AdminPromoCodesPage() {
   await requirePermission("promo_codes");
-  const [promoCodes, usageCounts] = await Promise.all([
+  const [promoCodes, usageCounts, stats] = await Promise.all([
     listAdminPromoCodes(),
     orderStore.countsByPromoCode(),
+    loadStats(),
   ]);
 
   return (
@@ -74,7 +103,7 @@ export default async function AdminPromoCodesPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Promo codes</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {promoCodes.length} total — live at checkout the moment you save.
+            {promoCodes.length} total — live at checkout the moment you save. Open a code to change its dates, rules and discount.
           </p>
         </div>
         <Link
@@ -113,7 +142,9 @@ export default async function AdminPromoCodesPage() {
                       >
                         {p.code}
                       </Link>
+                      {p.note && <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{p.note}</span>}
                       <span className="text-sm text-slate-600 dark:text-slate-400">{discountLabel(p)}</span>
+                      {rulesLabel(p) && <span className="block text-xs text-slate-400 dark:text-slate-500">Needs {rulesLabel(p)}</span>}
                     </div>
                     <PromoCodeRowActions code={p.code} />
                   </div>
@@ -131,6 +162,11 @@ export default async function AdminPromoCodesPage() {
                       </span>
                     )}
                   </div>
+                  {stats[p.code] && (
+                    <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                      Discounts given {iqd(stats[p.code].discount)} · Paid sales {iqd(stats[p.code].revenue)}
+                    </p>
+                  )}
                 </div>
               );
             })}
@@ -147,6 +183,8 @@ export default async function AdminPromoCodesPage() {
                     <th className="px-4 py-3 text-start font-medium whitespace-nowrap">Window</th>
                     <th className="px-4 py-3 text-start font-medium whitespace-nowrap">Region</th>
                     <th className="px-4 py-3 text-start font-medium whitespace-nowrap">Uses</th>
+                    <th className="px-4 py-3 text-start font-medium whitespace-nowrap">Discounts given</th>
+                    <th className="px-4 py-3 text-start font-medium whitespace-nowrap">Paid sales</th>
                     <th className="px-4 py-3 text-start font-medium whitespace-nowrap">Status</th>
                     <th className="px-4 py-3 text-start font-medium" />
                   </tr>
@@ -161,9 +199,11 @@ export default async function AdminPromoCodesPage() {
                           <Link href={`/admin/promo-codes/${p.code}/edit`} className="hover:underline">
                             {p.code}
                           </Link>
+                          {p.note && <span className="block max-w-[14rem] truncate font-sans text-xs font-normal text-slate-500 dark:text-slate-400">{p.note}</span>}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-slate-600 dark:text-slate-400">
                           {discountLabel(p)}
+                          {rulesLabel(p) && <span className="block text-xs text-slate-400 dark:text-slate-500">Needs {rulesLabel(p)}</span>}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
                           {windowLabel(p)}
@@ -175,6 +215,8 @@ export default async function AdminPromoCodesPage() {
                           {used}
                           {p.maxUses ? ` / ${p.maxUses}` : ""}
                         </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">{stats[p.code] ? iqd(stats[p.code].discount) : "—"}</td>
+                        <td className="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">{stats[p.code] ? iqd(stats[p.code].revenue) : "—"}</td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_TONE[status]}`}>
                             {status}

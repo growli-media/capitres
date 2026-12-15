@@ -334,6 +334,7 @@ export async function POST(request: NextRequest) {
     region,
     extraDiscount: bogoDiscount,
     shippingAmountIntl: shippingAmountIntlIqd,
+    physicalQty: orderLines.filter((l) => !l.giftCard).reduce((n, l) => n + l.qty, 0),
   });
 
   if (totals.discount > 0) {

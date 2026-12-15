@@ -1,5 +1,6 @@
 import "server-only";
 import { sql, jsonb } from "@/lib/db/client";
+import { deletePromoExtra, getPromoExtra, listPromoExtras, savePromoExtra, type PromoExtra } from "@/lib/promo-extras";
 
 export type PromoCodeType = "percent" | "fixed" | "free-shipping" | "bogo";
 export type PromoCodeRegion = "IQ" | "INTL";
@@ -29,6 +30,13 @@ export interface AdminPromoCode {
   getQty: number | null;
   getDiscountPercent: number | null;
   createdAt: string;
+  /** A name for the dashboard only (what the code is for). */
+  note: string;
+  /** Rules: the code only works with at least this many pieces / this cart total (IQD). */
+  minQty: number | null;
+  minSubtotal: number | null;
+  /** Share of the delivery price taken off (1–100); null = the type's own default. */
+  shippingPercent: number | null;
 }
 
 interface PromoCodeRow {
@@ -58,8 +66,12 @@ interface PromoCodeRow {
   created_at: Date;
 }
 
-function toPromoCode(r: PromoCodeRow): AdminPromoCode {
+function toPromoCode(r: PromoCodeRow, x?: PromoExtra): AdminPromoCode {
   return {
+    note: x?.note ?? "",
+    minQty: x?.minQty ?? null,
+    minSubtotal: x?.minSubtotal ?? null,
+    shippingPercent: x?.shippingPercent ?? null,
     code: r.code,
     type: r.type as PromoCodeType,
     value: r.value,
@@ -87,7 +99,8 @@ export async function listAdminPromoCodes(): Promise<AdminPromoCode[]> {
            buy_qty, get_qty, get_discount_percent, created_at
     from promo_codes order by created_at desc
   `;
-  return rows.map(toPromoCode);
+  const extras = await listPromoExtras();
+  return rows.map((r) => toPromoCode(r, extras[r.code.toUpperCase()]));
 }
 
 export async function getAdminPromoCode(code: string): Promise<AdminPromoCode | undefined> {
@@ -97,7 +110,7 @@ export async function getAdminPromoCode(code: string): Promise<AdminPromoCode | 
            buy_qty, get_qty, get_discount_percent, created_at
     from promo_codes where code = ${code.toUpperCase()} limit 1
   `;
-  return rows[0] ? toPromoCode(rows[0]) : undefined;
+  return rows[0] ? toPromoCode(rows[0], await getPromoExtra(rows[0].code)) : undefined;
 }
 
 export async function promoCodeExists(code: string): Promise<boolean> {
@@ -124,7 +137,15 @@ export interface PromoCodeInput {
   buyQty: number | null;
   getQty: number | null;
   getDiscountPercent: number | null;
+  note: string;
+  minQty: number | null;
+  minSubtotal: number | null;
+  shippingPercent: number | null;
 }
+
+const extraOf = (i: Pick<PromoCodeInput, "note" | "minQty" | "minSubtotal" | "shippingPercent">): PromoExtra => ({
+  note: i.note, minQty: i.minQty, minSubtotal: i.minSubtotal, shippingPercent: i.shippingPercent,
+});
 
 export async function createPromoCode(input: PromoCodeInput): Promise<void> {
   await sql`
@@ -141,6 +162,7 @@ export async function createPromoCode(input: PromoCodeInput): Promise<void> {
       ${input.buyQty}, ${input.getQty}, ${input.getDiscountPercent}
     )
   `;
+  await savePromoExtra(input.code, extraOf(input));
 }
 
 /** Everything but `code` — the code itself is the primary key and is
@@ -168,8 +190,10 @@ export async function updatePromoCode(
       get_discount_percent = ${input.getDiscountPercent}
     where code = ${code.toUpperCase()}
   `;
+  await savePromoExtra(code, extraOf(input));
 }
 
 export async function deletePromoCode(code: string): Promise<void> {
   await sql`delete from promo_codes where code = ${code.toUpperCase()}`;
+  await deletePromoExtra(code).catch(() => {});
 }

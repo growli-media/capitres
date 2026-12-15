@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "@/lib/db/client";
 import { orderStore } from "@/lib/orders/store";
+import { getPromoExtra } from "@/lib/promo-extras";
 import type { BogoConfig, PromoCode } from "@/lib/commerce/config";
 
 interface PromoCodeRow {
@@ -71,6 +72,8 @@ export async function validatePromoCode(
         }
       : undefined;
 
+  const extra = await getPromoExtra(row.code);
+
   return {
     code: row.code,
     type: row.type as PromoCode["type"],
@@ -81,5 +84,8 @@ export async function validatePromoCode(
         : undefined,
     region: row.region as PromoCode["region"],
     bogo,
+    ...(extra?.minQty ? { minQty: extra.minQty } : {}),
+    ...(extra?.minSubtotal ? { minSubtotal: extra.minSubtotal } : {}),
+    ...(extra?.shippingPercent ? { shippingPercent: extra.shippingPercent } : {}),
   };
 }

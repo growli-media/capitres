@@ -47,6 +47,13 @@ export default function PromoCodeForm({
   return (
     <form action={formAction} className="space-y-6">
       <div>
+        <label htmlFor="pc-note" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+          Name <span className="font-normal text-slate-400">(only you see this)</span>
+        </label>
+        <input id="pc-note" type="text" name="note" maxLength={120} defaultValue={promoCode?.note ?? ""} placeholder="e.g. Eid campaign, influencer Sara" className={inputClass} />
+      </div>
+
+      <div>
         <label htmlFor="pc-code" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">
           Code
         </label>
@@ -80,10 +87,22 @@ export default function PromoCodeForm({
         >
           <option value="percent">Percentage off</option>
           <option value="fixed">Fixed amount off</option>
-          <option value="free-shipping">Free shipping</option>
+          <option value="free-shipping">Delivery discount (free, or a % off)</option>
           <option value="bogo">Buy X, get Y</option>
         </select>
       </div>
+
+      {type === "free-shipping" && (
+        <div>
+          <label htmlFor="pc-ship-pct" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Delivery discount % (100 = free delivery)
+          </label>
+          <input id="pc-ship-pct" type="number" name="shippingPercent" min={1} max={100} step={1} defaultValue={promoCode?.shippingPercent ?? 100} className={inputClass} />
+          <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
+            50 means customers pay half of the delivery price. Use the rules below to make it depend on the cart, e.g. only outside Iraq and only with 2 pieces or more.
+          </p>
+        </div>
+      )}
 
       {(type === "percent" || type === "fixed") && (
         <div>
@@ -218,6 +237,33 @@ export default function PromoCodeForm({
           </p>
         </div>
       )}
+
+      <div className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Rules (optional)</p>
+        <p className="-mt-2 text-xs text-slate-400 dark:text-slate-500">
+          The code is accepted at any time, but only does something while the cart meets every rule you fill in. Leave blank for no rule.
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="pc-min-qty" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">Minimum pieces in the cart</label>
+            <input id="pc-min-qty" type="number" name="minQty" min={1} step={1} defaultValue={promoCode?.minQty ?? ""} placeholder="No minimum" className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="pc-min-total" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">Minimum cart total — IQD</label>
+            <input id="pc-min-total" type="number" name="minSubtotal" min={1} step={1} defaultValue={promoCode?.minSubtotal ?? ""} placeholder="No minimum" className={inputClass} />
+          </div>
+        </div>
+        {type !== "free-shipping" && (
+          <div>
+            <label htmlFor="pc-ship-extra" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">Also take this % off delivery (optional)</label>
+            <input id="pc-ship-extra" type="number" name="shippingPercent" min={1} max={100} step={1} defaultValue={promoCode?.shippingPercent ?? ""} placeholder="No delivery discount" className={inputClass} />
+            <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">On top of the discount above. 100 = free delivery.</p>
+          </div>
+        )}
+        <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
+          Example: &ldquo;50% off international delivery with 2 pieces&rdquo; = Discount type &ldquo;Delivery discount&rdquo; at 50%, Region &ldquo;International only&rdquo;, Minimum pieces 2.
+        </p>
+      </div>
 
       <div>
         <label htmlFor="pc-region" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">

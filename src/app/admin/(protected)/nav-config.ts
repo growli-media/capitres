@@ -62,7 +62,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/products", label: "Products", icon: TShirt, exact: false, permission: "products", group: "catalog" },
   { href: "/admin/collections", label: "Collections", icon: Stack, exact: false, permission: "collections", group: "catalog" },
   { href: "/admin/categories", label: "Categories", icon: Tag, exact: false, permission: "categories", group: "catalog" },
-  { href: "/admin/promo-codes", label: "Promo codes", icon: Percent, exact: false, permission: "promo_codes", group: "catalog" },
+  { href: "/admin/promo-codes", label: "Promo codes", icon: Percent, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/emails", label: "Emails", icon: Envelope, exact: false, permission: "contact_messages", group: "growth" },
   { href: "/admin/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/sets", label: "Sets", icon: Package, exact: false, permission: "promo_codes", group: "growth" },

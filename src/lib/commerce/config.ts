@@ -68,6 +68,13 @@ export interface PromoCode {
   region?: "IQ" | "INTL" | null;
   /** "bogo" only. */
   bogo?: BogoConfig;
+  /** Rules set in the dashboard. The code only does something while the cart meets them (a code that does not meet
+   * them is accepted but changes nothing). Absent = no rule, so every older code behaves exactly as before. */
+  minQty?: number;
+  minSubtotal?: number;
+  /** Share of the delivery price taken off (1–100). "free-shipping" codes without it mean 100 (free). Any other code
+   * type can carry it too, in addition to its own discount. */
+  shippingPercent?: number;
 }
 
 export interface Totals {
@@ -76,6 +83,8 @@ export interface Totals {
   shipping: number;
   total: number;
   freeShipping: boolean;
+  /** Set only when delivery is partly (not fully) discounted, e.g. 50 for half price delivery. */
+  shippingOffPercent?: number;
 }
 
 export function computeTotals(
@@ -98,35 +107,44 @@ export function computeTotals(
      * (used for the pre-selection preview, before a country/tier has
      * been chosen). */
     shippingAmountIntl?: number;
+    /** Number of physical pieces in the cart — only needed for codes with a "minimum pieces" rule. */
+    physicalQty?: number;
   },
 ): Totals {
+  // A code with rules (minimum pieces / minimum cart total) only works while the cart meets them.
+  const ruleMet =
+    !promo ||
+    (((promo.minQty ?? 0) <= 0 || (options.physicalQty ?? 0) >= (promo.minQty ?? 0)) &&
+      ((promo.minSubtotal ?? 0) <= 0 || subtotal >= (promo.minSubtotal ?? 0)));
+  const active = ruleMet ? promo : undefined;
   const formulaDiscount =
-    promo?.type === "percent"
-      ? Math.round((subtotal * (promo.value ?? 0)) / 100)
-      : promo?.type === "fixed"
-        ? Math.min(subtotal, promo.value ?? 0)
+    active?.type === "percent"
+      ? Math.round((subtotal * (active.value ?? 0)) / 100)
+      : active?.type === "fixed"
+        ? Math.min(subtotal, active.value ?? 0)
         : 0;
-  const discount = Math.min(subtotal, formulaDiscount + (options.extraDiscount ?? 0));
+  const discount = Math.min(subtotal, formulaDiscount + (ruleMet ? (options.extraDiscount ?? 0) : 0));
   const discounted = Math.max(0, subtotal - discount);
   const region = options.region ?? "IQ";
+  const shipPct = active ? Math.min(100, Math.max(0, active.shippingPercent ?? (active.type === "free-shipping" ? 100 : 0))) : 0;
   const freeShipping =
     !options.physicalItems ||
-    promo?.type === "free-shipping" ||
+    shipPct >= 100 ||
     // The order-value threshold is a domestic perk — international is
     // always priced by GES (or the flat fallback) below, no matter how
     // large the order is.
     (region === "IQ" && discounted >= FREE_SHIPPING_THRESHOLD);
-  const shipping = freeShipping
-    ? 0
-    : region === "INTL" && options.shippingAmountIntl !== undefined
-      ? options.shippingAmountIntl
-      : shippingRateFor(region);
+  const baseShipping =
+    region === "INTL" && options.shippingAmountIntl !== undefined ? options.shippingAmountIntl : shippingRateFor(region);
+  const partial = !freeShipping && shipPct > 0;
+  const shipping = freeShipping ? 0 : partial ? Math.round((baseShipping * (100 - shipPct)) / 100) : baseShipping;
   return {
     subtotal,
     discount,
     shipping,
     total: discounted + shipping,
     freeShipping,
+    ...(partial ? { shippingOffPercent: shipPct } : {}),
   };
 }
 
@@ -152,7 +170,9 @@ export function computeDisplayTotals(
   shippingAmountIntl?: number,
 ): Totals {
   const discount =
-    promo?.type === "percent"
+    totals.discount === 0
+      ? 0
+      : promo?.type === "percent"
       ? Math.round((displaySubtotal * (promo.value ?? 0)) / 100)
       : promo?.type === "fixed"
         ? Math.min(
@@ -167,12 +187,13 @@ export function computeDisplayTotals(
     : convertFromIqd(
         region === "INTL" && shippingAmountIntl !== undefined ? shippingAmountIntl : shippingRateFor(region ?? "IQ"),
         currency,
-      );
+      ) * (totals.shippingOffPercent ? (100 - totals.shippingOffPercent) / 100 : 1);
   return {
     subtotal: displaySubtotal,
     discount,
     shipping,
     total: displaySubtotal - discount + shipping,
     freeShipping: totals.freeShipping,
+    shippingOffPercent: totals.shippingOffPercent,
   };
 }

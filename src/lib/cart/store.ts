@@ -247,7 +247,8 @@ export function useCartTotals(
     0,
   );
   const physicalItems = lines.some((l) => !l.giftCard);
-  return computeTotals(subtotal, promo, { physicalItems, region, shippingAmountIntl });
+  const physicalQty = lines.filter((l) => !l.giftCard).reduce((n, l) => n + l.qty, 0);
+  return computeTotals(subtotal, promo, { physicalItems, region, shippingAmountIntl, physicalQty });
 }
 
 /** Display-only totals in the given currency — see computeDisplayTotals. */

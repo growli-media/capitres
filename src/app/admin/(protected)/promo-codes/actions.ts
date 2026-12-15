@@ -132,7 +132,26 @@ function parseInput(formData: FormData): PromoCodeInput | { error: string } {
     }
   }
 
+  const optInt = (key: string, label: string, max?: number): { v: number | null } | { error: string } => {
+    const raw = String(formData.get(key) ?? "").trim();
+    if (!raw) return { v: null };
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n) || n <= 0 || (max !== undefined && n > max)) return { error: `${label} must be a whole number${max ? ` between 1 and ${max}` : " greater than 0"}.` };
+    return { v: n };
+  };
+  const minQty = optInt("minQty", "Minimum pieces");
+  if ("error" in minQty) return minQty;
+  const minSubtotal = optInt("minSubtotal", "Minimum cart total");
+  if ("error" in minSubtotal) return minSubtotal;
+  const shippingPercent = optInt("shippingPercent", "Delivery discount", 100);
+  if ("error" in shippingPercent) return shippingPercent;
+  const note = String(formData.get("note") ?? "").trim().slice(0, 120);
+
   return {
+    note,
+    minQty: minQty.v,
+    minSubtotal: minSubtotal.v,
+    shippingPercent: type === "free-shipping" && shippingPercent.v === 100 ? null : shippingPercent.v,
     code,
     type: type as PromoCodeType,
     value,
