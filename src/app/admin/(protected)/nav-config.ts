@@ -9,6 +9,7 @@ import {
   Newspaper,
   NotePencil,
   Percent,
+  Sparkle,
   Receipt,
   ShoppingCartSimple,
   Stack,
@@ -62,6 +63,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/products", label: "Products", icon: TShirt, exact: false, permission: "products", group: "catalog" },
   { href: "/admin/collections", label: "Collections", icon: Stack, exact: false, permission: "collections", group: "catalog" },
   { href: "/admin/categories", label: "Categories", icon: Tag, exact: false, permission: "categories", group: "catalog" },
+  { href: "/admin/discounts", label: "Discounts", icon: Sparkle, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/promo-codes", label: "Promo codes", icon: Percent, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/emails", label: "Emails", icon: Envelope, exact: false, permission: "contact_messages", group: "growth" },
   { href: "/admin/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "promo_codes", group: "growth" },
@@ -95,7 +97,7 @@ export function canSeeItem(access: AccessLevel, permission: string | null) {
 /** Demo mode: the same admin, filled with sample data, under /admin/demo. Pages that are already sample-only
  * (Pre-orders, Instagram hub) keep their own address. */
 export const DEMO_PREFIX = "/admin/demo";
-const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/instagram", "/admin/developer"];
+const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/discounts", "/admin/instagram", "/admin/developer"];
 export const inDemo = (pathname: string) => pathname === DEMO_PREFIX || pathname.startsWith(`${DEMO_PREFIX}/`);
 export const hrefFor = (item: { href: string }, demo: boolean) =>
   demo && !DEMO_EXCLUDED.some((x) => item.href === x || item.href.startsWith(`${x}/`)) ? DEMO_PREFIX + item.href.slice("/admin".length) : item.href;

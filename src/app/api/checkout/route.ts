@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidPhoneNumber } from "libphonenumber-js/min";
 import { catalog } from "@/lib/catalog";
 import { computeTotals, shippingRateIntl } from "@/lib/commerce/config";
+import { listActiveDiscounts } from "@/lib/discounts";
 import { loadRates } from "@/lib/fx";
 import { computeBogoDiscount, type BogoLine } from "@/lib/commerce/bogo";
 import { validatePromoCode } from "@/lib/promo-codes";
@@ -334,6 +335,7 @@ export async function POST(request: NextRequest) {
     region,
     extraDiscount: bogoDiscount,
     shippingAmountIntl: shippingAmountIntlIqd,
+    autoDiscounts: await listActiveDiscounts().catch(() => []),
     physicalQty: orderLines.filter((l) => !l.giftCard).reduce((n, l) => n + l.qty, 0),
   });
 

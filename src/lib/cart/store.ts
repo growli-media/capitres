@@ -7,6 +7,7 @@ import { computeDisplayTotals, computeTotals } from "@/lib/commerce/config";
 import type { LocalizedString } from "@/lib/content";
 import type { Currency, ProductImage } from "@/lib/catalog/types";
 import { chargeIqd } from "@/lib/money";
+import { useAutoDiscounts } from "./auto-discounts";
 
 /** Hits the same DB-backed validation checkout ultimately re-checks
  * (src/lib/promo-codes.ts) — a code is only ever "applied" once this
@@ -248,7 +249,8 @@ export function useCartTotals(
   );
   const physicalItems = lines.some((l) => !l.giftCard);
   const physicalQty = lines.filter((l) => !l.giftCard).reduce((n, l) => n + l.qty, 0);
-  return computeTotals(subtotal, promo, { physicalItems, region, shippingAmountIntl, physicalQty });
+  const autoDiscounts = useAutoDiscounts();
+  return computeTotals(subtotal, promo, { physicalItems, region, shippingAmountIntl, physicalQty, autoDiscounts });
 }
 
 /** Display-only totals in the given currency — see computeDisplayTotals. */

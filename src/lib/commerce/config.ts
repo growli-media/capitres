@@ -77,6 +77,19 @@ export interface PromoCode {
   shippingPercent?: number;
 }
 
+/** An automatic discount (Discounts section of the dashboard): no code, it applies by itself while its rules are met.
+ * Only active ones (switched on, inside their dates) ever reach the totals. */
+export interface AutoDiscount {
+  id: string;
+  name: string;
+  /** null = both regions. */
+  region: "IQ" | "INTL" | null;
+  minQty?: number;
+  minSubtotal?: number;
+  /** Share of the delivery price taken off (1–100). */
+  shippingPercent: number;
+}
+
 export interface Totals {
   subtotal: number;
   discount: number;
@@ -109,6 +122,8 @@ export function computeTotals(
     shippingAmountIntl?: number;
     /** Number of physical pieces in the cart — only needed for codes with a "minimum pieces" rule. */
     physicalQty?: number;
+    /** Active automatic discounts (see AutoDiscount). */
+    autoDiscounts?: AutoDiscount[];
   },
 ): Totals {
   // A code with rules (minimum pieces / minimum cart total) only works while the cart meets them.
@@ -126,7 +141,23 @@ export function computeTotals(
   const discount = Math.min(subtotal, formulaDiscount + (ruleMet ? (options.extraDiscount ?? 0) : 0));
   const discounted = Math.max(0, subtotal - discount);
   const region = options.region ?? "IQ";
-  const shipPct = active ? Math.min(100, Math.max(0, active.shippingPercent ?? (active.type === "free-shipping" ? 100 : 0))) : 0;
+  const promoShipPct = active ? Math.min(100, Math.max(0, active.shippingPercent ?? (active.type === "free-shipping" ? 100 : 0))) : 0;
+  // Automatic discounts: each one counts only while the cart meets its rules; the best delivery discount wins
+  // (it never stacks on top of a code's delivery discount).
+  const autoShipPct = options.physicalItems
+    ? Math.max(
+        0,
+        ...(options.autoDiscounts ?? [])
+          .filter(
+            (d) =>
+              (!d.region || d.region === region) &&
+              (!d.minQty || (options.physicalQty ?? 0) >= d.minQty) &&
+              (!d.minSubtotal || subtotal >= d.minSubtotal),
+          )
+          .map((d) => Math.min(100, d.shippingPercent)),
+      )
+    : 0;
+  const shipPct = Math.max(promoShipPct, autoShipPct);
   const freeShipping =
     !options.physicalItems ||
     shipPct >= 100 ||
