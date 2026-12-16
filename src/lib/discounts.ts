@@ -71,6 +71,7 @@ export const isRunning = (d: StoredDiscount, now = Date.now()) =>
 
 /** What checkout and the cart use: only discounts that are switched on and inside their dates. */
 export async function listActiveDiscounts(): Promise<AutoDiscount[]> {
+  await ensureExampleDiscount();
   return (await listDiscounts()).filter((d) => isRunning(d)).map((d) => ({
     id: d.id,
     name: d.name,
@@ -81,12 +82,17 @@ export async function listActiveDiscounts(): Promise<AutoDiscount[]> {
   }));
 }
 
-/** The first time the Discounts page opens, the New Year example is added once (a marker row stops it coming back if
- * someone deletes it later). */
+/** The New Year example is added once, the first time anything reads the discounts (the cart, checkout or the Discounts
+ * page). A marker row stops it coming back if someone deletes it later. The marker is claimed in one statement, so two
+ * requests at the same moment cannot both create it. */
 export async function ensureExampleDiscount(): Promise<void> {
-  const marker = await sql<{ id: number }[]>`select id from records where kind = 'auto-discount-seeded' limit 1`.catch(() => [{ id: 0 }]);
-  if (marker.length > 0) return;
-  await sql`insert into records (kind, payload) values ('auto-discount-seeded', ${jsonb({ at: new Date().toISOString() })}::jsonb)`;
+  const claimed = await sql<{ id: number }[]>`
+    insert into records (kind, payload)
+    select 'auto-discount-seeded', ${jsonb({ at: new Date().toISOString() })}::jsonb
+    where not exists (select 1 from records where kind = 'auto-discount-seeded')
+    returning id
+  `.catch(() => []);
+  if (claimed.length === 0) return;
   await saveDiscount({
     name: "New Year: half-price delivery abroad",
     enabled: true,
