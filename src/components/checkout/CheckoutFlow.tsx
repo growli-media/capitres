@@ -45,7 +45,9 @@ const DELIVERY_ESTIMATE_KEY: Record<GesTierName, string> = {
   XLine: "deliveryEstimate.xline",
   EcoLine: "deliveryEstimate.ecoline",
 };
-import { shippingRateIntl, SHIPPING_RATE_INTL_USD } from "@/lib/commerce/config";
+import { shippingRateIntl, SHIPPING_RATE_INTL_USD, matchAutoDiscount, offerAutoDiscount } from "@/lib/commerce/config";
+import { useAutoDiscounts } from "@/lib/cart/auto-discounts";
+import { autoValues } from "@/lib/cart/auto-discount-text";
 
 const GOVERNORATES = [
   "baghdad",
@@ -211,6 +213,14 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
   // region is chosen, matching computeTotals' own default, then updates
   // once picked.
   const totals = useCartTotals(region ?? "IQ", regionMismatch ? null : undefined, shippingAmountIntl, currency);
+  // Automatic discounts (Discounts section of the dashboard): shown on the "outside Iraq" card, on every delivery
+  // option and in the summary, so the customer sees the saving before paying.
+  const autos = useAutoDiscounts();
+  const autoQty = lines.filter((l) => !l.giftCard).reduce((n, l) => n + l.qty, 0);
+  const autoOffer = offerAutoDiscount(autos, "INTL");
+  const autoMatch = matchAutoDiscount(autos, { region: "INTL", qty: autoQty, subtotal: totals.subtotal });
+  const autoText = (d: NonNullable<typeof autoOffer>, applied: boolean) =>
+    applied || !d.minQty ? t("autoDeliveryOn", autoValues(d, locale)) : t("autoDeliveryOffer", autoValues(d, locale));
   const displayTotals = useCartTotalsByCurrency(
     currency,
     region ?? "IQ",
@@ -551,7 +561,12 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
               </div>
             )}
             <div className="flex justify-between">
-              <dt className="text-ink/60">{t("shipping")}</dt>
+              <dt className="text-ink/60">
+                {t("shipping")}
+                {region === "INTL" && autoMatch && displayTotals.shipping > 0 && (
+                  <span className="ms-2 bg-ink px-1.5 py-0.5 text-[10px] font-bold text-paper">{t("autoDeliveryBadge", { percent: autoMatch.shippingPercent })}</span>
+                )}
+              </dt>
               <dd className="price font-semibold">
                 {displayTotals.shipping === 0
                   ? t("shippingFree")
@@ -598,6 +613,11 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
                 >
                   <Globe size={96} className="h-14 w-14 sm:h-24 sm:w-24" aria-hidden="true" />
                   <span className="text-lg font-bold sm:text-3xl">{t("regionInternational")}</span>
+                  {autoOffer && (
+                    <span className="bg-ink px-2 py-1 text-[11px] leading-snug font-bold text-paper sm:text-sm">
+                      {autoText(autoOffer, !!autoMatch)}
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
@@ -652,6 +672,9 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
                 {t("back")}
               </button>
               <h2 className="text-eyebrow mb-6 text-ink/60">{t("chooseShippingTitle")}</h2>
+              {autoOffer && (
+                <p className="mb-4 border-2 border-ink bg-white px-4 py-3 text-sm font-bold">{autoText(autoOffer, !!autoMatch)}</p>
+              )}
 
               <div className="border border-line bg-white p-6 md:p-8">
                 <label htmlFor="co-country" className="mb-2 block text-sm font-semibold">
@@ -731,13 +754,23 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
                             }`}
                           >
                             <span className="font-bold">{t("standardShipping")}</span>
-                            <span className="price mt-1.5 text-base font-semibold">
-                              {formatCurrency(
-                                convertFromIqd(shippingRateIntl(), currency),
-                                currency,
-                                locale,
-                              )}
-                            </span>
+                            {autoMatch ? (
+                              <>
+                                <span className="price mt-1.5 text-xs line-through opacity-50">
+                                  {formatCurrency(convertFromIqd(shippingRateIntl(), currency), currency, locale)}
+                                </span>
+                                <span className="price text-base font-semibold">
+                                  {formatCurrency(convertFromIqd(Math.round((shippingRateIntl() * (100 - autoMatch.shippingPercent)) / 100), currency), currency, locale)}
+                                </span>
+                                <span className="mt-1 bg-ink px-1.5 py-0.5 text-[10px] font-bold text-paper">
+                                  {t("autoDeliveryBadge", { percent: autoMatch.shippingPercent })}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="price mt-1.5 text-base font-semibold">
+                                {formatCurrency(convertFromIqd(shippingRateIntl(), currency), currency, locale)}
+                              </span>
+                            )}
                           </button>
                         </div>
                       </div>
@@ -781,9 +814,23 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
                                 <span className={`text-xs ${active ? "text-paper/70" : "text-ink/50"}`}>
                                   {t(DELIVERY_ESTIMATE_KEY[tier.name])}
                                 </span>
-                                <span className="price mt-1.5 text-base font-semibold">
-                                  {formatCurrency(convertFromIqd(tierIqd, currency), currency, locale)}
-                                </span>
+                                {autoMatch ? (
+                                  <>
+                                    <span className={`price mt-1.5 text-xs line-through ${active ? "text-paper/60" : "text-ink/45"}`}>
+                                      {formatCurrency(convertFromIqd(tierIqd, currency), currency, locale)}
+                                    </span>
+                                    <span className="price text-base font-semibold">
+                                      {formatCurrency(convertFromIqd(Math.round((tierIqd * (100 - autoMatch.shippingPercent)) / 100), currency), currency, locale)}
+                                    </span>
+                                    <span className={`mt-1 px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-paper text-ink" : "bg-ink text-paper"}`}>
+                                      {t("autoDeliveryBadge", { percent: autoMatch.shippingPercent })}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="price mt-1.5 text-base font-semibold">
+                                    {formatCurrency(convertFromIqd(tierIqd, currency), currency, locale)}
+                                  </span>
+                                )}
                               </button>
                             );
                           })}

@@ -14,7 +14,9 @@ import {
 } from "@/lib/cart/store";
 import { pick } from "@/lib/content";
 import { convertFromIqd, formatCurrency, formatIQD } from "@/lib/money";
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/commerce/config";
+import { FREE_SHIPPING_THRESHOLD, matchAutoDiscount, offerAutoDiscount } from "@/lib/commerce/config";
+import { useAutoDiscounts } from "@/lib/cart/auto-discounts";
+import { autoValues } from "@/lib/cart/auto-discount-text";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
 
@@ -123,6 +125,10 @@ export default function CartDrawer() {
   const promo = useCartPromo();
   const totals = useCartTotals(undefined, undefined, undefined, currency);
   const displayTotals = useCartTotalsByCurrency(currency);
+  const autos = useAutoDiscounts();
+  const autoQty = lines.filter((l) => !l.giftCard).reduce((n, l) => n + l.qty, 0);
+  const autoOffer = offerAutoDiscount(autos, "INTL");
+  const autoApplied = autoOffer ? !!matchAutoDiscount(autos, { region: "INTL", qty: autoQty, subtotal: totals.subtotal }) : false;
   const closeRef = useRef<HTMLButtonElement>(null);
   const [promoInput, setPromoInput] = useState("");
   const [promoError, setPromoError] = useState(false);
@@ -329,6 +335,13 @@ export default function CartDrawer() {
                 </p>
               )}
               <p className="mt-1 text-xs text-ink/60">{t("shippingNote")}</p>
+              {autoOffer && (
+                <p className="mt-2 border border-line bg-white px-3 py-2 text-xs font-semibold text-ink">
+                  {autoApplied || !autoOffer.minQty
+                    ? t("autoDeliveryOn", autoValues(autoOffer, locale))
+                    : t("autoDeliveryOffer", autoValues(autoOffer, locale))}
+                </p>
+              )}
 
               <Link
                 href="/checkout"

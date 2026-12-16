@@ -88,6 +88,29 @@ export interface AutoDiscount {
   minSubtotal?: number;
   /** Share of the delivery price taken off (1–100). */
   shippingPercent: number;
+  /** Last valid moment (ISO), so the shop can say "until 31 December". */
+  endsAt?: string;
+}
+
+/** The best running automatic discount that the cart already qualifies for (what is actually applied). */
+export function matchAutoDiscount(
+  autos: AutoDiscount[],
+  ctx: { region: "IQ" | "INTL"; qty: number; subtotal: number },
+): AutoDiscount | undefined {
+  return autos
+    .filter(
+      (d) =>
+        (!d.region || d.region === ctx.region) &&
+        (!d.minQty || ctx.qty >= d.minQty) &&
+        (!d.minSubtotal || ctx.subtotal >= d.minSubtotal),
+    )
+    .sort((a, b) => b.shippingPercent - a.shippingPercent)[0];
+}
+
+/** The best running automatic discount for a destination, whether or not the cart qualifies yet (used for the
+ * "50% off delivery with 2 pieces" hint). */
+export function offerAutoDiscount(autos: AutoDiscount[], region: "IQ" | "INTL"): AutoDiscount | undefined {
+  return autos.filter((d) => !d.region || d.region === region).sort((a, b) => b.shippingPercent - a.shippingPercent)[0];
 }
 
 export interface Totals {

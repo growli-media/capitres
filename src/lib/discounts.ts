@@ -19,6 +19,8 @@ export interface StoredDiscount {
 }
 
 const KIND = "auto-discount";
+const EXAMPLE_NAME = "New Year: half-price delivery abroad";
+const EXAMPLE_ENDS = "2026-12-31T23:59:59.999Z";
 const newId = () => `d_${randomBytes(4).toString("hex")}`;
 
 function clean(x: unknown): StoredDiscount | null {
@@ -72,13 +74,19 @@ export const isRunning = (d: StoredDiscount, now = Date.now()) =>
 /** What checkout and the cart use: only discounts that are switched on and inside their dates. */
 export async function listActiveDiscounts(): Promise<AutoDiscount[]> {
   await ensureExampleDiscount();
-  return (await listDiscounts()).filter((d) => isRunning(d)).map((d) => ({
+  let all = await listDiscounts();
+  // The example first ended on 1 January; it now ends on 31 December (only the untouched example is corrected).
+  const old = all.filter((d) => d.name === EXAMPLE_NAME && d.endsAt === "2027-01-01T23:59:59.999Z");
+  for (const d of old) await saveDiscount({ ...d, endsAt: EXAMPLE_ENDS }).catch(() => {});
+  if (old.length) all = await listDiscounts();
+  return all.filter((d) => isRunning(d)).map((d) => ({
     id: d.id,
     name: d.name,
     region: d.region,
     ...(d.minQty ? { minQty: d.minQty } : {}),
     ...(d.minSubtotal ? { minSubtotal: d.minSubtotal } : {}),
     shippingPercent: d.shippingPercent,
+    ...(d.endsAt ? { endsAt: d.endsAt } : {}),
   }));
 }
 
@@ -94,13 +102,13 @@ export async function ensureExampleDiscount(): Promise<void> {
   `.catch(() => []);
   if (claimed.length === 0) return;
   await saveDiscount({
-    name: "New Year: half-price delivery abroad",
+    name: EXAMPLE_NAME,
     enabled: true,
     region: "INTL",
     minQty: 2,
     minSubtotal: null,
     shippingPercent: 50,
     startsAt: null,
-    endsAt: "2027-01-01T23:59:59.999Z",
+    endsAt: EXAMPLE_ENDS,
   });
 }

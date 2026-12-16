@@ -179,6 +179,8 @@
     "notifyPhoneInvalid": "تکایە ژمارەی واتساپی دروست بنووسە."
   },
   "cart": {
+    "autoDeliveryOffer": "دەرەوەی عێراق: {percent}% داشکاندن لەسەر گەیاندن بۆ {qty} پارچە یان زیاتر{hasEnd, select, yes { تا {date}} other {}}.",
+    "autoDeliveryOn": "{percent}% داشکاندن لەسەر گەیاندن بۆ دەرەوەی عێراق{hasEnd, select, yes { تا {date}} other {}}.",
     "title": "سەبەتەکەت",
     "empty": "سەبەتەکەت بەتاڵە.",
     "emptySub": "ئەرشیفەکە چاوەڕوانتە.",
@@ -204,6 +206,9 @@
     "qty": "ژمارە"
   },
   "checkout": {
+    "autoDeliveryOffer": "{percent}% داشکاندن لەسەر گەیاندن بۆ {qty} پارچە یان زیاتر{hasEnd, select, yes { تا {date}} other {}}",
+    "autoDeliveryOn": "{percent}% داشکاندن لەسەر گەیاندن{hasEnd, select, yes { تا {date}} other {}}",
+    "autoDeliveryBadge": "{percent}% داشکاندن لەسەر گەیاندن",
     "title": "تەواوکردنی کڕین",
     "stepShipping": "گەیاندن",
     "stepPayment": "پارەدان",

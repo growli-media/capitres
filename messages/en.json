@@ -179,6 +179,8 @@
     "notifyPhoneInvalid": "Please enter a valid WhatsApp number."
   },
   "cart": {
+    "autoDeliveryOffer": "Outside Iraq: {percent}% off delivery with {qty} or more pieces{hasEnd, select, yes {, until {date}} other {}}.",
+    "autoDeliveryOn": "{percent}% off delivery outside Iraq{hasEnd, select, yes {, until {date}} other {}}.",
     "title": "Your Cart",
     "empty": "Your cart is empty.",
     "emptySub": "The archive is waiting.",
@@ -204,6 +206,9 @@
     "qty": "Qty"
   },
   "checkout": {
+    "autoDeliveryOffer": "{percent}% off delivery with {qty} or more pieces{hasEnd, select, yes {, until {date}} other {}}",
+    "autoDeliveryOn": "{percent}% off delivery{hasEnd, select, yes {, until {date}} other {}}",
+    "autoDeliveryBadge": "{percent}% off delivery",
     "title": "Checkout",
     "stepShipping": "Shipping",
     "stepPayment": "Payment",

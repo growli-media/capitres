@@ -179,6 +179,8 @@
     "notifyPhoneInvalid": "يرجى إدخال رقم واتساب صحيح."
   },
   "cart": {
+    "autoDeliveryOffer": "خارج العراق: خصم {percent}% على التوصيل عند شراء {qty} قطع أو أكثر{hasEnd, select, yes { حتى {date}} other {}}.",
+    "autoDeliveryOn": "خصم {percent}% على التوصيل خارج العراق{hasEnd, select, yes { حتى {date}} other {}}.",
     "title": "سلة التسوق",
     "empty": "سلتك فارغة.",
     "emptySub": "الأرشيف بانتظارك.",
@@ -204,6 +206,9 @@
     "qty": "الكمية"
   },
   "checkout": {
+    "autoDeliveryOffer": "خصم {percent}% على التوصيل عند شراء {qty} قطع أو أكثر{hasEnd, select, yes { حتى {date}} other {}}",
+    "autoDeliveryOn": "خصم {percent}% على التوصيل{hasEnd, select, yes { حتى {date}} other {}}",
+    "autoDeliveryBadge": "خصم {percent}% على التوصيل",
     "title": "إتمام الطلب",
     "stepShipping": "الشحن",
     "stepPayment": "الدفع",
