@@ -23,6 +23,7 @@ import {
   Path,
   Megaphone,
   Package,
+  Target,
   ChatCircleDots,
 } from "@phosphor-icons/react";
 import type { AccessLevel } from "@/lib/admin/permissions";
@@ -69,6 +70,7 @@ export const NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/popup", label: "Signup popup", icon: AppWindow, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/sets", label: "Sets", icon: Package, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/announcement", label: "Announcement bar", icon: Megaphone, exact: false, permission: "promo_codes", group: "growth" },
+  { href: "/admin/meta-pixel", label: "Meta Pixel", icon: Target, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/manychat", label: "ManyChat", icon: ChatCircleDots, exact: false, permission: "promo_codes", group: "growth" },
   { href: "/admin/pre-orders", label: "Pre-orders", icon: LinkSimple, exact: false, permission: null, group: "growth" },
   { href: "/admin/instagram", label: "Instagram hub", icon: InstagramLogo, exact: false, permission: null, group: "growth" },
@@ -97,7 +99,7 @@ export function canSeeItem(access: AccessLevel, permission: string | null) {
 /** Demo mode: the same admin, filled with sample data, under /admin/demo. Pages that are already sample-only
  * (Pre-orders, Instagram hub) keep their own address. */
 export const DEMO_PREFIX = "/admin/demo";
-const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/discounts", "/admin/instagram", "/admin/developer"];
+const DEMO_EXCLUDED = ["/admin/pre-orders", "/admin/discounts", "/admin/meta-pixel", "/admin/instagram", "/admin/developer"];
 export const inDemo = (pathname: string) => pathname === DEMO_PREFIX || pathname.startsWith(`${DEMO_PREFIX}/`);
 export const hrefFor = (item: { href: string }, demo: boolean) =>
   demo && !DEMO_EXCLUDED.some((x) => item.href === x || item.href.startsWith(`${x}/`)) ? DEMO_PREFIX + item.href.slice("/admin".length) : item.href;

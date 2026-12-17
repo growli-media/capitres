@@ -26,6 +26,7 @@ import SetPopup from "@/components/sets/SetPopup";
 import AnnouncementHost from "@/components/layout/AnnouncementHost";
 import FxInit from "@/components/currency/FxInit";
 import { loadRates } from "@/lib/fx";
+import { activePixelId } from "@/lib/tracking/meta-pixel";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -73,6 +74,7 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
 
   const rates = await loadRates();
+  const metaPixelId = await activePixelId();
   const t = await getTranslations({ locale, namespace: "a11y" });
   const [collections, categories] = await Promise.all([
     catalog.getCollections(),
@@ -99,7 +101,7 @@ export default async function LocaleLayout({
     >
       <body>
         <FxInit rates={rates} />
-        <AnalyticsScripts />
+        <AnalyticsScripts metaPixelId={metaPixelId} />
         <NextIntlClientProvider>
           <CurrencyProvider>
             <PageviewTracker />

@@ -2,7 +2,6 @@ import Script from "next/script";
 
 const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID;
 const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
-const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 /**
@@ -12,7 +11,8 @@ const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
  * .env.example for what to set and README/DEPLOYMENT for where to get
  * each ID.
  */
-export default function AnalyticsScripts() {
+export default function AnalyticsScripts({ metaPixelId }: { metaPixelId?: string | null }) {
+  const META_PIXEL_ID = metaPixelId;
   const gtagIds = [GA4_ID, GOOGLE_ADS_ID].filter(
     (id): id is string => Boolean(id),
   );
@@ -52,6 +52,12 @@ export default function AnalyticsScripts() {
             fbq('track', 'PageView');
           `}
         </Script>
+      )}
+      {META_PIXEL_ID && (
+        <noscript>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img height="1" width="1" style={{ display: "none" }} alt="" src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`} />
+        </noscript>
       )}
 
       {CLARITY_ID && (

@@ -1,9 +1,9 @@
 import "server-only";
 import crypto from "node:crypto";
 import { toE164 } from "@/lib/phone";
+import { activePixelId } from "@/lib/tracking/meta-pixel";
 import type { AdTracking, Order } from "@/lib/orders/store";
 
-const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const META_CAPI_ACCESS_TOKEN = process.env.META_CAPI_ACCESS_TOKEN;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -24,7 +24,9 @@ function sha256(value: string): string {
  * safe to call unconditionally.
  */
 export async function sendMetaPurchaseEvent(order: Order): Promise<void> {
-  if (!META_PIXEL_ID || !META_CAPI_ACCESS_TOKEN) return;
+  if (!META_CAPI_ACCESS_TOKEN) return;
+  const META_PIXEL_ID = await activePixelId();
+  if (!META_PIXEL_ID) return;
 
   const ad: AdTracking = order.adTracking ?? {};
   const userData: Record<string, unknown> = {};
