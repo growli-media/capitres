@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
     totals: { subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total, ...(withDeposit ? { deposit: q.deposit, rest: q.rest } : {}) },
     shippingMethod,
     promoCode: retry ? undefined : (link.promo ?? undefined),
-    adTracking: clientIp || userAgent ? { clientIp, userAgent } : undefined,
+    adTracking: clientIp || userAgent ? { clientIp, userAgent, fbp: request.cookies.get("_fbp")?.value, fbc: request.cookies.get("_fbc")?.value } : undefined,
     visitorId: request.cookies.get(VISITOR_COOKIE)?.value,
   });
   await recordOrdered(link.code, ref).catch(() => {});

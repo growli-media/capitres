@@ -1,4 +1,5 @@
 import { toE164 } from "@/lib/phone";
+import { metaTrack, metaCustom, productParams, CURRENCY, type MetaItem } from "./meta";
 
 declare global {
   interface Window {
@@ -16,12 +17,6 @@ function gtag(...args: unknown[]) {
   }
 }
 
-function fbq(...args: unknown[]) {
-  if (typeof window !== "undefined" && typeof window.fbq === "function") {
-    window.fbq(...args);
-  }
-}
-
 /** Fired on every client-side route change — gtag's own auto pageview only
  * covers the first load, so SPA navigations need this to keep GA4 session
  * / time-on-page data accurate. */
@@ -29,12 +24,7 @@ export function pageview(url: string) {
   gtag("event", "page_view", { page_path: url });
 }
 
-export interface TrackItem {
-  slug: string;
-  title: string;
-  price: number;
-  qty?: number;
-}
+export type TrackItem = MetaItem;
 
 export function trackViewContent(item: TrackItem) {
   gtag("event", "view_item", {
@@ -42,12 +32,7 @@ export function trackViewContent(item: TrackItem) {
     value: item.price,
     items: [{ item_id: item.slug, item_name: item.title, price: item.price }],
   });
-  fbq("track", "ViewContent", {
-    content_ids: [item.slug],
-    content_name: item.title,
-    currency: "IQD",
-    value: item.price,
-  });
+  metaTrack("ViewContent", productParams([item], item.price));
 }
 
 export function trackAddToCart(item: TrackItem) {
@@ -58,12 +43,7 @@ export function trackAddToCart(item: TrackItem) {
     value,
     items: [{ item_id: item.slug, item_name: item.title, price: item.price, quantity: qty }],
   });
-  fbq("track", "AddToCart", {
-    content_ids: [item.slug],
-    content_name: item.title,
-    currency: "IQD",
-    value,
-  });
+  metaTrack("AddToCart", productParams([item], value));
 }
 
 export function trackInitiateCheckout(items: TrackItem[], total: number) {
@@ -77,12 +57,7 @@ export function trackInitiateCheckout(items: TrackItem[], total: number) {
       quantity: i.qty ?? 1,
     })),
   });
-  fbq("track", "InitiateCheckout", {
-    content_ids: items.map((i) => i.slug),
-    currency: "IQD",
-    value: total,
-    num_items: items.reduce((n, i) => n + (i.qty ?? 1), 0),
-  });
+  metaTrack("InitiateCheckout", productParams(items, total));
 }
 
 export interface TrackPurchase {
@@ -127,10 +102,57 @@ export function trackPurchase(order: TrackPurchase) {
   // eventID must match the one the server sends via the Meta Conversions
   // API for this same order (see the Wayl webhook) — that's how Meta
   // dedupes a purchase seen from both the browser Pixel and the server.
-  fbq(
-    "track",
+  metaTrack(
     "Purchase",
-    { content_ids: order.items.map((i) => i.slug), currency: "IQD", value: order.total },
-    { eventID: `purchase-${order.ref}` },
+    { ...productParams(order.items, order.total), order_id: order.ref },
+    `purchase-${order.ref}`,
   );
+}
+
+/** Everything below is Meta-only: extra steps of the journey so the marketing team can see where people drop off. */
+
+export function trackViewCart(items: TrackItem[], total: number) {
+  if (items.length === 0) return;
+  metaCustom("ViewCart", productParams(items, total));
+}
+
+export function trackRemoveFromCart(item: TrackItem) {
+  metaCustom("RemoveFromCart", productParams([item], item.price * (item.qty ?? 1)));
+}
+
+export function trackApplyPromo(code: string, ok: boolean) {
+  metaCustom(ok ? "PromoApplied" : "PromoRejected", { promo_code: code.trim().toUpperCase().slice(0, 40) });
+}
+
+/** Region (Iraq / outside Iraq) and delivery option chosen. */
+export function trackAddShippingInfo(items: TrackItem[], total: number, info: { region: string; tier?: string; country?: string }) {
+  metaCustom("AddShippingInfo", {
+    ...productParams(items, total),
+    delivery_region: info.region,
+    ...(info.tier ? { delivery_tier: info.tier } : {}),
+    ...(info.country ? { delivery_country: info.country } : {}),
+  });
+}
+
+/** Payment method picked: "card" (Wayl) or "cod" (cash on delivery). */
+export function trackAddPaymentInfo(items: TrackItem[], total: number, method: string) {
+  metaTrack("AddPaymentInfo", { ...productParams(items, total), payment_method: method });
+}
+
+/** Someone left their details: newsletter, signup popup, pre-order form. */
+export function trackLead(source: string, value?: number) {
+  metaTrack("Lead", { content_name: source, content_category: source, ...(value ? { value, currency: CURRENCY } : {}) });
+}
+
+export function trackContact() {
+  metaTrack("Contact", { content_name: "contact-form" });
+}
+
+export function trackViewCategory(kind: "collection" | "category" | "set" | "shop" | "gift-cards" | "pre-order", name: string) {
+  metaCustom("ViewCategory", { content_type: "product_group", content_category: kind, content_name: name });
+}
+
+/** A client-side page change. The first load is already counted by the Pixel's own PageView. */
+export function trackMetaPageView() {
+  metaTrack("PageView");
 }

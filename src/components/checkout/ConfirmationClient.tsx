@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { useCart } from "@/lib/cart/store";
 import { formatIQD } from "@/lib/money";
 import { trackPurchase } from "@/lib/analytics/track";
+import { metaIdentify } from "@/lib/analytics/meta";
 import { PAID_STATUSES, FAILED_STATUSES } from "@/lib/admin/queries-shared";
 
 interface OrderView {
@@ -66,6 +67,7 @@ export default function ConfirmationClient({ orderRef }: { orderRef: string }) {
       }
       if (placed && !purchaseTrackedRef.current) {
         purchaseTrackedRef.current = true;
+        metaIdentify({ email: data.email, phone: data.phone });
         trackPurchase({
           ref: data.ref,
           total: data.totals.total,

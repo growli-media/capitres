@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { toE164 } from "@/lib/phone";
-import { activePixelId } from "@/lib/tracking/meta-pixel";
+import { activePixel } from "@/lib/tracking/meta-pixel";
 import type { AdTracking, Order } from "@/lib/orders/store";
 
 const META_CAPI_ACCESS_TOKEN = process.env.META_CAPI_ACCESS_TOKEN;
@@ -25,21 +25,34 @@ function sha256(value: string): string {
  */
 export async function sendMetaPurchaseEvent(order: Order): Promise<void> {
   if (!META_CAPI_ACCESS_TOKEN) return;
-  const META_PIXEL_ID = await activePixelId();
-  if (!META_PIXEL_ID) return;
+  const pixel = await activePixel();
+  if (!pixel) return;
+  const META_PIXEL_ID = pixel.pixelId;
 
   const ad: AdTracking = order.adTracking ?? {};
+  const c = order.customer;
   const userData: Record<string, unknown> = {};
-  if (order.customer.phone) {
-    userData.ph = [sha256(toE164(order.customer.phone).replace("+", ""))];
-  }
-  if (order.customer.email) userData.em = [sha256(order.customer.email)];
+  const norm = (v?: string) => (v ?? "").trim().toLowerCase();
+  const one = (v?: string) => (norm(v) ? [sha256(norm(v))] : undefined);
+  const set = (k: string, v: unknown) => { if (v) userData[k] = v; };
+  if (c.phone) set("ph", [sha256(toE164(c.phone).replace("+", ""))]);
+  set("em", c.email ? [sha256(c.email)] : undefined);
+  set("fn", one(c.firstName ?? c.fullName?.split(" ")[0]));
+  set("ln", one(c.lastName ?? c.fullName?.split(" ").slice(1).join(" ")));
+  set("ct", one(norm(c.city).replace(/[^\p{L}\p{N}]/gu, "")));
+  set("st", one(c.governorate ?? c.state));
+  set("zp", one(c.zip));
+  set("country", one(c.country));
+  // The same visitor id our own analytics uses, so Meta can join their browsing to the order.
+  set("external_id", order.visitorId ? [sha256(order.visitorId)] : [sha256(order.ref)]);
   if (ad.clientIp) userData.client_ip_address = ad.clientIp;
   if (ad.userAgent) userData.client_user_agent = ad.userAgent;
   if (ad.fbp) userData.fbp = ad.fbp;
   if (ad.fbc) userData.fbc = ad.fbc;
 
+  const qty = order.lines.reduce((n, l) => n + l.qty, 0);
   const body = {
+    ...(pixel.testCode ? { test_event_code: pixel.testCode } : {}),
     data: [
       {
         event_name: "Purchase",
@@ -53,11 +66,25 @@ export async function sendMetaPurchaseEvent(order: Order): Promise<void> {
         custom_data: {
           currency: "IQD",
           value: order.totals.total,
+          order_id: order.ref,
+          content_type: "product",
+          content_ids: order.lines.map((l) => l.productSlug),
+          content_name: order.lines.map((l) => l.title).join(", ").slice(0, 200),
+          num_items: qty,
           contents: order.lines.map((l) => ({
             id: l.productSlug,
             quantity: l.qty,
             item_price: l.unitAmount,
+            ...(l.size ? { size: l.size } : {}),
+            ...(l.color ? { color: l.color } : {}),
           })),
+          shipping_cost: order.totals.shipping,
+          discount: order.totals.discount,
+          ...(order.promoCode ? { promo_code: order.promoCode } : {}),
+          payment_method: order.paymentMethod ?? (order.status === "CashOnDelivery" ? "cash-on-delivery" : "card"),
+          delivery_country: c.country ?? "IQ",
+          ...(order.shippingMethod ? { delivery_tier: order.shippingMethod } : {}),
+          order_source: order.lines.some((l) => l.giftCard) ? "gift-card" : "website",
         },
       },
     ],

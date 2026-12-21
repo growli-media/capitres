@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { metaIdentify, metaTrack } from "@/lib/analytics/meta";
+import { trackViewContent } from "@/lib/analytics/track";
 import { iqdPerUsd } from "@/lib/money";
 import { shippingRateIntl } from "@/lib/commerce/config";
 import type { GesRateQuote } from "@/lib/shipping/ges";
@@ -135,6 +137,9 @@ export default function OrderPanel({
   const [rateErr, setRateErr] = useState(false);
   const [tier, setTier] = useState<string | null>(null);
 
+  useEffect(() => {
+    trackViewContent({ slug: product.slug, title: product.title.en, price: product.price, category: "pre-order" });
+  }, [product.slug, product.title.en, product.price]);
   const needSize = product.sizes.length > 0;
   const tierUsd = tier === "Standard" ? null : rate?.available ? rate.tiers.find((x) => x.name === tier)?.priceUsd : undefined;
   const shippingIntl = region !== "INTL" || !tier ? undefined : tier === "Standard" ? shippingRateIntl() : tierUsd !== undefined && tierUsd !== null ? Math.round(tierUsd * iqdPerUsd()) : undefined;
@@ -186,6 +191,8 @@ export default function OrderPanel({
     if (busy) return;
     setBusy(true);
     setErr(null);
+    metaIdentify({ phone, firstName: nameVal.split(" ")[0], lastName: nameVal.split(" ").slice(1).join(" "), city });
+    metaTrack("InitiateCheckout", { content_type: "product", content_ids: [product.slug], content_name: title, content_category: "pre-order", num_items: qty, value: total, currency: "IQD" });
     try {
       const res = await fetch("/api/preorder/order", {
         method: "POST",
@@ -193,7 +200,7 @@ export default function OrderPanel({
         body: JSON.stringify({ code: orderCode, size, qty, name: nameVal, phone, city, address: addr, locale: lang, region, shippingCountry: country, shippingMethod: tier }),
       });
       const j = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (res.ok && j.url) { window.location.href = j.url; return; }
+      if (res.ok && j.url) { window.location.assign(j.url); return; }
       const map: Record<string, string> = { used: t.errUsed, stock: t.errStock, details: t.errDetails, closed: t.errClosed, shipping: t.errShipping };
       setErr(map[j.error ?? ""] ?? t.errGeneric);
     } catch {

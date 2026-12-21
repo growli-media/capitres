@@ -19,6 +19,7 @@ import { useAutoDiscounts } from "@/lib/cart/auto-discounts";
 import { autoValues } from "@/lib/cart/auto-discount-text";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
+import { trackViewCart, trackRemoveFromCart, trackApplyPromo } from "@/lib/analytics/track";
 
 function LineRow({ line }: { line: CartLine }) {
   const locale = useLocale();
@@ -101,6 +102,7 @@ function LineRow({ line }: { line: CartLine }) {
             type="button"
             onClick={() => {
               trackVisitEvent("remove_from_cart", { productSlug: line.productSlug });
+              trackRemoveFromCart({ slug: line.productSlug, title, price: line.unitAmount, qty: line.qty, size: line.size });
               removeLine(line.key);
             }}
             aria-label={tA11y("removeItem", { item: title })}
@@ -139,6 +141,10 @@ export default function CartDrawer() {
     if (isOpen) {
       closeRef.current?.focus();
       trackVisitEvent("cart_open");
+      trackViewCart(
+        lines.map((l) => ({ slug: l.productSlug, title: pick(l.title, locale), price: l.unitAmount, qty: l.qty, size: l.size })),
+        lines.reduce((n, l) => n + l.unitAmount * l.qty, 0),
+      );
     }
     return () => {
       document.body.style.overflow = "";
@@ -168,6 +174,7 @@ export default function CartDrawer() {
     if (!promoInput.trim() || promoPending) return;
     setPromoPending(true);
     const ok = await applyPromo(promoInput);
+    trackApplyPromo(promoInput, ok);
     setPromoPending(false);
     setPromoError(!ok);
     if (ok) setPromoInput("");

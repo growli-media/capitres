@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { isValidEmailClient } from "@/lib/validate";
+import { trackContact } from "@/lib/analytics/track";
+import { metaIdentify } from "@/lib/analytics/meta";
 
 const SUBJECTS = ["order", "product", "wholesale", "press", "other"] as const;
 
@@ -47,6 +49,10 @@ export default function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, locale }),
       });
+      if (res.ok) {
+        metaIdentify({ email: form.email });
+        trackContact();
+      }
       setState(res.ok ? "done" : "error");
     } catch {
       setState("error");

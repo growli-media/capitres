@@ -6,14 +6,22 @@ import { savePixelSettings } from "./actions";
 
 const lbl = "text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 const EVENTS: [string, string][] = [
-  ["PageView", "Every page someone opens"],
-  ["ViewContent", "Someone looks at a product"],
-  ["AddToCart", "Someone adds a piece to the cart"],
-  ["InitiateCheckout", "Someone starts checkout"],
-  ["Purchase", "An order is paid (also sent from our server, so it is not lost)"],
+  ["PageView", "Every page someone opens, including each page they move to"],
+  ["ViewContent", "Someone looks at a product (name, price, category)"],
+  ["ViewCategory", "Someone opens a collection, a shop category, a set, gift cards or the pre-order page"],
+  ["AddToCart", "A piece is added (size, colour, quantity, value)"],
+  ["ViewCart", "The cart is opened"],
+  ["RemoveFromCart", "A piece is taken out of the cart"],
+  ["PromoApplied / PromoRejected", "A promo code is tried, with the code"],
+  ["InitiateCheckout", "Checkout is opened, with every piece in the cart"],
+  ["AddShippingInfo", "Iraq or outside Iraq, the delivery option and the country"],
+  ["AddPaymentInfo", "Card or cash on delivery picked"],
+  ["Purchase", "An order is placed or paid, with products, delivery, discount, promo code and payment method. Also sent from our server so it is not lost"],
+  ["Lead", "Newsletter or signup popup sign-up"],
+  ["Contact", "Contact form sent"],
 ];
 
-export default function PixelForm({ initial }: { initial: { enabled: boolean; pixelId: string } }) {
+export default function PixelForm({ initial }: { initial: { enabled: boolean; pixelId: string; testCode?: string } }) {
   const [s, setS] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -40,6 +48,11 @@ export default function PixelForm({ initial }: { initial: { enabled: boolean; pi
           <span className={lbl}>Pixel ID</span>
           <input value={s.pixelId} onChange={(e) => { setS({ ...s, pixelId: e.target.value }); setMsg(null); }} inputMode="numeric" className={`${glassInput} mt-1.5 max-w-sm`} placeholder="2727315034297752" />
           <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Find it in Meta Events Manager → Data sources → your Pixel.</span>
+        </label>
+        <label className="mt-5 block">
+          <span className={lbl}>Test code (only while testing)</span>
+          <input value={s.testCode ?? ""} onChange={(e) => { setS({ ...s, testCode: e.target.value }); setMsg(null); }} className={`${glassInput} mt-1.5 max-w-sm`} placeholder="TEST12345" />
+          <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">From Events Manager → Test events. While it is filled in, the server purchase events show up in the Test events tab. Clear it when you are done.</span>
         </label>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" onClick={save} disabled={pending || !dirty} className={`${glassButtonPrimary} disabled:opacity-50`}>{pending ? "Saving…" : "Save"}</button>

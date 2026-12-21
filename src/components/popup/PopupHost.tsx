@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import SignupPopup, { type FieldMode, type PopupDesign, type PopupLang } from "./SignupPopup";
 import { trackVisitEvent } from "@/lib/analytics/track-visit";
 import { useCart } from "@/lib/cart/store";
+import { metaIdentify } from "@/lib/analytics/meta";
+import { trackLead } from "@/lib/analytics/track";
 
 interface Config {
   enabled: boolean;
@@ -87,6 +89,8 @@ export default function PopupHost() {
       if (!code) return null;
       set(localStorage, DONE, "1");
       trackVisitEvent("popup_signup", { path, productSlug: slug ?? undefined });
+      metaIdentify({ email, phone });
+      trackLead("signup-popup");
       void applyPromo(code); // the code is already in the cart when they start shopping
       return code;
     } catch {

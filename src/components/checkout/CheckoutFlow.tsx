@@ -24,7 +24,8 @@ import {
 import { pick } from "@/lib/content";
 import { convertFromIqd, formatCurrency, formatIQD, iqdPerUsd } from "@/lib/money";
 import { isValidEmailClient, isValidPhone } from "@/lib/validate";
-import { trackInitiateCheckout } from "@/lib/analytics/track";
+import { trackInitiateCheckout, trackAddShippingInfo, trackAddPaymentInfo } from "@/lib/analytics/track";
+import { metaIdentify } from "@/lib/analytics/meta";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
 import type { GesCountry, GesRateQuote, GesTierName } from "@/lib/shipping/ges";
 
@@ -295,6 +296,23 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
     );
   }, [hasHydrated, lines, locale, totals.total]);
 
+  // Meta: which delivery region, delivery option and payment method each shopper picked (once each).
+  const stepsSentRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!hasHydrated || lines.length === 0) return;
+    const items = lines.map((l) => ({ slug: l.productSlug, title: pick(l.title, locale), price: l.unitAmount, qty: l.qty, size: l.size, color: l.colorName ? pick(l.colorName, locale) : undefined }));
+    const once = (key: string, fn: () => void) => {
+      if (stepsSentRef.current.has(key)) return;
+      stepsSentRef.current.add(key);
+      fn();
+    };
+    if (region === "IQ") once("ship-iq", () => trackAddShippingInfo(items, totals.total, { region: "iraq" }));
+    if (region === "INTL" && (!requiresIntlShipping || intlConfirmed))
+      once(`ship-intl-${selectedTier ?? ""}`, () => trackAddShippingInfo(items, totals.total, { region: "outside-iraq", tier: selectedTier ?? undefined, country: destinationCountry ?? undefined }));
+    if (method) once(`pay-${method}`, () => trackAddPaymentInfo(items, totals.total, method === "card" ? "card" : "cash-on-delivery"));
+    else if (region === "INTL" && (!requiresIntlShipping || intlConfirmed)) once("pay-card", () => trackAddPaymentInfo(items, totals.total, "card"));
+  }, [hasHydrated, lines, locale, totals.total, region, method, requiresIntlShipping, intlConfirmed, selectedTier, destinationCountry]);
+
   // The order summary sits above the choice cards on purpose — customers
   // land on the two big decisions first, and can scroll up if they want
   // to double-check what's in the cart. Each time a new pair of cards
@@ -369,6 +387,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
 
   async function payWayl() {
     trackVisitEvent("checkout_submit", { detail: "online" });
+    metaIdentify({ email: info.email, phone: info.phoneNumber, firstName: info.firstName, lastName: info.lastName, country: destinationCountry ?? undefined });
     setBusy(true);
     setSubmitError(null);
     try {
@@ -415,6 +434,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
     trackVisitEvent("checkout_submit", { detail: "cash" });
     e.preventDefault();
     if (!validateCod()) return;
+    metaIdentify({ email: info.email, phone: info.phoneNumber, firstName: info.firstName, lastName: info.lastName, city: info.city, country: "iq" });
     setBusy(true);
     setSubmitError(null);
     try {

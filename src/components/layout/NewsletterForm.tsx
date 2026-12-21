@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import { isValidEmailClient } from "@/lib/validate";
+import { metaIdentify } from "@/lib/analytics/meta";
+import { trackLead } from "@/lib/analytics/track";
 
 type Status = "idle" | "sending" | "success" | "error" | "invalid";
 
@@ -31,7 +33,11 @@ export default function NewsletterForm({
         body: JSON.stringify({ email, locale }),
       });
       setStatus(res.ok ? "success" : "error");
-      if (res.ok) setEmail("");
+      if (res.ok) {
+        metaIdentify({ email });
+        trackLead("newsletter");
+        setEmail("");
+      }
     } catch {
       setStatus("error");
     }

@@ -147,6 +147,7 @@ export default function AddToCart({ product }: { product: Product }) {
       slug: product.slug,
       title: pick(product.title, locale),
       price: product.price.amount,
+      category: product.category,
     });
     trackVisitEvent("product_view", { productSlug: product.slug });
   }, [product.slug, product.title, product.price.amount, locale]);
@@ -170,6 +171,9 @@ export default function AddToCart({ product }: { product: Product }) {
       title: pick(product.title, locale),
       price: product.price.amount,
       qty,
+      category: product.category,
+      size: variant.size,
+      color: selectedColor ? pick(selectedColor.name, locale) : undefined,
     });
     trackVisitEvent("add_to_cart", { productSlug: product.slug });
     setAdded(true);
