@@ -1,14 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Check, WhatsappLogo } from "@phosphor-icons/react";
+import { Copy, Check } from "@phosphor-icons/react";
 import { normalizeCode } from "@/lib/promo-normalize";
-
-const MESSAGES = {
-  en: (c: string) => `Your Capitres discount code:\n\n${c}\n\nAdd it in your cart or at checkout on capitres.com.`,
-  ar: (c: string) => `كود الخصم الخاص بك من كابيترز:\n\n${c}\n\nأضفه في السلة أو عند الدفع على capitres.com`,
-  ku: (c: string) => `کۆدی داشکاندنی تۆ لە کاپیترێس:\n\n${c}\n\nلە سەبەتە یان لە کاتی پارەدان لە capitres.com بینووسە.`,
-} as const;
 
 async function copy(text: string): Promise<boolean> {
   try {
@@ -32,8 +26,8 @@ async function copy(text: string): Promise<boolean> {
   }
 }
 
-/** One tap to copy the code on its own (clean letters and numbers only, no hidden marks), or a ready message for WhatsApp. */
-export default function CopyCode({ code, compact = false }: { code: string; compact?: boolean }) {
+/** One tap to copy the code on its own (clean letters and numbers only, no hidden marks), . */
+export default function CopyCode({ code }: { code: string; compact?: boolean }) {
   const clean = normalizeCode(code);
   const [done, setDone] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,13 +47,6 @@ export default function CopyCode({ code, compact = false }: { code: string; comp
         {done === "code" ? <Check size={14} weight="bold" className="text-emerald-600" /> : <Copy size={14} />}
         {done === "code" ? "Copied" : "Copy code"}
       </button>
-      {!compact &&
-        (["en", "ar", "ku"] as const).map((l) => (
-          <button key={l} type="button" onClick={() => run(l, MESSAGES[l](clean))} className={btn} aria-label={`Copy WhatsApp message in ${l}`}>
-            {done === l ? <Check size={14} weight="bold" className="text-emerald-600" /> : <WhatsappLogo size={14} />}
-            {done === l ? "Copied" : `Message ${l.toUpperCase()}`}
-          </button>
-        ))}
       {failed && <span className="text-xs text-red-600">Could not copy. Select the code and copy it by hand.</span>}
     </div>
   );

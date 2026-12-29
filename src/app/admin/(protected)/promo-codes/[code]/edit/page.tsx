@@ -46,7 +46,7 @@ export default async function EditPromoCodePage({
       </h1>
       <div className="-mt-3 mb-6">
         <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
-          Send it to a customer: copy the code on its own, or a ready message for WhatsApp.
+          Send it to a customer: copy the clean code and paste it into WhatsApp.
         </p>
         <CopyCode code={promoCode.code} />
       </div>

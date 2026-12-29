@@ -202,7 +202,7 @@ export default async function AdminPromoCodesPage() {
                             {p.code}
                           </Link>
                           {p.note && <span className="block max-w-[14rem] truncate font-sans text-xs font-normal text-slate-500 dark:text-slate-400">{p.note}</span>}
-                          <div className="mt-1.5 font-sans"><CopyCode code={p.code} compact /></div>
+                          <div className="mt-1.5 font-sans"><CopyCode code={p.code} /></div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-slate-600 dark:text-slate-400">
                           {discountLabel(p)}
