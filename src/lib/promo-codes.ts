@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "@/lib/db/client";
 import { orderStore } from "@/lib/orders/store";
 import { getPromoExtra } from "@/lib/promo-extras";
+import { normalizeCode } from "@/lib/promo-normalize";
 import type { BogoConfig, PromoCode } from "@/lib/commerce/config";
 
 interface PromoCodeRow {
@@ -39,7 +40,7 @@ export async function validatePromoCode(
   code: string,
   region?: "IQ" | "INTL",
 ): Promise<PromoCode | undefined> {
-  const normalized = code.trim().toUpperCase();
+  const normalized = normalizeCode(code);
   if (!normalized) return undefined;
   const rows = await sql<PromoCodeRow[]>`
     select code, type, value, value_usd_cents, value_eur_cents, region, starts_at, ends_at,

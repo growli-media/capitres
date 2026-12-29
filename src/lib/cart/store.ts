@@ -8,13 +8,14 @@ import type { LocalizedString } from "@/lib/content";
 import type { Currency, ProductImage } from "@/lib/catalog/types";
 import { chargeIqd } from "@/lib/money";
 import { useAutoDiscounts } from "./auto-discounts";
+import { normalizeCode } from "@/lib/promo-normalize";
 
 /** Hits the same DB-backed validation checkout ultimately re-checks
  * (src/lib/promo-codes.ts) — a code is only ever "applied" once this
  * confirms it's currently active and under its usage limit. */
 async function fetchPromo(code: string): Promise<PromoCode | undefined> {
   try {
-    const res = await fetch(`/api/promo/validate?code=${encodeURIComponent(code)}`);
+    const res = await fetch(`/api/promo/validate?code=${encodeURIComponent(normalizeCode(code))}`);
     if (!res.ok) return undefined;
     const data = (await res.json()) as { promo: PromoCode };
     return data.promo;

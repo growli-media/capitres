@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
+import CopyCode from "./CopyCode";
 import { listAdminPromoCodes, type AdminPromoCode } from "@/lib/admin/promo-codes";
 import { orderStore } from "@/lib/orders/store";
 import PromoCodeRowActions from "./PromoCodeRowActions";
@@ -143,6 +144,7 @@ export default async function AdminPromoCodesPage() {
                         {p.code}
                       </Link>
                       {p.note && <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{p.note}</span>}
+                      <div className="mt-2"><CopyCode code={p.code} /></div>
                       <span className="text-sm text-slate-600 dark:text-slate-400">{discountLabel(p)}</span>
                       {rulesLabel(p) && <span className="block text-xs text-slate-400 dark:text-slate-500">Needs {rulesLabel(p)}</span>}
                     </div>
@@ -200,6 +202,7 @@ export default async function AdminPromoCodesPage() {
                             {p.code}
                           </Link>
                           {p.note && <span className="block max-w-[14rem] truncate font-sans text-xs font-normal text-slate-500 dark:text-slate-400">{p.note}</span>}
+                          <div className="mt-1.5 font-sans"><CopyCode code={p.code} compact /></div>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-slate-600 dark:text-slate-400">
                           {discountLabel(p)}

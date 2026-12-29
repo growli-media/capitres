@@ -42,12 +42,14 @@ function parseOptionalCents(raw: string, label: string): { value: number | null 
   return { value: Math.round(num * 100) };
 }
 
+import { normalizeCode } from "@/lib/promo-normalize";
+
 function allOf(formData: FormData, key: string): string[] {
   return formData.getAll(key).map(String).filter(Boolean);
 }
 
 function parseInput(formData: FormData): PromoCodeInput | { error: string } {
-  const code = String(formData.get("code") ?? "").trim().toUpperCase();
+  const code = normalizeCode(String(formData.get("code") ?? ""));
   if (!code) return { error: "A code is required." };
   if (!/^[A-Z0-9-]+$/.test(code)) {
     return { error: "Code can only contain letters, numbers, and hyphens." };

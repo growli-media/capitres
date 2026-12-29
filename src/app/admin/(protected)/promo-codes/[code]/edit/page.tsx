@@ -9,6 +9,7 @@ import { listAdminProducts } from "@/lib/admin/products";
 import PromoCodeForm from "../../PromoCodeForm";
 import { requirePermission } from "@/lib/admin/permissions";
 import { glassTone } from "../../../../glass";
+import CopyCode from "../../CopyCode";
 
 export const metadata: Metadata = { title: "Edit promo code" };
 
@@ -43,6 +44,12 @@ export default async function EditPromoCodePage({
       <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
         Edit promo code
       </h1>
+      <div className="-mt-3 mb-6">
+        <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
+          Send it to a customer: copy the code on its own, or a ready message for WhatsApp.
+        </p>
+        <CopyCode code={promoCode.code} />
+      </div>
       {created === "1" && (
         <p className={`mb-6 rounded-lg px-4 py-3 text-sm font-medium ${glassTone.success}`}>
           Promo code created.
