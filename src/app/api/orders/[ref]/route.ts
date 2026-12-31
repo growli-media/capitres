@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { extractOrderRef } from "@/lib/orders/ref";
 import { orderStore } from "@/lib/orders/store";
 import { getWaylPaymentStatus } from "@/lib/payments/wayl";
 import { applyWaylStatus } from "@/lib/payments/sync-order";
@@ -13,7 +14,8 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ ref: string }> },
 ) {
-  const { ref } = await params;
+  const { ref: rawRef } = await params;
+  const ref = extractOrderRef(decodeURIComponent(rawRef)) ?? rawRef;
   let order = await orderStore.get(ref);
   if (!order) {
     return NextResponse.json({ error: "not-found" }, { status: 404 });

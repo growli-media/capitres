@@ -48,6 +48,7 @@ export default function ConfirmationClient({ orderRef }: { orderRef: string }) {
   const clearedRef = useRef(false);
   const purchaseTrackedRef = useRef(false);
   const attemptsRef = useRef(0);
+  const notFoundCountRef = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -55,9 +56,13 @@ export default function ConfirmationClient({ orderRef }: { orderRef: string }) {
         cache: "no-store",
       });
       if (res.status === 404) {
-        setNotFound(true);
+        // Don't give up on the first miss: only show the "can't find it" state after several in a row.
+        notFoundCountRef.current += 1;
+        if (notFoundCountRef.current >= 4) setNotFound(true);
         return;
       }
+      notFoundCountRef.current = 0;
+      setNotFound(false);
       const data = (await res.json()) as OrderView;
       setOrder(data);
       const placed = PAID.includes(data.status) || data.status === COD;
@@ -108,11 +113,17 @@ export default function ConfirmationClient({ orderRef }: { orderRef: string }) {
   if (notFound) {
     return (
       <div className="container-x flex flex-col items-center py-28 text-center">
-        <XCircle size={56} className="text-danger" aria-hidden="true" />
-        <h1 className="text-display mt-6 text-4xl">{t("confirmFailed")}</h1>
-        <Link href="/shop" className="btn btn-ink mt-8">
-          {t("backToShop")}
-        </Link>
+        <CircleNotch size={48} aria-hidden="true" className="text-ink/40" />
+        <h1 className="text-display mt-6 text-4xl">{t("confirmLookup")}</h1>
+        <p className="mt-5 max-w-md text-lg leading-relaxed text-ink/70">{t("confirmLookupBody")}</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link href="/contact" className="btn btn-ink">
+            {t("confirmLookupContact")}
+          </Link>
+          <Link href="/shop" className="btn btn-outline">
+            {t("backToShop")}
+          </Link>
+        </div>
       </div>
     );
   }
