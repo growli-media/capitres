@@ -53,7 +53,7 @@ export default async function HomePage({
         title={tHome("jacketTitle")}
         sub={tHome("jacketSub")}
         ctaLabel={tHome("jacketCta")}
-        href="/products/90s-jacket"
+        href="/products/iraq-90-v2-jacket"
         showScrollCue
       />
 
