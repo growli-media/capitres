@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
-    qualities: [45, 60, 75],
+    qualities: [45, 60, 75, 85],
     // Product & collection photos can be uploaded (Vercel Blob) or pasted
     // from any image host in /admin, so allow any HTTPS source. next/image
     // only fetches and re-encodes remote images, never executes them.

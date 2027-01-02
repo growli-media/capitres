@@ -69,3 +69,26 @@ export async function sendContactNotification(input: {
     console.error("Failed to send contact notification email:", error.message);
   }
 }
+
+/** "Your size is back" email to one customer who asked for it. True on success. */
+export async function sendRestockEmail(input: { email: string; locale: string; title: string; size?: string; url: string }): Promise<boolean> {
+  const item = input.size ? `${input.title} (${input.size})` : input.title;
+  const [subject, line, link] =
+    input.locale === "ar"
+      ? [`عاد للتوفر: ${item}`, `${item} متوفر الآن من جديد.`, "اطلبه من هنا:"]
+      : input.locale === "ku"
+        ? [`گەڕایەوە: ${item}`, `${item} ئێستا دووبارە بەردەستە.`, "لێرەوە داوای بکە:"]
+        : [`Back in stock: ${item}`, `${item} is back in stock.`, "Get it here:"];
+  if (isEmailMockMode()) {
+    console.log(`[email:mock] ${subject} → ${input.email}: ${input.url}`);
+    return true;
+  }
+  const { error } = await client().emails.send({
+    from: FROM.replace("CAPITRES Admin", "CAPITRES"),
+    to: input.email,
+    subject,
+    text: `${line}\n\n${link}\n${input.url}\n\nCAPITRES`,
+  });
+  if (error) console.error("restock email failed:", error.message);
+  return !error;
+}

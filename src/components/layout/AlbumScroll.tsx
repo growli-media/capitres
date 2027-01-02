@@ -43,6 +43,10 @@ function dispatchNavTheme(panel: HTMLElement) {
  *
  * Works identically on touch: a swipe advances or retreats exactly one
  * section, same threshold-and-lock behaviour as the wheel/keyboard path.
+ * A panel marked data-album-scroll (the shop grid) can be taller than the
+ * screen: it scrolls normally inside its slot, and only a gesture that
+ * starts at its top or bottom edge moves the album on.
+ *
  * Only reduced-motion opts out entirely, falling back to plain, normal,
  * unclipped scrolling.
  */
@@ -70,6 +74,8 @@ export default function AlbumScroll({
     let touchStartX = 0;
     let touchStartY = 0;
     let touchActive = false;
+    let touchRoom = { up: false, down: false }; // could the panel itself scroll when the finger landed?
+    let lastInnerScroll = 0;
     let settleTimer = 0;
     let safetyTimer = 0;
 
@@ -96,9 +102,21 @@ export default function AlbumScroll({
         el.style.transitionDuration = `${DURATION_MS}ms`;
         el.style.transitionTimingFunction = EASE;
         el.style.willChange = "transform";
+        if (el.hasAttribute("data-album-scroll")) {
+          el.style.overflowY = "auto";
+          el.style.overscrollBehavior = "contain";
+          el.style.touchAction = "pan-y";
+        }
         setResting(el, i <= index);
       });
       dispatchNavTheme(panels[index]);
+    };
+
+    /** Whether the panel on screen still has content of its own to scroll to. */
+    const room = () => {
+      const el = panels[index];
+      if (!el?.hasAttribute("data-album-scroll")) return { up: false, down: false };
+      return { up: el.scrollTop > 1, down: el.scrollTop + el.clientHeight < el.scrollHeight - 1 };
     };
 
     const settle = () => {
@@ -116,6 +134,7 @@ export default function AlbumScroll({
       animating = true;
       const el = dir > 0 ? panels[next] : panels[index];
       index = next;
+      if (dir > 0 && el.hasAttribute("data-album-scroll")) el.scrollTop = 0;
       dispatchNavTheme(panels[next]);
       el.style.transform = dir > 0 ? "translateY(0%)" : "translateY(100%)";
       const onEnd = (e: TransitionEvent) => {
@@ -135,7 +154,20 @@ export default function AlbumScroll({
 
     const onWheel = (e: WheelEvent) => {
       if (locked()) return;
+      if (!animating) {
+        const r = room();
+        if (e.deltaY > 0 ? r.down : r.up) {
+          lastInnerScroll = e.timeStamp;
+          wheelAccum = 0;
+          return; // the panel scrolls itself
+        }
+      }
       e.preventDefault();
+      // Momentum left over from scrolling the panel must not flip the page.
+      if (e.timeStamp - lastInnerScroll < 180) {
+        lastInnerScroll = e.timeStamp;
+        return;
+      }
       if (animating) return; // ignore the tail of a fast scroll — no chaining
       wheelAccum += e.deltaY;
       if (Math.abs(wheelAccum) >= WHEEL_THRESHOLD) {
@@ -149,10 +181,21 @@ export default function AlbumScroll({
       if (locked() || animating) return;
       const el = e.target as HTMLElement | null;
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
-      if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
+      const down = e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ";
+      const up = e.key === "ArrowUp" || e.key === "PageUp";
+      const r = room();
+      if ((down && r.down) || (up && r.up)) {
+        // Space on a focused button or link still presses it.
+        if (e.key === " " && el && /^(BUTTON|A)$/.test(el.tagName)) return;
+        e.preventDefault();
+        const step = e.key.startsWith("Arrow") ? 120 : window.innerHeight * 0.8;
+        panels[index].scrollBy({ top: down ? step : -step, behavior: "smooth" });
+        return;
+      }
+      if (down) {
         e.preventDefault();
         advance(1);
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+      } else if (up) {
         e.preventDefault();
         advance(-1);
       }
@@ -163,6 +206,7 @@ export default function AlbumScroll({
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchActive = true;
+      touchRoom = room();
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -171,6 +215,7 @@ export default function AlbumScroll({
       const dy = touchStartY - t.clientY; // positive = swiped up = advance
       const dx = touchStartX - t.clientX;
       if (Math.abs(dy) <= Math.abs(dx)) return; // mostly horizontal — leave it alone
+      if (dy > 0 ? touchRoom.down : touchRoom.up) return; // native scroll inside the panel
       e.preventDefault();
       if (Math.abs(dy) >= TOUCH_THRESHOLD) {
         touchActive = false; // one gesture, one section — ignore the rest of this drag
@@ -218,6 +263,9 @@ export default function AlbumScroll({
         el.style.transform = "";
         el.style.transition = "";
         el.style.willChange = "";
+        el.style.overflowY = "";
+        el.style.overscrollBehavior = "";
+        el.style.touchAction = "";
       });
       viewport.style.height = "";
       viewport.style.overflow = "";

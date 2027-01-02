@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { REJECTED_JS } from "@/lib/analytics/consent";
 
 const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID;
 const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
@@ -9,7 +10,7 @@ const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
  * its env var is configured, so the site behaves identically with none of
  * them set (local dev, or before the client hands over real IDs). See
  * .env.example for what to set and README/DEPLOYMENT for where to get
- * each ID.
+ * each ID. None of them start for a visitor who rejected cookies.
  */
 export default function AnalyticsScripts({ metaPixelId }: { metaPixelId?: string | null }) {
   const META_PIXEL_ID = metaPixelId;
@@ -28,10 +29,12 @@ export default function AnalyticsScripts({ metaPixelId }: { metaPixelId?: string
           <Script id="gtag-init" strategy="afterInteractive">
             {`
               window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
+              if (!${REJECTED_JS}) {
+              var gtag = function(){dataLayer.push(arguments);};
               window.gtag = gtag;
               gtag('js', new Date());
               ${gtagIds.map((id) => `gtag('config', '${id}', { send_page_view: false });`).join("\n              ")}
+              }
             `}
           </Script>
         </>
@@ -40,6 +43,7 @@ export default function AnalyticsScripts({ metaPixelId }: { metaPixelId?: string
       {META_PIXEL_ID && (
         <Script id="meta-pixel-init" strategy="afterInteractive">
           {`
+            if (!${REJECTED_JS}) {
             !function(f,b,e,v,n,t,s)
             {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
             n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -51,6 +55,7 @@ export default function AnalyticsScripts({ metaPixelId }: { metaPixelId?: string
             window.__capitresPixelId = '${META_PIXEL_ID}';
             fbq('init', '${META_PIXEL_ID}');
             fbq('track', 'PageView');
+            }
           `}
         </Script>
       )}
@@ -64,7 +69,7 @@ export default function AnalyticsScripts({ metaPixelId }: { metaPixelId?: string
       {CLARITY_ID && (
         <Script id="clarity-init" strategy="afterInteractive">
           {`
-            (function(c,l,a,r,i,t,y){
+            if (!${REJECTED_JS}) (function(c,l,a,r,i,t,y){
               c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
               t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
               y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);

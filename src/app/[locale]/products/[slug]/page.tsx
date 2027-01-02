@@ -8,11 +8,11 @@ import { catalog, isInStock, isOnSale } from "@/lib/catalog";
 import type { BadgeTone } from "@/components/product/badge-styles";
 import { pick } from "@/lib/content";
 import { formatIQD } from "@/lib/money";
-import { FREE_SHIPPING_THRESHOLD, GIFT_CARDS_ENABLED } from "@/lib/commerce/config";
-import ProductCard from "@/components/product/ProductCard";
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_RATE_IQ, GIFT_CARDS_ENABLED } from "@/lib/commerce/config";
 import ProductGallery from "@/components/product/ProductGallery";
 import AddToCart from "@/components/product/AddToCart";
 import FrequentlyBoughtTogether from "@/components/product/FrequentlyBoughtTogether";
+import YouMayAlsoLike from "@/components/product/YouMayAlsoLike";
 import ProductReviews from "@/components/product/ProductReviews";
 import { Reveal } from "@/components/motion/Reveal";
 
@@ -52,7 +52,7 @@ export default async function ProductPage({
   if (!product) notFound();
   if (product.giftCard && !GIFT_CARDS_ENABLED) notFound();
 
-  const [t, tNav, tBadges, tA11y, related, primaryCollection, boughtTogether] =
+  const [t, tNav, tBadges, tA11y, related, primaryCollection, boughtTogether, allProducts] =
     await Promise.all([
       getTranslations({ locale, namespace: "product" }),
       getTranslations({ locale, namespace: "nav" }),
@@ -67,9 +67,13 @@ export default async function ProductPage({
         ? catalog.getCollection(product.collectionSlugs[0])
         : Promise.resolve(undefined),
       catalog.getProductsBySlugs(product.relatedProductSlugs ?? []),
+      catalog.getProducts({}, "featured"),
     ]);
 
-  const relatedProducts = related.filter((p) => p.id !== product.id).slice(0, 4);
+  // Same collection first, then the rest of the shop, so there is always something to show.
+  const relatedProducts = [...related, ...allProducts]
+    .filter((p, i, all) => p.id !== product.id && !p.giftCard && p.images.length > 0 && all.findIndex((q) => q.id === p.id) === i)
+    .slice(0, 4);
   const reviews = product.reviews;
   const avgRating =
     reviews.length > 0
@@ -191,6 +195,7 @@ export default async function ProductPage({
               </summary>
               <p className="pb-5 text-sm leading-relaxed text-ink/70">
                 {t("shippingBody", {
+                  price: formatIQD(SHIPPING_RATE_IQ, locale),
                   threshold: formatIQD(FREE_SHIPPING_THRESHOLD, locale),
                 })}
               </p>
@@ -225,30 +230,7 @@ export default async function ProductPage({
       )}
 
       {/* Related */}
-      {relatedProducts.length > 0 && (
-        <section className="border-t border-line py-16 md:py-24">
-          <div className="container-x">
-            <Reveal>
-              <h2 className="text-display mb-10 text-3xl md:text-4xl">
-                {t("related")}
-              </h2>
-            </Reveal>
-            <ul className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-2">
-              {relatedProducts.map((p) => (
-                <li
-                  key={p.id}
-                  className="w-[68vw] shrink-0 snap-start sm:w-[42vw] lg:w-[29vw] xl:w-[23vw]"
-                >
-                  <ProductCard
-                    product={p}
-                    sizes="(min-width: 1280px) 23vw, (min-width: 1024px) 29vw, (min-width: 640px) 42vw, 68vw"
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      <YouMayAlsoLike title={t("related")} products={relatedProducts} />
     </>
   );
 }

@@ -34,6 +34,8 @@ export interface AdTracking {
   /** Meta's `_fbp`/`_fbc` cookies — first-party click/browser IDs. */
   fbp?: string;
   fbc?: string;
+  /** The customer rejected cookies: nothing about this order goes to Meta. */
+  optedOut?: boolean;
 }
 
 export interface Order {

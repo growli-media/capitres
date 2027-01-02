@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import CheckoutFlow, { type LocalizedGesCountry } from "@/components/checkout/CheckoutFlow";
+import { catalog } from "@/lib/catalog";
 import { getGesCountries } from "@/lib/shipping/ges";
 import { localizedCountryName } from "@/lib/content";
 
@@ -40,5 +41,7 @@ export default async function CheckoutPage({
     // prompt instead — see CheckoutFlow.tsx.
     console.error("[checkout] Failed to load GES country list:", err);
   }
-  return <CheckoutFlow countries={countries} />;
+  const suggestions = (await catalog.getProducts({ inStockOnly: true }, "featured").catch(() => []))
+    .filter((p) => !p.giftCard && p.images.length > 0);
+  return <CheckoutFlow countries={countries} suggestions={suggestions} />;
 }

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { Product } from "@/lib/catalog/types";
-import { isInStock, isOnSale } from "@/lib/catalog";
+import { isInStock, isOnSale } from "@/lib/catalog/predicates";
 import { pick } from "@/lib/content";
 import { BADGE_CLASSES } from "./badge-styles";
 import Price from "./Price";

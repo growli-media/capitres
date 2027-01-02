@@ -22,6 +22,8 @@ import {
   type CartLine,
 } from "@/lib/cart/store";
 import { pick } from "@/lib/content";
+import type { Product } from "@/lib/catalog/types";
+import YouMayAlsoLike from "@/components/product/YouMayAlsoLike";
 import { convertFromIqd, formatCurrency, formatIQD, iqdPerUsd } from "@/lib/money";
 import { isValidEmailClient, isValidPhone } from "@/lib/validate";
 import { trackInitiateCheckout, trackAddShippingInfo, trackAddPaymentInfo } from "@/lib/analytics/track";
@@ -149,10 +151,11 @@ function SummaryLine({ line, locale }: { line: CartLine; locale: string }) {
   );
 }
 
-export default function CheckoutFlow({ countries }: { countries: LocalizedGesCountry[] }) {
+export default function CheckoutFlow({ countries, suggestions }: { countries: LocalizedGesCountry[]; suggestions: Product[] }) {
   const locale = useLocale();
   const t = useTranslations("checkout");
   const tCart = useTranslations("cart");
+  const tProduct = useTranslations("product");
   const tGov = useTranslations("governorates");
   const router = useRouter();
   const { lines, promoCode, hasHydrated } = useCart();
@@ -515,6 +518,7 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
   }
 
   return (
+    <>
     <div className="container-x py-12 md:py-16">
       <h1 className="text-display text-4xl md:text-6xl">{t("title")}</h1>
 
@@ -1153,5 +1157,10 @@ export default function CheckoutFlow({ countries }: { countries: LocalizedGesCou
         </div>
       </div>
     </div>
+    <YouMayAlsoLike
+      title={tProduct("related")}
+      products={suggestions.filter((p) => !lines.some((l) => l.productSlug === p.slug)).slice(0, 4)}
+    />
+    </>
   );
 }

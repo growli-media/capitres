@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Bell, X } from "@phosphor-icons/react";
+import { parseContact } from "@/lib/contact";
 
 /** Minimal "tell me when this sold-out size is back" popup. */
 export default function NotifySize({
@@ -17,7 +18,7 @@ export default function NotifySize({
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [size, setSize] = useState(sizes[0]);
-  const [phone, setPhone] = useState("");
+  const [contact, setContact] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
 
   useEffect(() => {
@@ -33,13 +34,14 @@ export default function NotifySize({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (phone.replace(/\D/g, "").length < 8) return setState("error");
+    const parsed = parseContact(contact);
+    if (!parsed) return setState("error");
     setState("sending");
     try {
       const res = await fetch("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, productSlug, locale, size }),
+        body: JSON.stringify({ ...parsed, productSlug, locale, size }),
       });
       setState(res.ok ? "done" : "error");
     } catch {
@@ -53,9 +55,9 @@ export default function NotifySize({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink/70 underline underline-offset-4 transition-colors hover:text-ink"
+        className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 border border-ink px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
       >
-        <Bell size={14} aria-hidden="true" />
+        <Bell size={16} aria-hidden="true" />
         {t("notifySizeLink")}
       </button>
       {open && (
@@ -101,15 +103,16 @@ export default function NotifySize({
               ))}
             </div>
             <input
-              type="tel"
-              inputMode="tel"
-              value={phone}
-              autoComplete="tel"
+              type="text"
+              value={contact}
+              autoComplete="email"
+              autoCapitalize="none"
+              aria-label={t("notifyContactPlaceholder")}
               onChange={(e) => {
-                setPhone(e.target.value);
+                setContact(e.target.value);
                 if (state === "error") setState("idle");
               }}
-              placeholder={t("notifyPhonePlaceholder")}
+              placeholder={t("notifyContactPlaceholder")}
               className="mt-4 h-11 w-full border border-line bg-white px-3 text-sm outline-none focus:border-ink"
             />
             <button
@@ -121,7 +124,7 @@ export default function NotifySize({
             </button>
             <div aria-live="polite" className="mt-2 min-h-5 text-sm">
               {state === "done" && <p className="font-semibold text-green">{t("notifySuccess")}</p>}
-              {state === "error" && <p className="text-danger">{t("notifyPhoneInvalid")}</p>}
+              {state === "error" && <p className="text-danger">{t("notifyContactInvalid")}</p>}
             </div>
           </form>
         </div>

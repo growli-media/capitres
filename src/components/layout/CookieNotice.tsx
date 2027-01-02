@@ -3,11 +3,12 @@
 import { useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { rejectAnalytics } from "@/lib/analytics/consent";
 
 /**
- * Minimal, monochrome cookie notice. Purely informational — it does not
- * gate the analytics scripts (those stay functionally unchanged), it just
- * discloses their use and lets the visitor dismiss the bar once.
+ * Minimal, monochrome cookie notice, answered once. Accept changes nothing;
+ * Reject stops analytics and ad tracking for this browser (see
+ * lib/analytics/consent.ts). The shop itself works the same either way.
  *
  * Copy is carried locally in all three site languages rather than in the
  * shared next-intl message files, so the translation catalogue is left
@@ -29,7 +30,7 @@ function useDismissed(): boolean {
     },
     () => {
       try {
-        return window.localStorage.getItem(KEY) === "1";
+        return window.localStorage.getItem(KEY) !== null;
       } catch {
         return true;
       }
@@ -38,22 +39,25 @@ function useDismissed(): boolean {
   );
 }
 
-type Copy = { text: string; accept: string; more: string };
+type Copy = { text: string; accept: string; reject: string; more: string };
 
 const COPY: Record<string, Copy> = {
   en: {
     text: "We use cookies to power the shop and understand how it is used.",
     accept: "Accept",
+    reject: "Reject",
     more: "Privacy Policy",
   },
   ar: {
     text: "نستخدم ملفات تعريف الارتباط لتشغيل المتجر وفهم كيفية استخدامه.",
     accept: "موافق",
+    reject: "رفض",
     more: "سياسة الخصوصية",
   },
   ku: {
     text: "ئێمە کووکی بەکاردەهێنین بۆ کارپێکردنی فرۆشگاکە و تێگەیشتن لە بەکارهێنانی.",
     accept: "ڕازیم",
+    reject: "ڕەتکردنەوە",
     more: "سیاسەتی تایبەتمەندی",
   },
 };
@@ -65,9 +69,10 @@ export default function CookieNotice() {
 
   if (dismissed) return null;
 
-  function accept() {
+  function answer(ok: boolean) {
+    if (!ok) rejectAnalytics();
     try {
-      window.localStorage.setItem(KEY, "1");
+      window.localStorage.setItem(KEY, ok ? "1" : "0");
     } catch {
       /* storage blocked — dismiss for this session only */
     }
@@ -90,13 +95,23 @@ export default function CookieNotice() {
             {copy.more}
           </Link>
         </p>
-        <button
-          type="button"
-          onClick={accept}
-          className="btn btn-paper shrink-0 self-start sm:self-auto"
-        >
-          {copy.accept}
-        </button>
+        <div className="flex shrink-0 gap-3">
+          <button
+            type="button"
+            data-no-track
+            onClick={() => answer(false)}
+            className="btn flex-1 border border-paper/50 text-paper hover:border-paper sm:flex-none"
+          >
+            {copy.reject}
+          </button>
+          <button
+            type="button"
+            onClick={() => answer(true)}
+            className="btn btn-paper flex-1 sm:flex-none"
+          >
+            {copy.accept}
+          </button>
+        </div>
       </div>
     </div>
   );

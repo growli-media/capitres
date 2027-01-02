@@ -5,6 +5,7 @@ import { loadRates } from "@/lib/fx";
 import { validatePromoCode } from "@/lib/promo-codes";
 import { createWaylPaymentLink, isWaylMockMode } from "@/lib/payments/wayl";
 import { newOrderRef, orderStore } from "@/lib/orders/store";
+import { CONSENT_COOKIE, CONSENT_REJECTED } from "@/lib/analytics/consent";
 import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
 import { VISITOR_COOKIE } from "@/lib/analytics/visitor-cookie";
 import { getPreorderLink, isLinkOpen, recordOrdered } from "@/lib/preorder/store";
@@ -142,7 +143,7 @@ export async function POST(request: NextRequest) {
     totals: { subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total, ...(withDeposit ? { deposit: q.deposit, rest: q.rest } : {}) },
     shippingMethod,
     promoCode: retry ? undefined : (link.promo ?? undefined),
-    adTracking: clientIp || userAgent ? { clientIp, userAgent, fbp: request.cookies.get("_fbp")?.value, fbc: request.cookies.get("_fbc")?.value } : undefined,
+    adTracking: request.cookies.get(CONSENT_COOKIE)?.value === CONSENT_REJECTED ? { optedOut: true } : clientIp || userAgent ? { clientIp, userAgent, fbp: request.cookies.get("_fbp")?.value, fbc: request.cookies.get("_fbc")?.value } : undefined,
     visitorId: request.cookies.get(VISITOR_COOKIE)?.value,
   });
   await recordOrdered(link.code, ref).catch(() => {});

@@ -17,6 +17,7 @@ import { estimatePhysicalWeightKg } from "@/lib/shipping/weight";
 import { chargeIqd, iqdPerUsd } from "@/lib/money";
 import { newOrderRef, orderStore, type OrderLine } from "@/lib/orders/store";
 import { isValidEmail } from "@/lib/server/records";
+import { CONSENT_COOKIE, CONSENT_REJECTED } from "@/lib/analytics/consent";
 import { sendMetaPurchaseEvent } from "@/lib/analytics/meta-capi";
 import { VISITOR_COOKIE } from "@/lib/analytics/visitor-cookie";
 import { getBundle } from "@/lib/bundles/store";
@@ -437,7 +438,9 @@ export async function POST(request: NextRequest) {
     shippingMethod: confirmedShippingMethod,
     promoCode: promo?.code,
     adTracking:
-      clientIp || userAgent || fbp || fbc
+      request.cookies.get(CONSENT_COOKIE)?.value === CONSENT_REJECTED
+        ? { optedOut: true }
+        : clientIp || userAgent || fbp || fbc
         ? { clientIp, userAgent, fbp, fbc }
         : undefined,
     visitorId,

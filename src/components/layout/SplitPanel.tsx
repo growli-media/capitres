@@ -1,9 +1,11 @@
-import Image, { type ImageProps } from "next/image";
+import type { StaticImageData } from "next/image";
 import { Link } from "@/i18n/navigation";
+import ResponsiveImage from "./ResponsiveImage";
 import { Reveal } from "@/components/motion/Reveal";
 
 type Half = {
-  image: ImageProps["src"];
+  image: StaticImageData;
+  imageMobile: StaticImageData;
   alt: string;
   label: string;
   /** Optional line between the title and the CTA. */
@@ -14,8 +16,8 @@ type Half = {
 
 /**
  * A full-viewport section split into two halves side by side (stacked on
- * mobile) — YSL's "two tiles" moment. Each half is a full-bleed image with a
- * centred label and link.
+ * mobile) — YSL's "two tiles" moment. Each half is a full-bleed image with its
+ * label and link along the bottom, clear of the face and the crest.
  */
 export default function SplitPanel({
   left,
@@ -30,20 +32,21 @@ export default function SplitPanel({
         <Link
           key={i}
           href={h.href}
-          className="group relative flex cursor-pointer items-center justify-center overflow-hidden bg-studio"
+          className="group relative flex cursor-pointer items-end justify-center overflow-hidden bg-studio"
         >
-          <Image
-            src={h.image}
+          <ResponsiveImage
+            desktop={h.image}
+            mobile={h.imageMobile}
             alt={h.alt}
-            fill
-            sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
+            sizes="50vw"
+            className="transition-transform duration-[1200ms] ease-out group-hover:scale-105"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-ink/20 transition-colors duration-500 group-hover:bg-ink/30"
+            className="absolute inset-0"
+            style={{ background: "linear-gradient(to top, rgba(11,11,11,.82), rgba(11,11,11,.38) 27%, rgba(11,11,11,0) 50%)" }}
           />
-          <Reveal className="relative z-10 flex flex-col items-center text-center text-paper">
+          <Reveal className="relative z-10 flex flex-col items-center px-4 pb-5 text-center text-paper md:pb-12">
             <h2 className="text-display text-3xl md:text-5xl">{h.label}</h2>
             {h.sub && <p className="mt-3 text-paper/80 md:text-lg">{h.sub}</p>}
             <span className="text-eyebrow cta-underline mt-4">{h.cta}</span>

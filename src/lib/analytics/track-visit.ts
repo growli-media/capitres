@@ -1,3 +1,5 @@
+import { analyticsRejected } from "./consent";
+
 /** First-party visit beacon — separate from src/lib/analytics/track.ts
  * (which fires GA4/Meta Pixel events). No "server-only": called directly
  * from client components.
@@ -27,7 +29,7 @@ export const PRIVATE_PATH_RE = /^\/(en|ar|ku)\/(o|pre-order)(\/|$)/;
 export const isPrivatePath = (p: string | null | undefined) => !!p && PRIVATE_PATH_RE.test(p.split("?")[0]);
 
 export function trackVisitEvent(type: VisitEventType, opts: { path?: string; productSlug?: string; detail?: string } = {}) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || analyticsRejected()) return;
   const path = opts.path ?? window.location.pathname;
   if (isPrivatePath(path)) return;
   const params = new URLSearchParams(window.location.search);

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Ruler, X } from "@phosphor-icons/react";
+import { Check, Ruler, Truck, X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import type { Product } from "@/lib/catalog/types";
 import { useCart } from "@/lib/cart/store";
@@ -14,6 +14,8 @@ import { useCurrency } from "@/components/currency/CurrencyProvider";
 import { cmToIn } from "@/lib/measurements";
 import type { SizeChartRow } from "@/lib/catalog/types";
 import NotifySize from "@/components/product/NotifySize";
+import { parseContact } from "@/lib/contact";
+import { SHIPPING_RATE_IQ } from "@/lib/commerce/config";
 import SizeHelper from "@/components/product/SizeHelper";
 import { supportsSizeHelper } from "@/lib/size-helper";
 
@@ -414,22 +416,29 @@ export default function AddToCart({ product }: { product: Product }) {
           </button>
         </div>
       )}
+
+      {!product.giftCard && (
+        <p className="mt-4 flex items-start gap-2.5 bg-studio px-3.5 py-3 text-xs leading-relaxed font-semibold text-ink/80">
+          <Truck size={18} className="shrink-0" aria-hidden="true" />
+          {t("shippingNotice", { price: formatIQD(SHIPPING_RATE_IQ, locale) })}
+        </p>
+      )}
     </div>
   );
 }
 
 function NotifyMe({ productSlug }: { productSlug: string }) {
   const t = useTranslations("product");
-  const tNews = useTranslations("newsletter");
   const locale = useLocale();
-  const [phone, setPhone] = useState("");
+  const [contact, setContact] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
     "idle",
   );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (phone.replace(/\D/g, "").length < 8) {
+    const parsed = parseContact(contact);
+    if (!parsed) {
       setState("error");
       return;
     }
@@ -438,7 +447,7 @@ function NotifyMe({ productSlug }: { productSlug: string }) {
       const res = await fetch("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, productSlug, locale }),
+        body: JSON.stringify({ ...parsed, productSlug, locale }),
       });
       setState(res.ok ? "done" : "error");
     } catch {
@@ -454,24 +463,24 @@ function NotifyMe({ productSlug }: { productSlug: string }) {
       >
         {t("notifyMe")}
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2">
         <input
           id="notify-email"
-          type="tel"
-          inputMode="tel"
-          value={phone}
-          autoComplete="tel"
+          type="text"
+          value={contact}
+          autoComplete="email"
+          autoCapitalize="none"
           onChange={(e) => {
-            setPhone(e.target.value);
+            setContact(e.target.value);
             if (state === "error") setState("idle");
           }}
-          placeholder={t("notifyPhonePlaceholder")}
-          className="h-13 min-w-0 flex-1 border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink"
+          placeholder={t("notifyContactPlaceholder")}
+          className="h-13 w-full border border-line bg-white px-4 text-sm outline-none transition-colors focus:border-ink"
         />
         <button
           type="submit"
           disabled={state === "sending" || state === "done"}
-          className="btn btn-ink h-13"
+          className="btn btn-ink h-13 w-full"
         >
           {t("notifyMe")}
         </button>
@@ -481,7 +490,7 @@ function NotifyMe({ productSlug }: { productSlug: string }) {
           <p className="font-semibold text-green">{t("notifySuccess")}</p>
         )}
         {state === "error" && (
-          <p className="text-danger">{tNews("invalidEmail")}</p>
+          <p className="text-danger">{t("notifyContactInvalid")}</p>
         )}
       </div>
     </form>

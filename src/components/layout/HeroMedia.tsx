@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image, { type StaticImageData } from "next/image";
+import type { StaticImageData } from "next/image";
 import { Pause, Play } from "@phosphor-icons/react";
+import ResponsiveImage from "./ResponsiveImage";
 import { usePrefersReducedMotion } from "@/components/motion/usePrefersReducedMotion";
 
 /**
@@ -14,11 +15,16 @@ import { usePrefersReducedMotion } from "@/components/motion/usePrefersReducedMo
  */
 export default function HeroMedia({
   poster,
+  posterMobile,
   videoSrc,
+  videoSrcMobile,
   objectPosition = "50% 28%",
 }: {
   poster: StaticImageData;
+  /** Upright crops for phones (under 768px). */
+  posterMobile: StaticImageData;
   videoSrc?: string;
+  videoSrcMobile?: string;
   objectPosition?: string;
 }) {
   const reducedMotion = usePrefersReducedMotion();
@@ -40,16 +46,13 @@ export default function HeroMedia({
 
   return (
     <div className="absolute inset-0">
-      <Image
-        src={poster}
+      <ResponsiveImage
+        desktop={poster}
+        mobile={posterMobile}
         alt=""
-        fill
         priority
-        fetchPriority="high"
-        sizes="100vw"
-        quality={62}
         style={{ objectPosition }}
-        className={`object-cover ${!showVideo && !reducedMotion ? "hero-kenburns" : ""}`}
+        className={`${!showVideo && !reducedMotion ? "hero-kenburns" : ""}`}
       />
       {showVideo && (
         <>
@@ -64,6 +67,7 @@ export default function HeroMedia({
             preload="auto"
             aria-hidden="true"
           >
+            {videoSrcMobile && <source src={videoSrcMobile} type="video/mp4" media="(max-width: 767px)" />}
             <source src={videoSrc} type="video/mp4" />
           </video>
           <button

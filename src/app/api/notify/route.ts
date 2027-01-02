@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendRecord } from "@/lib/server/records";
-import { toE164 } from "@/lib/phone";
+import { parseContact } from "@/lib/contact";
 
-/** Back-in-stock requests from product pages: a WhatsApp number, optionally
- * for one specific size. Messaged once by src/lib/restock.ts. */
+/** Back-in-stock requests from product pages: a WhatsApp number or an email,
+ * optionally for one specific size. Messaged once by src/lib/restock.ts. */
 export async function POST(request: NextRequest) {
-  const { phone, productSlug, locale, size } = (await request
+  const { phone, email, productSlug, locale, size } = (await request
     .json()
     .catch(() => ({}))) as Record<string, string | undefined>;
 
-  const digits = (phone ?? "").replace(/\D/g, "");
-  if (digits.length < 8 || digits.length > 15 || !productSlug) {
+  const contact = parseContact(String(phone ?? email ?? ""));
+  if (!contact || !productSlug) {
     return NextResponse.json({ error: "invalid-input" }, { status: 400 });
   }
   await appendRecord("restock-notify", {
-    phone: toE164(phone!),
+    ...contact,
     productSlug,
     locale,
     size: size && size.length <= 12 ? size : undefined,

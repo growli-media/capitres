@@ -1,28 +1,31 @@
 import type { StaticImageData } from "next/image";
 import { Link } from "@/i18n/navigation";
 import HeroMedia from "./HeroMedia";
+import ResponsiveImage from "./ResponsiveImage";
 import { Reveal } from "@/components/motion/Reveal";
 
 /**
- * Video variant of FullBleedPanel — same full-viewport, bottom-anchored
- * text-over-media layout, but backed by HeroMedia (poster + looping,
- * customer-pausable video) instead of a plain <Image>. Used for both ends
- * of the homepage album: the opening panel and the closing "our story"
- * one, so a visitor lands on and leaves on the same kind of moment.
+ * Full-viewport panel with bottom-anchored text over a film (looping, with a
+ * pause button) or, when no film is given, over a photo. Desktop and phones
+ * each get their own crop.
  */
-export default function FullBleedVideoPanel({
-  poster,
+export default function FullBleedPanel({
+  image,
+  imageMobile,
+  alt = "",
   videoSrc,
-  eyebrow,
+  videoSrcMobile,
   title,
   sub,
   ctaLabel,
   href,
   showScrollCue = false,
 }: {
-  poster: StaticImageData;
-  videoSrc: string;
-  eyebrow?: string;
+  image: StaticImageData;
+  imageMobile: StaticImageData;
+  alt?: string;
+  videoSrc?: string;
+  videoSrcMobile?: string;
   title: string;
   sub?: string;
   ctaLabel: string;
@@ -32,13 +35,17 @@ export default function FullBleedVideoPanel({
 }) {
   return (
     <section data-nav-theme="dark" className="relative h-[100svh] w-full overflow-hidden bg-ink">
-      <HeroMedia poster={poster} videoSrc={videoSrc} />
+      {videoSrc ? (
+        <HeroMedia poster={image} posterMobile={imageMobile} videoSrc={videoSrc} videoSrcMobile={videoSrcMobile} />
+      ) : (
+        <ResponsiveImage desktop={image} mobile={imageMobile} alt={alt} />
+      )}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/5 to-ink/20"
+        className="absolute inset-0"
+        style={{ background: "linear-gradient(to top, rgba(11,11,11,.9), rgba(11,11,11,.5) 26%, rgba(11,11,11,0) 52%)" }}
       />
       <Reveal className="absolute inset-x-0 bottom-0 flex flex-col items-center px-8 pb-16 text-center text-paper md:pb-20">
-        {eyebrow && <p className="text-eyebrow mb-3 text-paper/75">{eyebrow}</p>}
         <h2 className="text-display max-w-4xl text-4xl md:text-6xl">{title}</h2>
         {sub && <p className="mt-4 max-w-xl text-paper/80 md:text-lg">{sub}</p>}
         <Link href={href} className="text-eyebrow cta-underline mt-6 text-paper/90">

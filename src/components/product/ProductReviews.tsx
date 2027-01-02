@@ -76,7 +76,7 @@ export default function ProductReviews({
           ))}
         </span>
         <span className="text-eyebrow text-ink/55 transition-colors group-hover:text-ink">
-          {t("reviewsCount", { count: reviews.length })}
+          {reviews.length > 0 ? t("reviewsCount", { count: reviews.length }) : t("writeReview")}
         </span>
       </button>
 
@@ -102,9 +102,11 @@ export default function ProductReviews({
             </button>
 
             <h2 className="text-display text-2xl">{t("reviews")}</h2>
-            <p className="text-eyebrow mt-2 text-ink/55">
-              {t("reviewsCount", { count: reviews.length })}
-            </p>
+            {reviews.length > 0 && (
+              <p className="text-eyebrow mt-2 text-ink/55">
+                {t("reviewsCount", { count: reviews.length })}
+              </p>
+            )}
 
             {reviews.length > 0 && (
               <ul className="mt-6 space-y-5 border-b border-line pb-6">

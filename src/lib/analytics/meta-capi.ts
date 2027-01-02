@@ -24,7 +24,7 @@ function sha256(value: string): string {
  * safe to call unconditionally.
  */
 export async function sendMetaPurchaseEvent(order: Order): Promise<void> {
-  if (!META_CAPI_ACCESS_TOKEN) return;
+  if (!META_CAPI_ACCESS_TOKEN || order.adTracking?.optedOut) return;
   const pixel = await activePixel();
   if (!pixel) return;
   const META_PIXEL_ID = pixel.pixelId;
