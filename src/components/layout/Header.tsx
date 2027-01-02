@@ -16,8 +16,7 @@ import { pick, type LocalizedString } from "@/lib/content";
 import { useCart, useCartCount } from "@/lib/cart/store";
 import type { ImageSource } from "@/lib/catalog/types";
 import { GIFT_CARDS_ENABLED, GIFT_CARD_CATEGORY } from "@/lib/commerce/config";
-import { NAV_THEME_CHANGE_EVENT } from "./AlbumScroll";
-import { useBackdropTones } from "./useBackdropTones";
+import { NAV_THEME_CHANGE_EVENT, type NavTone } from "./AlbumScroll";
 import LanguageSwitcher from "./LanguageSwitcher";
 import CurrencySwitcher from "@/components/currency/CurrencySwitcher";
 
@@ -78,11 +77,15 @@ export default function Header({
   const [navTheme, setNavTheme] = useState<"dark" | "light">(
     pathname === "/" ? "dark" : "light",
   );
+  // One lettering colour for the whole header per section, fixed by the
+  // section itself (data-nav-tone). Starts on the opening film's: dark.
+  const [navTone, setNavTone] = useState<NavTone>("ink");
   useEffect(() => {
     setNavTheme(pathname === "/" ? "dark" : "light");
     function onThemeChange(e: Event) {
-      const detail = (e as CustomEvent<{ theme: "dark" | "light" }>).detail;
+      const detail = (e as CustomEvent<{ theme: "dark" | "light"; tone: NavTone }>).detail;
       setNavTheme(detail.theme);
+      setNavTone(detail.tone);
     }
     window.addEventListener(NAV_THEME_CHANGE_EVENT, onThemeChange);
     return () => window.removeEventListener(NAV_THEME_CHANGE_EVENT, onThemeChange);
@@ -159,20 +162,12 @@ export default function Header({
   // with no marked sections.
   const dark = navTheme === "dark" && !panel && !mobileOpen;
 
-  // Over a picture, the logo and every menu item turn dark on a light
-  // background and light on a dark one (see useBackdropTones). Until that is
-  // known: dark on phones (the opening film starts on sky), light on larger
-  // screens (it starts on the black jacket).
-  const headerRef = useRef<HTMLElement>(null);
-  useBackdropTones(headerRef, dark);
-
   return (
     <header
-      ref={headerRef}
-      data-over={dark ? "" : undefined}
+      data-tone={dark ? navTone : undefined}
       className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
         dark
-          ? "border-transparent bg-transparent text-ink md:text-paper"
+          ? "border-transparent bg-transparent"
           : "border-line bg-paper/95 text-ink backdrop-blur-md"
       }`}
       onMouseLeave={scheduleClose}
@@ -183,7 +178,6 @@ export default function Header({
         <div className="flex items-center justify-start gap-1">
           <button
             type="button"
-            data-adapt
             className="-ms-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center lg:hidden"
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
@@ -208,7 +202,6 @@ export default function Header({
                   aria-expanded={panel === "shop"}
                   aria-controls="mega-shop"
                   onClick={() => setPanel(panel === "shop" ? null : "shop")}
-                  data-adapt
                   className="nav-link flex min-h-11 cursor-pointer items-center gap-1 pe-5"
                 >
                   {t("shop")}
@@ -232,7 +225,6 @@ export default function Header({
                   onClick={() =>
                     setPanel(panel === "collections" ? null : "collections")
                   }
-                  data-adapt
                   className="nav-link flex min-h-11 cursor-pointer items-center gap-1 pe-5"
                 >
                   {t("collections")}
@@ -254,34 +246,23 @@ export default function Header({
           onMouseEnter={() => setPanel(null)}
           className="relative flex cursor-pointer items-center justify-center"
         >
-          {/* Two halves, so each can follow its own picture on the split panel. */}
-          {(["start", "end"] as const).map((half) => (
-            <span
-              key={half}
-              data-adapt="logo"
-              data-half={half}
-              aria-hidden={half === "end" || undefined}
-              className={half === "start" ? "relative block [clip-path:inset(-12px_50%_-12px_-12px)]" : "absolute inset-0 block [clip-path:inset(-12px_-12px_-12px_50%)]"}
-            >
-              <Image
-                src="/brand/logo-black.svg"
-                alt={half === "start" ? "Capitres" : ""}
-                width={867}
-                height={99}
-                priority
-                className="logo-ink h-3.5 w-auto md:h-4"
-              />
-              <Image
-                src="/brand/logo-white.svg"
-                alt=""
-                aria-hidden="true"
-                width={867}
-                height={99}
-                priority
-                className="logo-paper absolute inset-0 h-3.5 w-auto md:h-4"
-              />
-            </span>
-          ))}
+          <Image
+            src="/brand/logo-black.svg"
+            alt="Capitres"
+            width={867}
+            height={99}
+            priority
+            className="logo-ink h-3.5 w-auto md:h-4"
+          />
+          <Image
+            src="/brand/logo-white.svg"
+            alt=""
+            aria-hidden="true"
+            width={867}
+            height={99}
+            priority
+            className="logo-paper absolute inset-0 m-auto h-3.5 w-auto md:h-4"
+          />
         </Link>
 
         {/* Right: desktop right-nav (Journal / Our Story / Contact) + actions */}
@@ -299,7 +280,6 @@ export default function Header({
                 <li key={item.href} onMouseEnter={() => setPanel(null)}>
                   <Link
                     href={item.href}
-                    data-adapt
                     className="nav-link flex min-h-11 items-center ps-5"
                   >
                     {item.label}
@@ -309,13 +289,12 @@ export default function Header({
             </ul>
           </nav>
           <div className="hidden items-center ps-3 sm:flex">
-            <span data-adapt><CurrencySwitcher tone="inherit" /></span>
-            <span data-adapt><LanguageSwitcher tone="inherit" /></span>
+            <CurrencySwitcher tone="inherit" />
+            <LanguageSwitcher tone="inherit" />
           </div>
           <button
             type="button"
             onClick={openCart}
-            data-adapt
             aria-label={tA11y("openCart", { count })}
             className="relative -me-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center transition-opacity hover:opacity-60"
           >

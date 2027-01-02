@@ -392,30 +392,8 @@ body.admin-font-inter {
 /* Component primitives                                                */
 /* ------------------------------------------------------------------ */
 
-/* Header over a photo or film (data-over): each part takes the colour that
-   reads on the picture behind it. data-tone comes from useBackdropTones. */
-header [data-adapt] {
-  transition: color 300ms ease, opacity 200ms ease;
-}
-header[data-over] [data-adapt][data-tone="ink"] {
-  color: var(--color-ink);
-}
-header[data-over] [data-adapt][data-tone="paper"] {
-  color: var(--color-paper);
-}
-/* On the contents, because each logo half is clipped. */
-header[data-over] [data-mixed][data-tone="ink"] > * {
-  filter: drop-shadow(0 0 5px rgb(244 243 239 / 0.75)) drop-shadow(0 0 1px rgb(244 243 239 / 0.5));
-}
-header[data-over] [data-mixed][data-tone="paper"] > * {
-  filter: drop-shadow(0 0 5px rgb(10 10 10 / 0.6)) drop-shadow(0 0 1px rgb(10 10 10 / 0.35));
-}
-header[data-over] .nav-link[data-mixed][data-tone="ink"] {
-  text-shadow: 0 0 6px rgb(244 243 239 / 0.85);
-}
-header[data-over] .nav-link[data-mixed][data-tone="paper"] {
-  text-shadow: 0 0 6px rgb(10 10 10 / 0.7);
-}
+/* Header over a photo or film: one colour for the logo and the whole menu,
+   chosen per section (data-nav-tone). */
 .logo-ink,
 .logo-paper {
   transition: opacity 300ms ease;
@@ -423,21 +401,17 @@ header[data-over] .nav-link[data-mixed][data-tone="paper"] {
 .logo-paper {
   opacity: 0;
 }
-@media (min-width: 768px) {
-  header[data-over] .logo-ink {
-    opacity: 0;
-  }
-  header[data-over] .logo-paper {
-    opacity: 1;
-  }
+header[data-tone="ink"] {
+  color: var(--color-ink);
 }
-header[data-over] [data-tone="ink"] .logo-ink,
-header[data-over] [data-tone="paper"] .logo-paper {
-  opacity: 1;
+header[data-tone="paper"] {
+  color: var(--color-paper);
 }
-header[data-over] [data-tone="ink"] .logo-paper,
-header[data-over] [data-tone="paper"] .logo-ink {
+header[data-tone="paper"] .logo-ink {
   opacity: 0;
+}
+header[data-tone="paper"] .logo-paper {
+  opacity: 1;
 }
 
 @layer components {

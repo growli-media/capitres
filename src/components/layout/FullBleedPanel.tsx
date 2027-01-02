@@ -7,7 +7,8 @@ import { Reveal } from "@/components/motion/Reveal";
 /**
  * Full-viewport panel with bottom-anchored text over a film (looping, with a
  * pause button) or, when no film is given, over a photo. Desktop and phones
- * each get their own crop.
+ * each get their own crop. The header is black over the film (mostly bright
+ * sky) and white over a photo, which gets a soft shade at the top for it.
  */
 export default function FullBleedPanel({
   image,
@@ -34,7 +35,7 @@ export default function FullBleedPanel({
   showScrollCue?: boolean;
 }) {
   return (
-    <section data-nav-theme="dark" className="relative h-[100svh] w-full overflow-hidden bg-ink">
+    <section data-nav-theme="dark" data-nav-tone={videoSrc ? "ink" : "paper"} className="relative h-[100svh] w-full overflow-hidden bg-ink">
       {videoSrc ? (
         <HeroMedia poster={image} posterMobile={imageMobile} videoSrc={videoSrc} videoSrcMobile={videoSrcMobile} />
       ) : (
@@ -43,7 +44,9 @@ export default function FullBleedPanel({
       <div
         aria-hidden="true"
         className="absolute inset-0"
-        style={{ background: "linear-gradient(to top, rgba(11,11,11,.9), rgba(11,11,11,.5) 26%, rgba(11,11,11,0) 52%)" }}
+        style={{
+          background: `${videoSrc ? "" : "linear-gradient(to bottom, rgba(11,11,11,.5), rgba(11,11,11,.28) 9%, rgba(11,11,11,0) 20%), "}linear-gradient(to top, rgba(11,11,11,.9), rgba(11,11,11,.5) 26%, rgba(11,11,11,0) 52%)`,
+        }}
       />
       <Reveal className="absolute inset-x-0 bottom-0 flex flex-col items-center px-8 pb-16 text-center text-paper md:pb-20">
         <h2 className="text-display max-w-4xl text-4xl md:text-6xl">{title}</h2>

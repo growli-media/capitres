@@ -16,9 +16,14 @@ const TOUCH_THRESHOLD = 60; // px of drag needed to trigger an advance
  * as "light". */
 export const NAV_THEME_CHANGE_EVENT = "capitres:nav-theme-change";
 
+/** Header lettering over a photo or film: dark ("ink") or light ("paper"),
+ * one per section, set with data-nav-tone. Light unless the section says "ink". */
+export type NavTone = "ink" | "paper";
+
 function dispatchNavTheme(panel: HTMLElement) {
   const theme = panel.dataset.navTheme === "dark" ? "dark" : "light";
-  window.dispatchEvent(new CustomEvent(NAV_THEME_CHANGE_EVENT, { detail: { theme } }));
+  const tone: NavTone = panel.dataset.navTone === "ink" ? "ink" : "paper";
+  window.dispatchEvent(new CustomEvent(NAV_THEME_CHANGE_EVENT, { detail: { theme, tone } }));
 }
 
 /**

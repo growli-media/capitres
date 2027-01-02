@@ -27,7 +27,7 @@ export default function SplitPanel({
   right: Half;
 }) {
   return (
-    <section data-nav-theme="dark" className="relative grid h-[100svh] w-full grid-cols-1 md:grid-cols-2">
+    <section data-nav-theme="dark" data-nav-tone="paper" className="relative grid h-[100svh] w-full grid-cols-1 md:grid-cols-2">
       {[left, right].map((h, i) => (
         <Link
           key={i}
@@ -44,7 +44,14 @@ export default function SplitPanel({
           <div
             aria-hidden="true"
             className="absolute inset-0"
-            style={{ background: "linear-gradient(to top, rgba(11,11,11,.82), rgba(11,11,11,.38) 27%, rgba(11,11,11,0) 50%)" }}
+            style={{
+              background: `linear-gradient(to top, rgba(11,11,11,.82), rgba(11,11,11,.38) 27%, rgba(11,11,11,0) 50%)`,
+            }}
+          />
+          {/* Soft shade under the white header; on phones only the top half is under it. */}
+          <div
+            aria-hidden="true"
+            className={`absolute inset-x-0 top-0 h-[20svh] bg-gradient-to-b from-ink/50 via-ink/25 to-transparent ${i === 0 ? "" : "max-md:hidden"}`}
           />
           <Reveal className="relative z-10 flex flex-col items-center px-4 pb-5 text-center text-paper md:pb-12">
             <h2 className="text-display text-3xl md:text-5xl">{h.label}</h2>
