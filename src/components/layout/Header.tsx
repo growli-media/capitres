@@ -17,6 +17,7 @@ import { useCart, useCartCount } from "@/lib/cart/store";
 import type { ImageSource } from "@/lib/catalog/types";
 import { GIFT_CARDS_ENABLED, GIFT_CARD_CATEGORY } from "@/lib/commerce/config";
 import { NAV_THEME_CHANGE_EVENT } from "./AlbumScroll";
+import { useBackdropTones } from "./useBackdropTones";
 import LanguageSwitcher from "./LanguageSwitcher";
 import CurrencySwitcher from "@/components/currency/CurrencySwitcher";
 
@@ -153,16 +154,25 @@ export default function Header({
 
   const featured = collections[0];
 
-  // Transparent, light-on-dark over whatever data-nav-theme="dark" section
-  // is currently at rest, or whenever a menu is open — a page with no
-  // marked sections just stays solid, matching every other page.
+  // Transparent over whatever data-nav-theme="dark" section (a photo or film)
+  // is currently at rest; solid whenever a menu is open, and on every page
+  // with no marked sections.
   const dark = navTheme === "dark" && !panel && !mobileOpen;
+
+  // Over a picture, the logo and every menu item turn dark on a light
+  // background and light on a dark one (see useBackdropTones). Until that is
+  // known: dark on phones (the opening film starts on sky), light on larger
+  // screens (it starts on the black jacket).
+  const headerRef = useRef<HTMLElement>(null);
+  useBackdropTones(headerRef, dark);
 
   return (
     <header
+      ref={headerRef}
+      data-over={dark ? "" : undefined}
       className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
         dark
-          ? "border-transparent bg-transparent text-paper"
+          ? "border-transparent bg-transparent text-ink md:text-paper"
           : "border-line bg-paper/95 text-ink backdrop-blur-md"
       }`}
       onMouseLeave={scheduleClose}
@@ -173,6 +183,7 @@ export default function Header({
         <div className="flex items-center justify-start gap-1">
           <button
             type="button"
+            data-adapt
             className="-ms-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center lg:hidden"
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
@@ -197,6 +208,7 @@ export default function Header({
                   aria-expanded={panel === "shop"}
                   aria-controls="mega-shop"
                   onClick={() => setPanel(panel === "shop" ? null : "shop")}
+                  data-adapt
                   className="nav-link flex min-h-11 cursor-pointer items-center gap-1 pe-5"
                 >
                   {t("shop")}
@@ -220,6 +232,7 @@ export default function Header({
                   onClick={() =>
                     setPanel(panel === "collections" ? null : "collections")
                   }
+                  data-adapt
                   className="nav-link flex min-h-11 cursor-pointer items-center gap-1 pe-5"
                 >
                   {t("collections")}
@@ -235,21 +248,40 @@ export default function Header({
         </div>
 
         {/* Center: wordmark — stays Latin in every locale, like the prints.
-            Swaps for contrast: white over the transparent hero, black once
-            the bar goes solid (or a menu is open). */}
+            Black and white versions sit on top of each other and cross-fade. */}
         <Link
           href="/"
           onMouseEnter={() => setPanel(null)}
-          className="flex cursor-pointer items-center justify-center"
+          className="relative flex cursor-pointer items-center justify-center"
         >
-          <Image
-            src={dark ? "/brand/logo-white.svg" : "/brand/logo-black.svg"}
-            alt="Capitres"
-            width={867}
-            height={99}
-            priority
-            className="h-3.5 w-auto md:h-4"
-          />
+          {/* Two halves, so each can follow its own picture on the split panel. */}
+          {(["start", "end"] as const).map((half) => (
+            <span
+              key={half}
+              data-adapt="logo"
+              data-half={half}
+              aria-hidden={half === "end" || undefined}
+              className={half === "start" ? "relative block [clip-path:inset(-12px_50%_-12px_-12px)]" : "absolute inset-0 block [clip-path:inset(-12px_-12px_-12px_50%)]"}
+            >
+              <Image
+                src="/brand/logo-black.svg"
+                alt={half === "start" ? "Capitres" : ""}
+                width={867}
+                height={99}
+                priority
+                className="logo-ink h-3.5 w-auto md:h-4"
+              />
+              <Image
+                src="/brand/logo-white.svg"
+                alt=""
+                aria-hidden="true"
+                width={867}
+                height={99}
+                priority
+                className="logo-paper absolute inset-0 h-3.5 w-auto md:h-4"
+              />
+            </span>
+          ))}
         </Link>
 
         {/* Right: desktop right-nav (Journal / Our Story / Contact) + actions */}
@@ -267,6 +299,7 @@ export default function Header({
                 <li key={item.href} onMouseEnter={() => setPanel(null)}>
                   <Link
                     href={item.href}
+                    data-adapt
                     className="nav-link flex min-h-11 items-center ps-5"
                   >
                     {item.label}
@@ -276,12 +309,13 @@ export default function Header({
             </ul>
           </nav>
           <div className="hidden items-center ps-3 sm:flex">
-            <CurrencySwitcher tone={dark ? "paper" : "ink"} />
-            <LanguageSwitcher tone={dark ? "paper" : "ink"} />
+            <span data-adapt><CurrencySwitcher tone="inherit" /></span>
+            <span data-adapt><LanguageSwitcher tone="inherit" /></span>
           </div>
           <button
             type="button"
             onClick={openCart}
+            data-adapt
             aria-label={tA11y("openCart", { count })}
             className="relative -me-2 flex min-h-11 min-w-11 cursor-pointer items-center justify-center transition-opacity hover:opacity-60"
           >

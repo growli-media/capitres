@@ -12,16 +12,17 @@ import localFont from "next/font/local";
  */
 export const schrifted = localFont({
   src: [
-    { path: "../fonts/schrifted/Light.ttf", weight: "300", style: "normal" },
-    { path: "../fonts/schrifted/Regular.otf", weight: "400", style: "normal" },
-    { path: "../fonts/schrifted/Medium.ttf", weight: "500", style: "normal" },
-    { path: "../fonts/schrifted/DemiBold.ttf", weight: "600", style: "normal" },
-    { path: "../fonts/schrifted/Bold.ttf", weight: "700", style: "normal" },
-    { path: "../fonts/schrifted/ExtraBold.ttf", weight: "800", style: "normal" },
-    { path: "../fonts/schrifted/Black.ttf", weight: "900", style: "normal" },
+    { path: "../fonts/schrifted/Light.woff2", weight: "300", style: "normal" },
+    { path: "../fonts/schrifted/Regular.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/schrifted/Medium.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/schrifted/DemiBold.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/schrifted/Bold.woff2", weight: "700", style: "normal" },
+    { path: "../fonts/schrifted/ExtraBold.woff2", weight: "800", style: "normal" },
+    { path: "../fonts/schrifted/Black.woff2", weight: "900", style: "normal" },
   ],
   variable: "--font-schrifted",
   display: "swap",
+  preload: false, // each page fetches only the weights it uses, so the hero film is not kept waiting
 });
 
 /**
@@ -32,16 +33,17 @@ export const schrifted = localFont({
  */
 export const notoArabic = localFont({
   src: [
-    { path: "../fonts/noto-kufi-arabic/Thin.ttf", weight: "100", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/ExtraLight.ttf", weight: "200", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/Light.ttf", weight: "300", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/Regular.ttf", weight: "400", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/Medium.ttf", weight: "500", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/SemiBold.ttf", weight: "600", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/Bold.ttf", weight: "700", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/ExtraBold.ttf", weight: "800", style: "normal" },
-    { path: "../fonts/noto-kufi-arabic/Black.ttf", weight: "900", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/Thin.woff2", weight: "100", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/ExtraLight.woff2", weight: "200", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/Light.woff2", weight: "300", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/Regular.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/Medium.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/Bold.woff2", weight: "700", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/ExtraBold.woff2", weight: "800", style: "normal" },
+    { path: "../fonts/noto-kufi-arabic/Black.woff2", weight: "900", style: "normal" },
   ],
   variable: "--font-noto-ar",
   display: "swap",
+  preload: false, // each page fetches only the weights it uses, so the hero film is not kept waiting
 });

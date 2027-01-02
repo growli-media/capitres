@@ -23,7 +23,7 @@ export default function LanguageSwitcher({
   layout = "dropdown",
   placement = "down",
 }: {
-  tone?: "ink" | "paper";
+  tone?: "ink" | "paper" | "inherit";
   layout?: "dropdown" | "inline";
   /** "up" opens the menu above the button: used in the footer, where there is no room below it. */
   placement?: "down" | "up";
@@ -65,7 +65,7 @@ export default function LanguageSwitcher({
   }
 
   const toneClasses =
-    tone === "paper"
+    tone === "inherit" ? "hover:opacity-60" : tone === "paper"
       ? "text-paper hover:text-white"
       : "text-ink hover:text-ash";
 

@@ -30,7 +30,10 @@ export default function HeroMedia({
   const reducedMotion = usePrefersReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const showVideo = !reducedMotion && !!videoSrc;
+  // The film is part of the HTML, so it starts without waiting for the page's
+  // scripts. People who asked their device for less motion get the photo: for
+  // them no source matches, and nothing is downloaded.
+  const motionOk = "(prefers-reduced-motion: no-preference)";
 
   // `autoPlay` alone is not enough: React leaves `muted` out of the HTML, so
   // phones may refuse to start the film, and battery saver blocks it until
@@ -39,7 +42,7 @@ export default function HeroMedia({
   const stopped = useRef(false); // the visitor pressed pause: leave it alone
   useEffect(() => {
     const v = videoRef.current;
-    if (!showVideo || !v) return;
+    if (reducedMotion || !v) return;
     v.muted = true;
     v.defaultMuted = true;
     const start = () => {
@@ -52,17 +55,20 @@ export default function HeroMedia({
     const onVisible = () => document.visibilityState === "visible" && start();
     const gestures = ["touchend", "click", "keydown"] as const;
     start();
+    // It may have started before this code was ready.
+    const sync = requestAnimationFrame(() => setPlaying(!v.paused));
     v.addEventListener("canplay", start);
     window.addEventListener("pageshow", start);
     document.addEventListener("visibilitychange", onVisible);
     gestures.forEach((g) => document.addEventListener(g, onGesture, { passive: true }));
     return () => {
+      cancelAnimationFrame(sync);
       v.removeEventListener("canplay", start);
       window.removeEventListener("pageshow", start);
       document.removeEventListener("visibilitychange", onVisible);
       gestures.forEach((g) => document.removeEventListener(g, onGesture));
     };
-  }, [showVideo]);
+  }, [reducedMotion]);
 
   function toggle() {
     const v = videoRef.current;
@@ -84,13 +90,13 @@ export default function HeroMedia({
         alt=""
         priority
         style={{ objectPosition }}
-        className={`${!showVideo && !reducedMotion ? "hero-kenburns" : ""}`}
+        className={`${!videoSrc && !reducedMotion ? "hero-kenburns" : ""}`}
       />
-      {showVideo && (
+      {videoSrc && (
         <>
           <video
             ref={videoRef}
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
             style={{ objectPosition }}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
@@ -101,15 +107,15 @@ export default function HeroMedia({
             preload="auto"
             aria-hidden="true"
           >
-            {videoSrcMobile && <source src={videoSrcMobile} type="video/mp4" media="(max-width: 767px)" />}
-            <source src={videoSrc} type="video/mp4" />
+            {videoSrcMobile && <source src={videoSrcMobile} type="video/mp4" media={`(max-width: 767px) and ${motionOk}`} />}
+            <source src={videoSrc} type="video/mp4" media={motionOk} />
           </video>
           <button
             type="button"
             data-hero-toggle
             onClick={toggle}
             aria-label={playing ? "Pause video" : "Play video"}
-            className="absolute bottom-6 end-6 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-paper/40 text-paper/80 backdrop-blur-sm transition-colors hover:border-paper hover:text-paper"
+            className="absolute bottom-6 end-6 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-paper/40 text-paper/80 backdrop-blur-sm transition-colors motion-reduce:hidden hover:border-paper hover:text-paper"
           >
             {playing ? (
               <Pause size={14} weight="fill" />

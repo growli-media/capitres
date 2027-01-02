@@ -48,8 +48,8 @@ export default async function HomePage({
       <FullBleedPanel
         image={jacketPoster}
         imageMobile={jacketPosterMobile}
-        videoSrc="/hero-iraq90-desktop.mp4"
-        videoSrcMobile="/hero-iraq90-mobile.mp4"
+        videoSrc="/hero-iraq90-desktop-v2.mp4"
+        videoSrcMobile="/hero-iraq90-mobile-v2.mp4"
         title={tHome("jacketTitle")}
         sub={tHome("jacketSub")}
         ctaLabel={tHome("jacketCta")}
