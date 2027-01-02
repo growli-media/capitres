@@ -5,6 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 const DURATION_MS = 550;
 const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 const WHEEL_THRESHOLD = 42; // accumulated wheel delta needed to trigger an advance
+const WHEEL_PAUSE_MS = 160; // this long without a wheel event ends the gesture
 const TOUCH_THRESHOLD = 60; // px of drag needed to trigger an advance
 
 /** Fired whenever the panel at rest changes, so Header.tsx can pick a
@@ -80,7 +81,14 @@ export default function AlbumScroll({
     let touchStartY = 0;
     let touchActive = false;
     let touchRoom = { up: false, down: false }; // could the panel itself scroll when the finger landed?
-    let lastInnerScroll = 0;
+    // What the wheel/trackpad gesture in progress has been used for. A trackpad
+    // keeps sending events for a second or two after the fingers lift, far
+    // longer than the animation, so a used gesture stays used until it ends.
+    let gesture: "none" | "flip" | "inner" = "none";
+    let lastWheel = 0;
+    let lastDir = 0;
+    let speed = 0; // smoothed size of recent wheel events
+    let slowest = 0; // lowest speed since the last flip finished
     let settleTimer = 0;
     let safetyTimer = 0;
 
@@ -159,25 +167,43 @@ export default function AlbumScroll({
 
     const onWheel = (e: WheelEvent) => {
       if (locked()) return;
-      if (!animating) {
+      // Firefox can report lines instead of pixels.
+      const delta = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      if (!delta) return; // purely sideways
+      const dir = delta > 0 ? 1 : -1;
+      const paused = e.timeStamp - lastWheel > WHEEL_PAUSE_MS;
+      lastWheel = e.timeStamp;
+      speed = paused || dir !== lastDir ? Math.abs(delta) : speed * 0.7 + Math.abs(delta) * 0.3;
+      if (animating) {
+        e.preventDefault();
+        gesture = "flip"; // anything that starts mid-animation is used up too
+        slowest = speed;
+        lastDir = dir;
+        return;
+      }
+      slowest = Math.min(slowest, speed);
+      // A new gesture: after a pause, the other way, or a fresh push on top of
+      // the fading tail of the last one.
+      if (paused || dir !== lastDir || speed > slowest * 2.5 + 15) {
+        gesture = "none";
+        wheelAccum = 0;
+        slowest = speed;
+      }
+      lastDir = dir;
+      if (gesture !== "flip") {
         const r = room();
-        if (e.deltaY > 0 ? r.down : r.up) {
-          lastInnerScroll = e.timeStamp;
+        if (dir > 0 ? r.down : r.up) {
+          gesture = "inner";
           wheelAccum = 0;
           return; // the panel scrolls itself
         }
       }
       e.preventDefault();
-      // Momentum left over from scrolling the panel must not flip the page.
-      if (e.timeStamp - lastInnerScroll < 180) {
-        lastInnerScroll = e.timeStamp;
-        return;
-      }
-      if (animating) return; // ignore the tail of a fast scroll — no chaining
-      wheelAccum += e.deltaY;
+      if (gesture !== "none") return; // one gesture, one section
+      wheelAccum += delta;
       if (Math.abs(wheelAccum) >= WHEEL_THRESHOLD) {
-        const dir = wheelAccum > 0 ? 1 : -1;
         wheelAccum = 0;
+        gesture = "flip";
         advance(dir);
       }
     };
